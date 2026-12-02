@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { HOME_DOUBLE_BED, HOME_SPAWN, HOME_TO_STREET_DOOR } from './config/homeLayout';
-import { KITCHEN_STATIONS, type RoomId, type StationId } from './config/kitchenLayout';
+import {
+  KITCHEN_STATIONS,
+  isCuttingBoardStation,
+  isStoveStation,
+  type RoomId,
+  type StationId,
+} from './config/kitchenLayout';
 import type { MallShopId } from './config/mallCatalog';
 import { MALL_SPAWN } from './config/mallLayout';
 import { MARKET_SPAWN, MARKET_TO_STREET_DOOR, type MarketStallId } from './config/marketLayout';
@@ -14,6 +20,7 @@ import {
 import { getStreetSpawnForSource } from './config/streetLayout';
 import { kitchenAudio } from './domain/audio';
 import { pickPreferredBedSlot } from './domain/homePlacement';
+import { isStationLockedByOther } from './domain/stationRules';
 import {
   DELIVERING_FINALIZE_SECONDS,
   SERVER_SPAWN_COOLDOWN_SECONDS,
@@ -70,6 +77,10 @@ export default function App() {
   const orders = useGameStore((s) => s.orders);
   const activeOverlay = useGameStore((s) => s.activeOverlay);
   const heldLockStation = useGameStore((s) => s.heldLockStation);
+  const heldStationState = useGameStore((s) =>
+    s.heldLockStation ? s.stations[s.heldLockStation] : undefined,
+  );
+  const clockOffsetMs = useGameStore((s) => s.clockOffsetMs);
   const setActiveOverlay = useGameStore((s) => s.setActiveOverlay);
   const setHeldLockStation = useGameStore((s) => s.setHeldLockStation);
   const pushToast = useGameStore((s) => s.pushToast);
@@ -78,6 +89,7 @@ export default function App() {
 
   const seenOrderIdsRef = useRef<Set<string>>(new Set());
   const seededOrdersRef = useRef(false);
+  const acquiringStationRef = useRef(false);
 
   const lang = useLanguageStore((s) => s.lang);
   const t = getTranslations(lang);
@@ -269,46 +281,98 @@ export default function App() {
     }
   }, [profileId, loaded, orders, pushToast]);
 
-  // Maintain station lock TTL heartbeat (10s) and clean release on pagehide
+  const releaseActiveStation = useCallback(
+    async (skipBroadcast = false) => {
+      const lockStation = useGameStore.getState().heldLockStation;
+      const activeProfile = useSessionStore.getState().profileId;
+      setActiveOverlay(null);
+      playerMotionStore.setLocalInteracting(false);
+      kitchenRealtime.updatePresenceStation(null);
+      if (!skipBroadcast) {
+        kitchenRealtime.sendImmediateState();
+      }
+
+      if (lockStation && activeProfile) {
+        setHeldLockStation(null);
+        await releaseStationLock(lockStation, activeProfile);
+      }
+    },
+    [setActiveOverlay, setHeldLockStation],
+  );
+
+  // Maintain station lock TTL heartbeat (8s for 45s TTL) + verify ownership on wake & pagehide
   useEffect(() => {
     if (!profileId || !heldLockStation) return;
 
-    const timer = window.setInterval(() => {
-      void heartbeatStationLock(heldLockStation, profileId, 25);
-    }, 10_000);
+    let cancelled = false;
+    const runHeartbeat = async () => {
+      const stillOwned = await heartbeatStationLock(heldLockStation, profileId, 45);
+      if (cancelled || stillOwned) return;
+      // Lock ownership was lost on the server — immediately evict local modal so 2 players never overlap!
+      if (useGameStore.getState().heldLockStation === heldLockStation) {
+        setHeldLockStation(null);
+        setActiveOverlay(null);
+        playerMotionStore.setLocalInteracting(false);
+        kitchenRealtime.updatePresenceStation(null);
+        kitchenRealtime.sendImmediateState();
+        const curT = getTranslations(useLanguageStore.getState().lang);
+        pushToast(curT.stationLockLostToast, 'warn');
+      }
+    };
 
+    const timer = window.setInterval(() => {
+      void runHeartbeat();
+    }, 8_000);
+
+    const handleWake = () => {
+      if (document.visibilityState === 'visible') {
+        void runHeartbeat();
+      }
+    };
     const handlePageHide = () => {
       void releaseStationLock(heldLockStation, profileId);
     };
+
+    document.addEventListener('visibilitychange', handleWake);
+    window.addEventListener('online', handleWake);
     window.addEventListener('pagehide', handlePageHide);
 
     return () => {
+      cancelled = true;
       window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', handleWake);
+      window.removeEventListener('online', handleWake);
       window.removeEventListener('pagehide', handlePageHide);
     };
-  }, [profileId, heldLockStation]);
+  }, [profileId, heldLockStation, pushToast, setActiveOverlay, setHeldLockStation]);
 
-  const releaseActiveStation = useCallback(async () => {
-    const lockStation = useGameStore.getState().heldLockStation;
-    const activeProfile = useSessionStore.getState().profileId;
+  // Reactive lock-eviction guard: if Realtime reports partner now owns our held station, close modal immediately
+  useEffect(() => {
+    if (!profileId || !heldLockStation || !heldStationState) return;
+    if (!isStationLockedByOther(heldStationState, profileId, Date.now() + clockOffsetMs)) return;
+
+    const locker = heldStationState.lockedBy
+      ? useGameStore.getState().profiles[heldStationState.lockedBy]?.displayName ??
+        PROFILES[heldStationState.lockedBy].defaultName
+      : 'Partner';
+    setHeldLockStation(null);
     setActiveOverlay(null);
     playerMotionStore.setLocalInteracting(false);
     kitchenRealtime.updatePresenceStation(null);
     kitchenRealtime.sendImmediateState();
-
-    if (lockStation && activeProfile) {
-      setHeldLockStation(null);
-      await releaseStationLock(lockStation, activeProfile);
-    }
-  }, [setActiveOverlay, setHeldLockStation]);
+    const curT = getTranslations(useLanguageStore.getState().lang);
+    pushToast(curT.stationLockedToast(locker, curT.stations[heldLockStation].label), 'warn');
+  }, [profileId, heldLockStation, heldStationState, clockOffsetMs, pushToast, setActiveOverlay, setHeldLockStation]);
 
   const handleEnterRoom = useCallback(
     async (targetRoom: RoomId) => {
       if (!profileId) return;
       const fromRoom = useGameStore.getState().currentRoom;
-      await releaseActiveStation();
+      const st = useGameStore.getState();
+      if (st.heldLockStation || st.activeOverlay) {
+        await releaseActiveStation(true);
+      }
       setLocalSleepingUi(false);
-      setCurrentRoom(targetRoom);
 
       const [sx, sz]: readonly [number, number] =
         targetRoom === 'home'
@@ -331,7 +395,9 @@ export default function App() {
                     ? [2.75, 2.05]
                     : [-2.2, 1.85];
 
+      // Update local motion coordinates BEFORE React room switch & Broadcast so no stale old-room frame escapes!
       playerMotionStore.resetLocal(sx, sz, targetRoom);
+      setCurrentRoom(targetRoom);
       kitchenRealtime.updatePresenceRoom(targetRoom);
       kitchenAudio.playFlip();
       const curT = getTranslations(useLanguageStore.getState().lang);
@@ -354,33 +420,48 @@ export default function App() {
 
   const handleArriveAtStation = useCallback(
     async (stationId: StationId) => {
-      if (!profileId) return;
+      if (!profileId || acquiringStationRef.current) return;
       const def = KITCHEN_STATIONS[stationId];
 
       if (!def.requiresLock) {
         kitchenAudio.playTap();
-        setActiveOverlay(stationId);
+        setActiveOverlay('fridge');
         return;
       }
 
-      const res = await acquireStationLock(stationId, profileId, 25);
-      if (!res.acquired) {
-        kitchenAudio.playError();
-        const curT = getTranslations(useLanguageStore.getState().lang);
-        const locker =
-          res.lockedBy
-            ? useGameStore.getState().profiles[res.lockedBy]?.displayName ??
-              PROFILES[res.lockedBy].defaultName
-            : 'Partner';
-        pushToast(curT.stationLockedToast(locker, curT.stations[stationId].label), 'warn');
-        return;
-      }
+      acquiringStationRef.current = true;
+      try {
+        const prevLock = useGameStore.getState().heldLockStation;
+        if (prevLock && prevLock !== stationId) {
+          setHeldLockStation(null);
+          await releaseStationLock(prevLock, profileId);
+        }
 
-      setHeldLockStation(stationId);
-      playerMotionStore.setLocalInteracting(true, def.facingAngle);
-      kitchenRealtime.updatePresenceStation(stationId);
-      kitchenRealtime.sendImmediateState();
-      setActiveOverlay(stationId);
+        const res = await acquireStationLock(stationId, profileId, 45);
+        if (!res.acquired) {
+          kitchenAudio.playError();
+          const curT = getTranslations(useLanguageStore.getState().lang);
+          const locker =
+            res.lockedBy
+              ? useGameStore.getState().profiles[res.lockedBy]?.displayName ??
+                PROFILES[res.lockedBy].defaultName
+              : 'Partner';
+          pushToast(curT.stationLockedToast(locker, curT.stations[stationId].label), 'warn');
+          return;
+        }
+
+        setHeldLockStation(stationId);
+        playerMotionStore.setLocalInteracting(true, def.facingAngle);
+        kitchenRealtime.updatePresenceStation(stationId);
+        kitchenRealtime.sendImmediateState();
+        if (isCuttingBoardStation(stationId)) {
+          setActiveOverlay('cutting_board');
+        } else if (isStoveStation(stationId)) {
+          setActiveOverlay('stove');
+        }
+      } finally {
+        acquiringStationRef.current = false;
+      }
     },
     [profileId, pushToast, setActiveOverlay, setHeldLockStation],
   );
@@ -523,11 +604,13 @@ export default function App() {
           <ChoppingMiniGame
             open={activeOverlay === 'cutting_board'}
             profileId={profileId}
+            stationId={heldLockStation === 'cutting_board_2' ? 'cutting_board_2' : 'cutting_board'}
             onClose={() => void releaseActiveStation()}
           />
           <CookingMiniGame
             open={activeOverlay === 'stove'}
             profileId={profileId}
+            stationId={heldLockStation === 'stove_2' ? 'stove_2' : 'stove'}
             onClose={() => void releaseActiveStation()}
           />
         </div>

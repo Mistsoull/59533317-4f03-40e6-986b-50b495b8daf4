@@ -179,6 +179,7 @@ interface TranslationBundle {
   stations: Record<StationId, { label: string; subtitle: string }>;
   stationUsingBadge: (name: string) => string;
   stationLockedToast: (name: string, stationLabel: string) => string;
+  stationLockLostToast: string;
 
   // Market
   marketAllTab: string;
@@ -443,11 +444,14 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
 
     stations: {
       fridge: { label: 'Buzdolabı', subtitle: 'Ortak Ev Stoğu' },
-      cutting_board: { label: 'Kesme Tahtası', subtitle: 'Malzeme Hazırlığı' },
-      stove: { label: 'Ocak', subtitle: 'Yemek Pişirme' },
+      cutting_board: { label: 'Kesme Tahtası 1', subtitle: 'Malzeme Hazırlığı' },
+      cutting_board_2: { label: 'Kesme Tahtası 2', subtitle: 'Malzeme Hazırlığı' },
+      stove: { label: 'Ocak 1', subtitle: 'Yemek Pişirme' },
+      stove_2: { label: 'Ocak 2', subtitle: 'Yemek Pişirme' },
     },
     stationUsingBadge: (name) => `🔒 ${name} kullanıyor`,
     stationLockedToast: (name, st) => `🔒 ${name} şu an ${st} istasyonunu kullanıyor!`,
+    stationLockLostToast: 'İstasyon bağlantısı zaman aşımına uğradı, lütfen tekrar dokun.',
 
     marketAllTab: '🛒 Tümü',
     marketTitle: 'Mahalle Marketi',
@@ -814,11 +818,14 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
 
     stations: {
       fridge: { label: 'Kühlschrank', subtitle: 'Gemeinsamer Vorrat' },
-      cutting_board: { label: 'Schneidebrett', subtitle: 'Zutaten vorbereiten' },
-      stove: { label: 'Herd', subtitle: 'Kochen & Braten' },
+      cutting_board: { label: 'Schneidebrett 1', subtitle: 'Zutaten vorbereiten' },
+      cutting_board_2: { label: 'Schneidebrett 2', subtitle: 'Zutaten vorbereiten' },
+      stove: { label: 'Herd 1', subtitle: 'Kochen & Braten' },
+      stove_2: { label: 'Herd 2', subtitle: 'Kochen & Braten' },
     },
-    stationUsingBadge: (name) => `🔒 ${name} kocht gerade`,
+    stationUsingBadge: (name) => `🔒 ${name} benutzt gerade`,
     stationLockedToast: (name, st) => `🔒 ${name} benutzt gerade: ${st}!`,
+    stationLockLostToast: 'Stationssperre abgelaufen, bitte erneut tippen.',
 
     marketAllTab: '🛒 Alle',
     marketTitle: 'Nachbarschaftsmarkt',

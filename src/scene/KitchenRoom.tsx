@@ -182,42 +182,50 @@ export function KitchenRoom({ onTapFloor }: KitchenRoomProps) {
         </group>
       </group>
 
-      {/* Seamless Connecting Back Counters (Left Corner -> Cutting Board -> Stove -> Space for Fridge) */}
-      <mesh position={[-2.92, 0.43, -2.42]} castShadow receiveShadow>
-        <boxGeometry args={[2.24, 0.86, 0.88]} />
+      {/* Seamless Connecting Back Counters around 2 Cutting Boards, 2 Stoves & Fridge */}
+      {/* Left Corner Counter (-4.01 .. -2.89) joining Left Sink Counter and Cutting Board 1 (-2.25) */}
+      <mesh position={[-3.45, 0.43, -2.42]} castShadow receiveShadow>
+        <boxGeometry args={[1.12, 0.86, 0.88]} />
         <meshStandardMaterial color="#e8d9c5" roughness={0.75} />
       </mesh>
-      <mesh position={[-2.92, 0.89, -2.42]} castShadow receiveShadow>
-        <boxGeometry args={[2.28, 0.07, 0.94]} />
+      <mesh position={[-3.45, 0.89, -2.42]} castShadow receiveShadow>
+        <boxGeometry args={[1.14, 0.07, 0.94]} />
         <meshStandardMaterial color="#fff9f0" roughness={0.45} />
       </mesh>
 
-      {/* Counter between Cutting Board (-1.15) and Stove (1.05) */}
-      <mesh position={[-0.04, 0.43, -2.42]} castShadow receiveShadow>
-        <boxGeometry args={[0.98, 0.86, 0.88]} />
+      {/* Compact Filler Counter between Cutting Board 2 (-0.90) and Stove 1 (0.60) */}
+      <mesh position={[-0.12, 0.43, -2.42]} castShadow receiveShadow>
+        <boxGeometry args={[0.26, 0.86, 0.88]} />
         <meshStandardMaterial color="#e8d9c5" roughness={0.75} />
       </mesh>
-      <mesh position={[-0.04, 0.89, -2.42]} castShadow receiveShadow>
-        <boxGeometry args={[1.02, 0.07, 0.94]} />
+      <mesh position={[-0.12, 0.89, -2.42]} castShadow receiveShadow>
+        <boxGeometry args={[0.28, 0.07, 0.94]} />
         <meshStandardMaterial color="#fff9f0" roughness={0.45} />
       </mesh>
-      <group position={[-0.05, 0.925, -2.38]} rotation={[0, 0.25, 0]} scale={1.1}>
+      <group position={[-0.12, 0.925, -2.38]} rotation={[0, 0.25, 0]} scale={0.9}>
         <ModelSlot assetId="food_yumurta" placeholder={null} />
       </group>
 
-      {/* Counter between Stove (1.05) and Freestanding Fridge (3.22) */}
-      <mesh position={[2.18, 0.43, -2.42]} castShadow receiveShadow>
-        <boxGeometry args={[1.02, 0.86, 0.88]} />
+      {/* Narrow Trim Spacer between Stove 1 (0.60) and Stove 2 (1.92) */}
+      <mesh position={[1.26, 0.43, -2.42]} castShadow receiveShadow>
+        <boxGeometry args={[0.14, 0.86, 0.88]} />
         <meshStandardMaterial color="#e8d9c5" roughness={0.75} />
       </mesh>
-      <mesh position={[2.18, 0.89, -2.42]} castShadow receiveShadow>
-        <boxGeometry args={[1.06, 0.07, 0.94]} />
+      <mesh position={[1.26, 0.89, -2.42]} castShadow receiveShadow>
+        <boxGeometry args={[0.16, 0.07, 0.94]} />
         <meshStandardMaterial color="#fff9f0" roughness={0.45} />
       </mesh>
-      <group position={[2.02, 0.925, -2.38]} scale={0.95}>
-        <ModelSlot assetId="food_mantar" placeholder={null} />
-      </group>
-      <group position={[2.32, 0.925, -2.42]} scale={0.95}>
+
+      {/* Compact Filler Counter between Stove 2 (1.92) and Freestanding Fridge (3.28) */}
+      <mesh position={[2.63, 0.43, -2.42]} castShadow receiveShadow>
+        <boxGeometry args={[0.24, 0.86, 0.88]} />
+        <meshStandardMaterial color="#e8d9c5" roughness={0.75} />
+      </mesh>
+      <mesh position={[2.63, 0.89, -2.42]} castShadow receiveShadow>
+        <boxGeometry args={[0.26, 0.07, 0.94]} />
+        <meshStandardMaterial color="#fff9f0" roughness={0.45} />
+      </mesh>
+      <group position={[2.63, 0.925, -2.4]} scale={0.85}>
         <ModelSlot assetId="food_krema" placeholder={null} />
       </group>
 

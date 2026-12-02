@@ -192,7 +192,9 @@ describe('restaurantRules', () => {
 
     const kitchenTargets = [
       KITCHEN_STATIONS.cutting_board.interactionPoint,
+      KITCHEN_STATIONS.cutting_board_2.interactionPoint,
       KITCHEN_STATIONS.stove.interactionPoint,
+      KITCHEN_STATIONS.stove_2.interactionPoint,
       KITCHEN_STATIONS.fridge.interactionPoint,
       KITCHEN_TO_MARKET_DOOR.interactionPoint,
       KITCHEN_SERVICE_PASS.interactionPoint,

@@ -3,7 +3,7 @@ import type { RoomId } from '../config/kitchenLayout';
 import type { ProfileId } from '../config/profiles';
 import type { PresencePayload } from '../services/supabase/types';
 
-export const PARTNER_BROADCAST_GRACE_MS = 10_000;
+export const PARTNER_BROADCAST_GRACE_MS = 20_000;
 
 export interface PartnerBroadcastHint {
   profileId: ProfileId;
@@ -45,14 +45,15 @@ export function reconcileOnlineProfiles({
   const presencePartner = next[partnerId];
 
   if (presencePartner) {
-    const parsedOnlineAt = Date.parse(presencePartner.onlineAt);
-    const presenceOnlineAtMs = Number.isFinite(parsedOnlineAt) ? parsedOnlineAt : 0;
+    // Always compare Broadcast freshness strictly against the LOCAL clock (`nowMs`).
+    // Never compare local `lastBroadcastAt` against partner's `presencePartner.onlineAt`
+    // because even 1-2s of cross-device clock skew causes stale Presence rooms to overwrite
+    // fresh Broadcast rooms and makes partners flicker in and out!
     const hintIsFresh =
       partnerHint !== null &&
       partnerHint.profileId === partnerId &&
       partnerHint.lastBroadcastAt > 0 &&
-      nowMs - partnerHint.lastBroadcastAt < graceMs &&
-      partnerHint.lastBroadcastAt > presenceOnlineAtMs;
+      nowMs - partnerHint.lastBroadcastAt < graceMs;
 
     if (hintIsFresh) {
       next[partnerId] = {

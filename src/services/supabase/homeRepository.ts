@@ -361,7 +361,7 @@ export async function updateMyTshirt(
 export async function acquireStationLock(
   stationId: StationId,
   profileId: ProfileId,
-  ttlSeconds = 25,
+  ttlSeconds = 45,
 ): Promise<{ acquired: boolean; lockedBy: ProfileId | null }> {
   const supabase = getSupabaseClient();
   if (!supabase) {
@@ -377,6 +377,9 @@ export async function acquireStationLock(
   });
 
   if (error || !Array.isArray(data) || data.length === 0) {
+    if (error) {
+      console.error('[acquire_station_lock] RPC error:', error);
+    }
     return { acquired: false, lockedBy: null };
   }
 
@@ -386,12 +389,14 @@ export async function acquireStationLock(
     lock_expires_at: string | null;
   };
   const current = useGameStore.getState().stations[stationId];
-  useGameStore.getState().patchStation({
-    ...current,
-    lockedBy: row.locked_by,
-    lockExpiresAt: row.lock_expires_at,
-    status: row.acquired && current.status === 'idle' ? 'in_use' : current.status,
-  });
+  if (current) {
+    useGameStore.getState().patchStation({
+      ...current,
+      lockedBy: row.locked_by,
+      lockExpiresAt: row.lock_expires_at,
+      status: row.acquired && current.status === 'idle' ? 'in_use' : current.status,
+    });
+  }
 
   return { acquired: Boolean(row.acquired), lockedBy: row.locked_by };
 }
@@ -399,18 +404,26 @@ export async function acquireStationLock(
 export async function heartbeatStationLock(
   stationId: StationId,
   profileId: ProfileId,
-  ttlSeconds = 25,
-): Promise<void> {
+  ttlSeconds = 45,
+): Promise<boolean> {
   const supabase = getSupabaseClient();
   if (!supabase) {
-    const snap = localHeartbeatLock(stationId, profileId, ttlSeconds);
-    if (snap) broadcastLocalSnapshot(snap);
-    return;
+    const res = localHeartbeatLock(stationId, profileId, ttlSeconds);
+    if (res.ok) {
+      useGameStore.getState().applySnapshot(res.snapshot);
+      broadcastLocalSnapshot(res.snapshot);
+    }
+    return res.ok;
   }
-  await supabase.rpc('heartbeat_station_lock', {
+  const { data, error } = await supabase.rpc('heartbeat_station_lock', {
     p_station_id: stationId,
     p_ttl_seconds: ttlSeconds,
   });
+  if (error) {
+    console.error('[heartbeat_station_lock] RPC error:', error);
+    return true; // Transient network error — let next 8s tick retry rather than kicking out prematurely
+  }
+  return Boolean(data);
 }
 
 export async function releaseStationLock(
@@ -497,10 +510,11 @@ export async function completePrep(
   profileId: ProfileId,
   rawItemId: string,
   preppedItemId: string,
+  stationId: 'cutting_board' | 'cutting_board_2' = 'cutting_board',
 ): Promise<{ ok: boolean; errorCode?: string }> {
   const supabase = getSupabaseClient();
   if (!supabase) {
-    const res = localCompletePrep(profileId, rawItemId, preppedItemId);
+    const res = localCompletePrep(profileId, rawItemId, preppedItemId, stationId);
     useGameStore.getState().applySnapshot(res.snapshot);
     broadcastLocalSnapshot(res.snapshot);
     return { ok: res.ok, errorCode: res.errorCode };
@@ -509,9 +523,11 @@ export async function completePrep(
   const { data, error } = await supabase.rpc('complete_prep', {
     p_raw_item_id: rawItemId,
     p_prepped_item_id: preppedItemId,
+    p_station_id: stationId,
   });
 
   if (error || !Array.isArray(data) || data.length === 0) {
+    if (error) console.error('[complete_prep] RPC error:', error);
     return { ok: false, errorCode: 'RPC_ERROR' };
   }
 
@@ -529,10 +545,11 @@ export async function completeCook(
   recipeId: RecipeId,
   requirements: readonly RecipeRequirement[],
   rewardCoins: number,
+  stationId: 'stove' | 'stove_2' = 'stove',
 ): Promise<{ ok: boolean; errorCode?: string }> {
   const supabase = getSupabaseClient();
   if (!supabase) {
-    const res = localCompleteCook(profileId, recipeId, requirements);
+    const res = localCompleteCook(profileId, recipeId, requirements, stationId);
     useGameStore.getState().applySnapshot(res.snapshot);
     broadcastLocalSnapshot(res.snapshot);
     return { ok: res.ok, errorCode: res.errorCode };
@@ -542,9 +559,11 @@ export async function completeCook(
     p_recipe_id: recipeId,
     p_required_items: requirements,
     p_reward_coins: rewardCoins,
+    p_station_id: stationId,
   });
 
   if (error || !Array.isArray(data) || data.length === 0) {
+    if (error) console.error('[complete_cook] RPC error:', error);
     return { ok: false, errorCode: 'RPC_ERROR' };
   }
 

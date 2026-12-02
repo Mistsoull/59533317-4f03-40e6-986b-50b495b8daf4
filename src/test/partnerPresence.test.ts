@@ -86,23 +86,24 @@ describe('partnerPresence', () => {
     expect(isFinalPresenceLeave(1)).toBe(false);
   });
 
-  it('prefers fresher Broadcast room over stale Presence room without flickering', () => {
-    const presenceAt = 1_000_000;
+  it('prefers fresher Broadcast room over stale Presence room even under cross-device clock skew', () => {
     const now = 1_006_000;
+    // Simulate partner device clock being 60 seconds AHEAD of local device clock!
+    const skewedPartnerClock = now + 60_000;
     const res = reconcileOnlineProfiles({
       myProfileId: 'p1',
       presenceMap: {
         p1: makePresence('p1'),
         p2: makePresence('p2', {
           room: 'kitchen',
-          onlineAt: new Date(presenceAt).toISOString(),
+          onlineAt: new Date(skewedPartnerClock).toISOString(),
         }),
       },
       existingOnline: {},
       partnerHint: {
         profileId: 'p2',
         room: 'restaurant',
-        lastBroadcastAt: presenceAt + 2500,
+        lastBroadcastAt: now - 1500,
         displayName: 'Şef 2',
         characterId: 'dudu',
       },

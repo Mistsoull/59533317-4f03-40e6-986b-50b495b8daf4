@@ -41,11 +41,35 @@ import { useSessionStore } from '../../store/useSessionStore';
 const HOME_CHANNEL_NAME = 'kitchen:home';
 const DB_CHANNEL_NAME = 'kitchen:db';
 const LOCAL_BC_NAME = 'kitchen:home:local';
-const BROADCAST_INTERVAL_MS = 66; // ~15 Hz throttle when moving
-const IDLE_HEARTBEAT_MS = 2500; // 0.4 Hz pure Broadcast keepalive (0 DB writes)
+const BROADCAST_INTERVAL_MS = 80; // ~12.5 Hz throttle when moving (well within Realtime rate limits)
+const IDLE_HEARTBEAT_MS = 2000; // 0.5 Hz pure Broadcast keepalive (0 DB writes)
 const WATCHDOG_INTERVAL_MS = 5000;
+const CHANNEL_JOIN_TIMEOUT_MS = 12_000;
 const SWEEP_INTERVAL_MS = 3000;
 const RECONNECT_BACKOFF_MS = [1000, 2000, 4000, 6000] as const;
+
+function areOnlineProfilesEquivalent(
+  a: Partial<Record<ProfileId, PresencePayload>>,
+  b: Partial<Record<ProfileId, PresencePayload>>,
+): boolean {
+  const keysA = Object.keys(a) as ProfileId[];
+  const keysB = Object.keys(b) as ProfileId[];
+  if (keysA.length !== keysB.length) return false;
+  for (const k of keysA) {
+    const pa = a[k];
+    const pb = b[k];
+    if (!pa || !pb) return false;
+    if (
+      pa.room !== pb.room ||
+      pa.displayName !== pb.displayName ||
+      pa.characterId !== pb.characterId ||
+      pa.tshirtId !== pb.tshirtId
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
 
 type LocalChannelMsg =
   | { type: 'player_state'; payload: BroadcastPlayerPayload }
@@ -91,12 +115,17 @@ class KitchenRealtimeSync {
   private dbReconnectTimer: number | null = null;
   private presenceReconnectAttempt = 0;
   private dbReconnectAttempt = 0;
+  private presenceJoinStartedAt = 0;
+  private dbJoinStartedAt = 0;
+  private lastTrackAt = 0;
+  private isSwitchingPresence = false;
+  private isSwitchingDb = false;
   private cleanupWindowListeners: (() => void) | null = null;
 
   private localPartnerLastSeen = 0;
   private partnerInPresence = false;
   private partnerLastBroadcastAt = 0;
-  private partnerLastBroadcastRoom: RoomId = 'kitchen';
+  private partnerLastBroadcastRoom: RoomId = 'home';
   private knownPartnerOnline = false;
 
   private myProfileId: ProfileId | null = null;
@@ -295,9 +324,14 @@ class KitchenRealtimeSync {
     this.hasConnectedDbOnce = false;
     this.presenceReconnectAttempt = 0;
     this.dbReconnectAttempt = 0;
+    this.presenceJoinStartedAt = 0;
+    this.dbJoinStartedAt = 0;
+    this.lastTrackAt = 0;
+    this.isSwitchingPresence = false;
+    this.isSwitchingDb = false;
     this.partnerInPresence = false;
     this.partnerLastBroadcastAt = 0;
-    this.partnerLastBroadcastRoom = 'kitchen';
+    this.partnerLastBroadcastRoom = 'home';
     this.knownPartnerOnline = false;
     this.sessionNonce = makeNonce();
     this.seq = 0;
@@ -307,8 +341,8 @@ class KitchenRealtimeSync {
     if (supabase) {
       const start = () => {
         if (this.lifecycleToken !== token || this.myProfileId !== profileId) return;
-        this.subscribePresenceChannel(profileId, token);
-        this.subscribeDbChannel(profileId, token);
+        void this.subscribePresenceChannel(profileId, token);
+        void this.subscribeDbChannel(profileId, token);
         this.startSupabaseLifecycleGuards(profileId, token);
       };
       if (this.pendingChannelRemoval) {
@@ -445,32 +479,36 @@ class KitchenRealtimeSync {
     }
   }
 
-  private subscribePresenceChannel(profileId: ProfileId, token: number): void {
+  private async subscribePresenceChannel(profileId: ProfileId, token: number): Promise<void> {
     const supabase = getSupabaseClient();
     if (!supabase || this.lifecycleToken !== token || this.myProfileId !== profileId) return;
+    if (this.isSwitchingPresence) return;
 
     if (this.presenceReconnectTimer !== null) {
       window.clearTimeout(this.presenceReconnectTimer);
       this.presenceReconnectTimer = null;
     }
 
-    if (this.presenceChannel) {
-      const old = this.presenceChannel;
-      this.presenceChannel = null;
-      this.isPresenceSubscribed = false;
-      void supabase.removeChannel(old).catch(() => undefined);
-    }
+    this.isSwitchingPresence = true;
+    try {
+      if (this.presenceChannel) {
+        const old = this.presenceChannel;
+        this.presenceChannel = null;
+        this.isPresenceSubscribed = false;
+        this.clearPresenceSubTimers();
+        await supabase.removeChannel(old).catch(() => undefined);
+      }
+      if (this.lifecycleToken !== token || this.myProfileId !== profileId) return;
 
-    useSessionStore
-      .getState()
-      .setConnectionStatus(this.presenceReconnectAttempt > 0 ? 'connecting' : 'connecting');
+      this.presenceJoinStartedAt = Date.now();
+      useSessionStore.getState().setConnectionStatus('connecting');
 
-    const channel = supabase.channel(HOME_CHANNEL_NAME, {
-      config: {
-        broadcast: { self: false, ack: false },
-        presence: { key: profileId },
-      },
-    });
+      const channel = supabase.channel(HOME_CHANNEL_NAME, {
+        config: {
+          broadcast: { self: false, ack: false },
+          presence: { key: profileId },
+        },
+      });
 
     // 1. Realtime Broadcast: player position/facing/anim/room (NEVER written to Postgres)
     channel.on('broadcast', { event: 'player_state' }, ({ payload }) => {
@@ -536,28 +574,41 @@ class KitchenRealtimeSync {
 
       this.partnerInPresence = Boolean(partnerEntry);
       const partnerId: ProfileId = profileId === 'p1' ? 'p2' : 'p1';
+      const nowMs = Date.now();
+      const existingOnline = useSessionStore.getState().onlineProfiles;
       const reconciled = reconcileOnlineProfiles({
         myProfileId: profileId,
         presenceMap,
-        existingOnline: useSessionStore.getState().onlineProfiles,
+        existingOnline,
         partnerHint: this.getPartnerHint(partnerId),
-        nowMs: Date.now(),
+        nowMs,
         graceMs: PARTNER_BROADCAST_GRACE_MS,
       });
 
-      useSessionStore.getState().setOnlineProfiles(reconciled.onlineProfiles);
+      if (!areOnlineProfilesEquivalent(existingOnline, reconciled.onlineProfiles)) {
+        useSessionStore.getState().setOnlineProfiles(reconciled.onlineProfiles);
+      }
+
+      const hasFreshBroadcast =
+        this.partnerLastBroadcastAt > 0 &&
+        nowMs - this.partnerLastBroadcastAt < PARTNER_BROADCAST_GRACE_MS;
 
       if (partnerEntry) {
-        const resolvedRoom = reconciled.onlineProfiles[partnerId]?.room ?? partnerEntry.room ?? 'kitchen';
-        playerMotionStore.seedRemoteFromPresence(
-          partnerEntry.profileId,
-          resolvedRoom,
-          partnerEntry.x,
-          partnerEntry.z,
-          partnerEntry.rotY,
-          partnerEntry.anim,
-          partnerEntry.bedSlot ?? null,
-        );
+        // Once Broadcast packets are flowing, Broadcast exclusively owns coordinates & room.
+        // Only seed from Presence for brand-new late joiners before the first Broadcast arrives.
+        if (!playerMotionStore.remote.initialized || !hasFreshBroadcast) {
+          const resolvedRoom =
+            reconciled.onlineProfiles[partnerId]?.room ?? partnerEntry.room ?? 'home';
+          playerMotionStore.seedRemoteFromPresence(
+            partnerEntry.profileId,
+            resolvedRoom,
+            partnerEntry.x,
+            partnerEntry.z,
+            partnerEntry.rotY,
+            partnerEntry.anim,
+            partnerEntry.bedSlot ?? null,
+          );
+        }
       } else if (!reconciled.partnerVisible) {
         playerMotionStore.setRemoteActive(false, null);
       }
@@ -621,6 +672,7 @@ class KitchenRealtimeSync {
         this.presenceReconnectAttempt = 0;
         useSessionStore.getState().setConnectionStatus('connected');
 
+        this.lastTrackAt = Date.now();
         await channel.track(this.buildPresencePayload()).catch(() => undefined);
         if (this.presenceChannel !== channel || this.lifecycleToken !== token) return;
 
@@ -635,7 +687,7 @@ class KitchenRealtimeSync {
           }
         }, 1200);
 
-        // Gentle low-frequency Broadcast heartbeat (0.4 Hz, 0 DB writes)
+        // Gentle low-frequency Broadcast heartbeat (0.5 Hz, 0 DB writes)
         this.idleHeartbeatTimer = window.setInterval(() => {
           this.sendImmediateState();
         }, IDLE_HEARTBEAT_MS);
@@ -646,6 +698,9 @@ class KitchenRealtimeSync {
         this.schedulePresenceReconnect(profileId, token);
       }
     });
+    } finally {
+      this.isSwitchingPresence = false;
+    }
   }
 
   private schedulePresenceReconnect(profileId: ProfileId, token: number): void {
@@ -663,27 +718,32 @@ class KitchenRealtimeSync {
       if (supabase && !supabase.realtime.isConnected()) {
         supabase.realtime.connect();
       }
-      this.subscribePresenceChannel(profileId, token);
+      void this.subscribePresenceChannel(profileId, token);
     }, delay);
   }
 
-  private subscribeDbChannel(profileId: ProfileId, token: number): void {
+  private async subscribeDbChannel(profileId: ProfileId, token: number): Promise<void> {
     const supabase = getSupabaseClient();
     if (!supabase || this.lifecycleToken !== token || this.myProfileId !== profileId) return;
+    if (this.isSwitchingDb) return;
 
     if (this.dbReconnectTimer !== null) {
       window.clearTimeout(this.dbReconnectTimer);
       this.dbReconnectTimer = null;
     }
 
-    if (this.dbChannel) {
-      const old = this.dbChannel;
-      this.dbChannel = null;
-      this.isDbSubscribed = false;
-      void supabase.removeChannel(old).catch(() => undefined);
-    }
+    this.isSwitchingDb = true;
+    try {
+      if (this.dbChannel) {
+        const old = this.dbChannel;
+        this.dbChannel = null;
+        this.isDbSubscribed = false;
+        await supabase.removeChannel(old).catch(() => undefined);
+      }
+      if (this.lifecycleToken !== token || this.myProfileId !== profileId) return;
 
-    const channel = supabase.channel(DB_CHANNEL_NAME);
+      this.dbJoinStartedAt = Date.now();
+      const channel = supabase.channel(DB_CHANNEL_NAME);
 
     // 3. Postgres Changes: persistent home state + live profile/character updates (isolated from Presence)
     channel
@@ -926,6 +986,9 @@ class KitchenRealtimeSync {
         this.scheduleDbReconnect(profileId, token);
       }
     });
+    } finally {
+      this.isSwitchingDb = false;
+    }
   }
 
   private scheduleDbReconnect(profileId: ProfileId, token: number): void {
@@ -939,7 +1002,7 @@ class KitchenRealtimeSync {
     this.dbReconnectTimer = window.setTimeout(() => {
       this.dbReconnectTimer = null;
       if (this.lifecycleToken !== token || this.myProfileId !== profileId) return;
-      this.subscribeDbChannel(profileId, token);
+      void this.subscribeDbChannel(profileId, token);
     }, delay);
   }
 
@@ -949,23 +1012,35 @@ class KitchenRealtimeSync {
       const supabase = getSupabaseClient();
       if (!supabase) return;
 
+      const nowMs = Date.now();
       const socketOk = supabase.realtime.isConnected();
       const presenceJoined =
         this.isPresenceSubscribed &&
         this.presenceChannel !== null &&
         this.presenceChannel.state === 'joined';
+      const presenceJoining =
+        this.isSwitchingPresence ||
+        (this.presenceChannel !== null &&
+          this.presenceChannel.state === 'joining' &&
+          nowMs - this.presenceJoinStartedAt < CHANNEL_JOIN_TIMEOUT_MS);
 
-      if (!socketOk || !presenceJoined) {
-        if (!socketOk) {
-          supabase.realtime.connect();
+      if (!socketOk) {
+        supabase.realtime.connect();
+        if (!presenceJoining && this.presenceReconnectTimer === null) {
+          void this.subscribePresenceChannel(profileId, token);
         }
-        if (this.presenceReconnectTimer === null) {
-          this.subscribePresenceChannel(profileId, token);
+      } else if (!presenceJoined) {
+        // NEVER tear down an in-flight joining channel (causes endless leave/join flicker!)
+        if (!presenceJoining && this.presenceReconnectTimer === null) {
+          void this.subscribePresenceChannel(profileId, token);
         }
       } else {
         const state = this.presenceChannel?.presenceState<PresencePayload>() ?? {};
         const selfTracked = Boolean(state[profileId]?.length);
-        if (!selfTracked || fromWakeEvent) {
+        if (
+          (!selfTracked && nowMs - this.lastTrackAt > 6_000) ||
+          (fromWakeEvent && nowMs - this.lastTrackAt > 3_000)
+        ) {
           this.trackPresence();
         }
         if (fromWakeEvent) {
@@ -976,8 +1051,13 @@ class KitchenRealtimeSync {
 
       const dbJoined =
         this.isDbSubscribed && this.dbChannel !== null && this.dbChannel.state === 'joined';
-      if (!dbJoined && this.dbReconnectTimer === null) {
-        this.subscribeDbChannel(profileId, token);
+      const dbJoining =
+        this.isSwitchingDb ||
+        (this.dbChannel !== null &&
+          this.dbChannel.state === 'joining' &&
+          nowMs - this.dbJoinStartedAt < CHANNEL_JOIN_TIMEOUT_MS);
+      if (!dbJoined && !dbJoining && this.dbReconnectTimer === null) {
+        void this.subscribeDbChannel(profileId, token);
       }
     };
 
@@ -1138,6 +1218,7 @@ class KitchenRealtimeSync {
     const payload = this.buildPresencePayload();
 
     if (this.canPushPresenceBroadcast() && this.presenceChannel) {
+      this.lastTrackAt = Date.now();
       void this.presenceChannel.track(payload).catch(() => undefined);
     } else if (this.localChannel) {
       this.localChannel.postMessage({ type: 'presence_ping', payload } satisfies LocalChannelMsg);
@@ -1145,8 +1226,11 @@ class KitchenRealtimeSync {
   }
 
   public updatePresenceRoom(room: RoomId): void {
+    const changed = this.myRoom !== room;
     this.myRoom = room;
-    this.trackPresence();
+    if (changed) {
+      this.trackPresence();
+    }
     this.sendImmediateState();
   }
 
@@ -1171,8 +1255,9 @@ class KitchenRealtimeSync {
   }
 
   public updatePresenceStation(stationId: StationId | null): void {
+    // Station locks are synced atomically via Postgres `kitchen_stations` (kitchen:db).
+    // Do NOT call channel.track() here — Phoenix Presence track() emits leave+join churn!
     this.activeStationId = stationId;
-    this.trackPresence();
   }
 
   public sendImmediateState(): void {
@@ -1354,6 +1439,10 @@ class KitchenRealtimeSync {
 
     this.myProfileId = null;
     this.onDbReconnectedCb = null;
+    this.isSwitchingPresence = false;
+    this.isSwitchingDb = false;
+    this.presenceJoinStartedAt = 0;
+    this.dbJoinStartedAt = 0;
     this.partnerInPresence = false;
     this.partnerLastBroadcastAt = 0;
     this.knownPartnerOnline = false;

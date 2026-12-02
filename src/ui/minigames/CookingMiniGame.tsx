@@ -14,6 +14,7 @@ import { ModalDialog } from '../common/ModalDialog';
 interface CookingMiniGameProps {
   open: boolean;
   profileId: ProfileId;
+  stationId: 'stove' | 'stove_2';
   onClose: () => void;
 }
 
@@ -23,6 +24,7 @@ const HEAT_HIGH = 74;
 export function CookingMiniGame({
   open,
   profileId,
+  stationId,
   onClose,
 }: CookingMiniGameProps) {
   const inventory = useGameStore((s) => s.inventory);
@@ -74,6 +76,7 @@ export function CookingMiniGame({
         selectedRecipe.id,
         selectedRecipe.requirements,
         selectedRecipe.rewardCoins,
+        stationId,
       );
       setSaving(false);
       const curT = getTranslations(useLanguageStore.getState().lang);
@@ -87,6 +90,10 @@ export function CookingMiniGame({
           ),
           'success',
         );
+        onClose();
+      } else if (res.errorCode === 'STATION_LOCKED') {
+        kitchenAudio.playError();
+        pushToast(curT.stationLockLostToast, 'warn');
         onClose();
       } else {
         kitchenAudio.playError();
@@ -135,7 +142,7 @@ export function CookingMiniGame({
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [open, selectedRecipe, saving, profileId, onClose, pushToast]);
+  }, [open, selectedRecipe, saving, profileId, stationId, onClose, pushToast]);
 
   const handleActionCue = () => {
     if (!cueVisible) return;
@@ -156,7 +163,7 @@ export function CookingMiniGame({
       onClose={onClose}
       dismissible={!selectedRecipe}
       icon="🔥"
-      title={t.stations.stove.label}
+      title={t.stations[stationId].label}
       subtitle={
         locSelected
           ? t.stoveActiveSub(locSelected.name)

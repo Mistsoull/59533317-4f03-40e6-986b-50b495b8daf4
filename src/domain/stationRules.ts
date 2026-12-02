@@ -7,6 +7,18 @@ import {
 import type { ProfileId } from '../config/profiles';
 import type { RecipeDef } from '../config/recipes';
 
+export const MIN_CHOP_SLICES = 1;
+export const MAX_CHOP_SLICES = 5;
+
+/**
+ * Rolls a randomized chop count in [1, 5] inclusive for each cutting board prep.
+ */
+export function rollChopTargetSlices(rng: () => number = Math.random): number {
+  const raw = rng();
+  const clamped = Number.isFinite(raw) ? Math.min(0.999999, Math.max(0, raw)) : 0;
+  return MIN_CHOP_SLICES + Math.floor(clamped * (MAX_CHOP_SLICES - MIN_CHOP_SLICES + 1));
+}
+
 export interface StationLockSnapshot {
   lockedBy: ProfileId | null;
   lockExpiresAt: string | null;

@@ -171,3 +171,11 @@ export function ModelSlot({ assetId, placeholder, animRef, tshirtId }: ModelSlot
     </ModelErrorBoundary>
   );
 }
+
+// Preload all 5 playable character models once so local/remote partners never blink into Suspense fallback
+for (const charAssetId of ['char_bubu', 'char_dudu', 'char_cat', 'char_dog', 'char_chick'] as const) {
+  const charEntry = ASSET_MANIFEST[charAssetId];
+  if (charEntry.mode === 'glb') {
+    useGLTF.preload(resolveModelUrl(charEntry.glbFile), DRACO_DECODER_PATH);
+  }
+}

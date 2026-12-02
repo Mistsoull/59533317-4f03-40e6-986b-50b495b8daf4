@@ -74,8 +74,24 @@ function createSeedSnapshot(): HomeSnapshot {
         lockedBy: null,
         lockExpiresAt: null,
       },
+      cutting_board_2: {
+        id: 'cutting_board_2',
+        status: 'idle',
+        activeRecipeId: null,
+        stationPayload: {},
+        lockedBy: null,
+        lockExpiresAt: null,
+      },
       stove: {
         id: 'stove',
+        status: 'idle',
+        activeRecipeId: null,
+        stationPayload: {},
+        lockedBy: null,
+        lockExpiresAt: null,
+      },
+      stove_2: {
+        id: 'stove_2',
         status: 'idle',
         activeRecipeId: null,
         stationPayload: {},
@@ -135,6 +151,8 @@ export function readLocalHome(): HomeSnapshot {
       return seeded;
     }
     const parsed = JSON.parse(raw) as HomeSnapshot;
+    const seed = createSeedSnapshot();
+    parsed.stations = { ...seed.stations, ...(parsed.stations ?? {}) };
     const now = Date.now();
     for (const st of Object.values(parsed.stations)) {
       if (st.lockedBy && st.lockExpiresAt && new Date(st.lockExpiresAt).getTime() < now) {
@@ -216,14 +234,22 @@ export function localUpdateTshirt(
 export function localAcquireLock(
   stationId: StationId,
   profileId: ProfileId,
-  ttlSeconds = 25,
+  ttlSeconds = 45,
 ): { acquired: boolean; lockedBy: ProfileId | null; lockExpiresAt: string | null; snapshot: HomeSnapshot } {
   const snapshot = readLocalHome();
   const st = snapshot.stations[stationId];
   const now = Date.now();
-  const expired = !st.lockExpiresAt || new Date(st.lockExpiresAt).getTime() < now;
+  const expired = !st.lockExpiresAt || new Date(st.lockExpiresAt).getTime() <= now;
 
   if (!st.lockedBy || st.lockedBy === profileId || expired) {
+    // A single chef holds at most one station lock at a time
+    for (const other of Object.values(snapshot.stations)) {
+      if (other.id !== stationId && other.lockedBy === profileId) {
+        other.lockedBy = null;
+        other.lockExpiresAt = null;
+        if (other.status === 'in_use') other.status = 'idle';
+      }
+    }
     st.lockedBy = profileId;
     st.lockExpiresAt = new Date(now + ttlSeconds * 1000).toISOString();
     if (st.status === 'idle') st.status = 'in_use';
@@ -247,14 +273,16 @@ export function localAcquireLock(
 export function localHeartbeatLock(
   stationId: StationId,
   profileId: ProfileId,
-  ttlSeconds = 25,
-): HomeSnapshot | null {
+  ttlSeconds = 45,
+): { ok: boolean; snapshot: HomeSnapshot } {
   const snapshot = readLocalHome();
   const st = snapshot.stations[stationId];
-  if (st.lockedBy !== profileId) return null;
+  if (!st || st.lockedBy !== profileId) {
+    return { ok: false, snapshot };
+  }
   st.lockExpiresAt = new Date(Date.now() + ttlSeconds * 1000).toISOString();
   writeLocalHome(snapshot);
-  return snapshot;
+  return { ok: true, snapshot };
 }
 
 export function localReleaseLock(stationId: StationId, profileId: ProfileId): HomeSnapshot {
@@ -300,19 +328,30 @@ export function localCompletePrep(
   profileId: ProfileId,
   rawItemId: string,
   preppedItemId: string,
+  stationId: 'cutting_board' | 'cutting_board_2' = 'cutting_board',
 ): { ok: boolean; errorCode?: string; snapshot: HomeSnapshot } {
   const snapshot = readLocalHome();
+  const st = snapshot.stations[stationId];
+  const now = Date.now();
+  if (
+    st?.lockedBy &&
+    st.lockedBy !== profileId &&
+    (!st.lockExpiresAt || new Date(st.lockExpiresAt).getTime() >= now)
+  ) {
+    return { ok: false, errorCode: 'STATION_LOCKED', snapshot };
+  }
   const rawQty = snapshot.inventory[rawItemId] ?? 0;
   if (rawQty < 1) {
     return { ok: false, errorCode: 'MISSING_RAW_ITEM', snapshot };
   }
   snapshot.inventory[rawItemId] = rawQty - 1;
   snapshot.inventory[preppedItemId] = (snapshot.inventory[preppedItemId] ?? 0) + 1;
-  const st = snapshot.stations.cutting_board;
-  st.lockedBy = null;
-  st.lockExpiresAt = null;
-  st.status = 'idle';
-  st.stationPayload = { lastPrepped: preppedItemId, by: profileId, at: new Date().toISOString() };
+  if (st) {
+    st.lockedBy = null;
+    st.lockExpiresAt = null;
+    st.status = 'idle';
+    st.stationPayload = { lastPrepped: preppedItemId, by: profileId, at: new Date().toISOString() };
+  }
   writeLocalHome(snapshot);
   return { ok: true, snapshot };
 }
@@ -321,8 +360,18 @@ export function localCompleteCook(
   profileId: ProfileId,
   recipeId: RecipeId,
   requirements: readonly { itemId: string; qty: number }[],
+  stationId: 'stove' | 'stove_2' = 'stove',
 ): { ok: boolean; errorCode?: string; snapshot: HomeSnapshot } {
   const snapshot = readLocalHome();
+  const st = snapshot.stations[stationId];
+  const now = Date.now();
+  if (
+    st?.lockedBy &&
+    st.lockedBy !== profileId &&
+    (!st.lockExpiresAt || new Date(st.lockExpiresAt).getTime() >= now)
+  ) {
+    return { ok: false, errorCode: 'STATION_LOCKED', snapshot };
+  }
   for (const req of requirements) {
     if ((snapshot.inventory[req.itemId] ?? 0) < req.qty) {
       return { ok: false, errorCode: `MISSING_INGREDIENT:${req.itemId}`, snapshot };
@@ -334,17 +383,18 @@ export function localCompleteCook(
   const cookedItemId = RECIPES[recipeId].cookedItemId;
   snapshot.inventory[cookedItemId] = (snapshot.inventory[cookedItemId] ?? 0) + 1;
   snapshot.recipes[recipeId].inGameCookCount += 1;
-  const st = snapshot.stations.stove;
-  st.lockedBy = null;
-  st.lockExpiresAt = null;
-  st.status = 'ready';
-  st.activeRecipeId = recipeId;
-  st.stationPayload = {
-    lastCooked: recipeId,
-    cookedItemId,
-    by: profileId,
-    at: new Date().toISOString(),
-  };
+  if (st) {
+    st.lockedBy = null;
+    st.lockExpiresAt = null;
+    st.status = 'ready';
+    st.activeRecipeId = recipeId;
+    st.stationPayload = {
+      lastCooked: recipeId,
+      cookedItemId,
+      by: profileId,
+      at: new Date().toISOString(),
+    };
+  }
   writeLocalHome(snapshot);
   return { ok: true, snapshot };
 }

@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { RECIPES, RECIPE_LIST } from '../config/recipes';
 import {
+  MAX_CHOP_SLICES,
+  MIN_CHOP_SLICES,
   canCookRecipe,
   getMissingRecipeItems,
   isStationLockedByOther,
   needsPantrySupport,
+  rollChopTargetSlices,
 } from '../domain/stationRules';
 
 describe('stationRules', () => {
@@ -52,5 +55,16 @@ describe('stationRules', () => {
         RECIPE_LIST,
       ),
     ).toBe(false);
+  });
+
+  it('rolls randomized chopping tap count evenly across 1..5 inclusive', () => {
+    expect(rollChopTargetSlices(() => 0)).toBe(MIN_CHOP_SLICES);
+    expect(rollChopTargetSlices(() => 0.19)).toBe(1);
+    expect(rollChopTargetSlices(() => 0.2)).toBe(2);
+    expect(rollChopTargetSlices(() => 0.45)).toBe(3);
+    expect(rollChopTargetSlices(() => 0.7)).toBe(4);
+    expect(rollChopTargetSlices(() => 0.99)).toBe(MAX_CHOP_SLICES);
+    expect(rollChopTargetSlices(() => 1.5)).toBe(MAX_CHOP_SLICES);
+    expect(rollChopTargetSlices(() => -0.5)).toBe(MIN_CHOP_SLICES);
   });
 });

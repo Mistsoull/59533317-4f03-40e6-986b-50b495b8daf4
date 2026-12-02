@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '../SafeHtml';
 import type * as THREE from 'three';
@@ -57,12 +57,28 @@ export function RemotePlayer({
   const groupRef = useRef<THREE.Group>(null);
   const animRef = useRef<AnimState>('Idle');
   const sleepBadgeRef = useRef<HTMLSpanElement>(null);
+  const inSameRoomRef = useRef(inSameRoom);
+  inSameRoomRef.current = inSameRoom;
+
+  // Set initial position once on mount; useFrame exclusively owns position/rotation afterward
+  // so React re-renders never snap the partner back to y=0 or stale coordinates.
+  useLayoutEffect(() => {
+    const group = groupRef.current;
+    if (!group) return;
+    const rem = playerMotionStore.remote;
+    const initX =
+      rem.initialized && Number.isFinite(rem.x) ? rem.x : PROFILES[partnerId].spawnPosition[0];
+    const initZ =
+      rem.initialized && Number.isFinite(rem.z) ? rem.z : PROFILES[partnerId].spawnPosition[1];
+    group.position.set(initX, 0, initZ);
+    group.visible = inSameRoomRef.current;
+  }, [partnerId]);
 
   useFrame((_, delta) => {
     const group = groupRef.current;
     if (!group) return;
 
-    if (!inSameRoom) {
+    if (!inSameRoomRef.current) {
       group.visible = false;
       return;
     }
@@ -116,17 +132,8 @@ export function RemotePlayer({
     }
   });
 
-  const initX =
-    playerMotionStore.remote.initialized && Number.isFinite(playerMotionStore.remote.x)
-      ? playerMotionStore.remote.x
-      : PROFILES[partnerId].spawnPosition[0];
-  const initZ =
-    playerMotionStore.remote.initialized && Number.isFinite(playerMotionStore.remote.z)
-      ? playerMotionStore.remote.z
-      : PROFILES[partnerId].spawnPosition[1];
-
   return (
-    <group ref={groupRef} position={[initX, 0, initZ]} visible={inSameRoom}>
+    <group ref={groupRef} visible={inSameRoom}>
       <ModelSlot
         key={assetId}
         assetId={assetId}

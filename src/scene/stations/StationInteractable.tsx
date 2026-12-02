@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
 import { Html } from '../SafeHtml';
 import { KITCHEN_STATIONS, type StationId } from '../../config/kitchenLayout';
@@ -27,12 +27,24 @@ export function StationInteractable({
   const lang = useLanguageStore((s) => s.lang);
   const t = getTranslations(lang);
   const stationState = useGameStore((s) => s.stations[stationId]);
+  const clockOffsetMs = useGameStore((s) => s.clockOffsetMs);
   const profiles = useGameStore((s) => s.profiles);
   const downPosRef = useRef<{ x: number; y: number } | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now() + clockOffsetMs);
 
-  const lockedByOther = isStationLockedByOther(stationState, myProfileId);
+  // Tick once per second while any lock is active so TTL expiry clears automatically
+  useEffect(() => {
+    if (!stationState?.lockedBy) return;
+    setNowMs(Date.now() + clockOffsetMs);
+    const id = window.setInterval(() => {
+      setNowMs(Date.now() + useGameStore.getState().clockOffsetMs);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [stationState?.lockedBy, stationState?.lockExpiresAt, clockOffsetMs]);
+
+  const lockedByOther = isStationLockedByOther(stationState, myProfileId, nowMs);
   const lockerName =
-    stationState.lockedBy
+    stationState?.lockedBy
       ? profiles[stationState.lockedBy]?.displayName ?? PROFILES[stationState.lockedBy].defaultName
       : '';
 

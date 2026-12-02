@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { IngredientDef } from '../../config/ingredients';
 import type { ProfileId } from '../../config/profiles';
 import { kitchenAudio } from '../../domain/audio';
-import { getPreppableRawItems } from '../../domain/stationRules';
+import { getPreppableRawItems, rollChopTargetSlices } from '../../domain/stationRules';
 import { getTranslations } from '../../i18n/translations';
 import { completePrep } from '../../services/supabase/homeRepository';
 import { useGameStore } from '../../store/useGameStore';
@@ -12,16 +12,17 @@ import { ModalDialog } from '../common/ModalDialog';
 interface ChoppingMiniGameProps {
   open: boolean;
   profileId: ProfileId;
+  stationId: 'cutting_board' | 'cutting_board_2';
   onClose: () => void;
 }
 
-const TARGET_SLICES = 5;
 const ZONE_MIN = 36;
 const ZONE_MAX = 64;
 
 export function ChoppingMiniGame({
   open,
   profileId,
+  stationId,
   onClose,
 }: ChoppingMiniGameProps) {
   const inventory = useGameStore((s) => s.inventory);
@@ -33,6 +34,7 @@ export function ChoppingMiniGame({
     raw: IngredientDef;
     target: IngredientDef;
   } | null>(null);
+  const [targetSlices, setTargetSlices] = useState(3);
   const [slices, setSlices] = useState(0);
   const [cursorPct, setCursorPct] = useState(50);
   const [feedback, setFeedback] = useState<string>('');
@@ -93,9 +95,14 @@ export function ChoppingMiniGame({
       setSlices(nextSlices);
       setFeedback(t.chopGreat);
 
-      if (nextSlices >= TARGET_SLICES) {
+      if (nextSlices >= targetSlices) {
         setSaving(true);
-        const res = await completePrep(profileId, activePair.raw.id, activePair.target.id);
+        const res = await completePrep(
+          profileId,
+          activePair.raw.id,
+          activePair.target.id,
+          stationId,
+        );
         setSaving(false);
         if (res.ok) {
           kitchenAudio.playSuccess();
@@ -106,6 +113,10 @@ export function ChoppingMiniGame({
             ),
             'success',
           );
+          onClose();
+        } else if (res.errorCode === 'STATION_LOCKED') {
+          kitchenAudio.playError();
+          pushToast(t.stationLockLostToast, 'warn');
           onClose();
         } else {
           kitchenAudio.playError();
@@ -125,7 +136,7 @@ export function ChoppingMiniGame({
       onClose={onClose}
       dismissible={!activePair}
       icon="🔪"
-      title={t.stations.cutting_board.label}
+      title={t.stations[stationId].label}
       subtitle={
         activePair
           ? t.choppingActiveSub(t.ingredients[activePair.raw.id] ?? activePair.raw.name)
@@ -143,6 +154,7 @@ export function ChoppingMiniGame({
                 onClick={() => {
                   kitchenAudio.unlockSync();
                   kitchenAudio.playTap();
+                  setTargetSlices(rollChopTargetSlices());
                   setSlices(0);
                   setFeedback('');
                   setActivePair({ raw, target });
@@ -178,7 +190,7 @@ export function ChoppingMiniGame({
       ) : (
         <div className="flex flex-col items-center gap-4 py-2">
           <div className="flex items-center gap-2">
-            {Array.from({ length: TARGET_SLICES }).map((_, idx) => (
+            {Array.from({ length: targetSlices }).map((_, idx) => (
               <span
                 key={idx}
                 className={`h-3.5 w-10 rounded-full transition ${
@@ -215,7 +227,7 @@ export function ChoppingMiniGame({
             }}
             className="w-full max-w-sm rounded-2xl bg-emerald-600 py-4 text-base font-extrabold text-white shadow-xl transition active:scale-95"
           >
-            {saving ? t.saving : t.chopActionBtn(slices, TARGET_SLICES)}
+            {saving ? t.saving : t.chopActionBtn(slices, targetSlices)}
           </button>
         </div>
       )}

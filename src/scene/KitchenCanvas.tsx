@@ -55,6 +55,7 @@ import {
   pickPreferredBedSlot,
 } from '../domain/homePlacement';
 import { buildNavGrid, findPath2D } from '../domain/pathfinding';
+import { isStationLockedByOther } from '../domain/stationRules';
 import { getTranslations } from '../i18n/translations';
 import { playerMotionStore, type PendingDestination } from '../store/playerMotionStore';
 import { useGameStore } from '../store/useGameStore';
@@ -112,6 +113,8 @@ export function KitchenCanvas({
   const placements = useGameStore((s) => s.placements);
   const stoveStatus = useGameStore((s) => s.stations.stove.status);
   const stoveLocked = useGameStore((s) => Boolean(s.stations.stove.lockedBy));
+  const stove2Status = useGameStore((s) => s.stations.stove_2.status);
+  const stove2Locked = useGameStore((s) => Boolean(s.stations.stove_2.lockedBy));
   const pushToast = useGameStore((s) => s.pushToast);
   const theme = useThemeStore((s) => s.theme);
   const lang = useLanguageStore((s) => s.lang);
@@ -481,32 +484,66 @@ export function KitchenCanvas({
           }}
         />
 
-        <StationInteractable
-          stationId="cutting_board"
-          myProfileId={profileId}
-          active={currentRoom === 'kitchen'}
-          onSelectStation={(id) => {
-            const d = KITCHEN_STATIONS[id];
-            walkTo(d.interactionPoint[0], d.interactionPoint[1], { type: 'station', stationId: id }, d.facingAngle);
-          }}
-        >
-          <ModelSlot assetId="station_cutting_board" placeholder={<CuttingBoardPlaceholder />} />
-        </StationInteractable>
+        {(['cutting_board', 'cutting_board_2'] as const).map((cbId) => (
+          <StationInteractable
+            key={cbId}
+            stationId={cbId}
+            myProfileId={profileId}
+            active={currentRoom === 'kitchen'}
+            onSelectStation={(id) => {
+              const state = useGameStore.getState();
+              const st = state.stations[id];
+              const serverNow = Date.now() + state.clockOffsetMs;
+              if (isStationLockedByOther(st, profileId, serverNow)) {
+                kitchenAudio.playError();
+                const locker = st.lockedBy
+                  ? state.profiles[st.lockedBy]?.displayName ?? st.lockedBy
+                  : 'Partner';
+                pushToast(t.stationLockedToast(locker, t.stations[id].label), 'warn');
+                return;
+              }
+              const d = KITCHEN_STATIONS[id];
+              walkTo(d.interactionPoint[0], d.interactionPoint[1], { type: 'station', stationId: id }, d.facingAngle);
+            }}
+          >
+            <ModelSlot assetId="station_cutting_board" placeholder={<CuttingBoardPlaceholder />} />
+          </StationInteractable>
+        ))}
 
-        <StationInteractable
-          stationId="stove"
-          myProfileId={profileId}
-          active={currentRoom === 'kitchen'}
-          onSelectStation={(id) => {
-            const d = KITCHEN_STATIONS[id];
-            walkTo(d.interactionPoint[0], d.interactionPoint[1], { type: 'station', stationId: id }, d.facingAngle);
-          }}
-        >
-          <ModelSlot
-            assetId="station_stove"
-            placeholder={<StovePlaceholder isActive={stoveLocked || stoveStatus === 'ready'} />}
-          />
-        </StationInteractable>
+        {(['stove', 'stove_2'] as const).map((stId) => {
+          const isActiveStove =
+            stId === 'stove'
+              ? stoveLocked || stoveStatus === 'ready'
+              : stove2Locked || stove2Status === 'ready';
+          return (
+            <StationInteractable
+              key={stId}
+              stationId={stId}
+              myProfileId={profileId}
+              active={currentRoom === 'kitchen'}
+              onSelectStation={(id) => {
+                const state = useGameStore.getState();
+                const st = state.stations[id];
+                const serverNow = Date.now() + state.clockOffsetMs;
+                if (isStationLockedByOther(st, profileId, serverNow)) {
+                  kitchenAudio.playError();
+                  const locker = st.lockedBy
+                    ? state.profiles[st.lockedBy]?.displayName ?? st.lockedBy
+                    : 'Partner';
+                  pushToast(t.stationLockedToast(locker, t.stations[id].label), 'warn');
+                  return;
+                }
+                const d = KITCHEN_STATIONS[id];
+                walkTo(d.interactionPoint[0], d.interactionPoint[1], { type: 'station', stationId: id }, d.facingAngle);
+              }}
+            >
+              <ModelSlot
+                assetId="station_stove"
+                placeholder={<StovePlaceholder isActive={isActiveStove} />}
+              />
+            </StationInteractable>
+          );
+        })}
 
         <StationInteractable
           stationId="fridge"

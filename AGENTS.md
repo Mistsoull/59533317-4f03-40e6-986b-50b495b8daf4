@@ -12,7 +12,7 @@ Bu belge, **Bizim Mutfak (Unsere Küche)** projesinin güncel mimarisini, kullan
 - **Hedef Platform & Cihazlar:** Yalnızca Web/PWA (native derleme yok) — **iPhone 17 Pro (iOS Safari PWA)** ve **Samsung Galaxy S23 (Android Chrome PWA)**, **yalnızca yatay (landscape)** ekran yönü.
 - **Yayın (Canlı URL):** https://mistsoull.github.io/59533317-4f03-40e6-986b-50b495b8daf4/
 - **Depo:** https://github.com/Mistsoull/59533317-4f03-40e6-986b-50b495b8daf4
-- **Kapsam:** Sabit tek kalıcı ev (`home`), sabit 2 profil (`p1`, `p2`) + ortak PIN, tek mutfak (3 istasyon: **Buzdolabı**, **Kesme Tahtası**, **Ocak** + **Servis Zili/Bankosu**), yürünebilir **3D Mahalle Marketi** (3 tezgah), yürünebilir **3D Restoran Salonu** (3 bistro masası, yürüyen **Müşteri NPC**'leri ve otomatik **Garson NPC**) ve **3 tarif** (**Menemen**, **Çilekli Pankek**, **Kremalı Mantarlı Makarna**).
+- **Kapsam:** Sabit tek kalıcı ev (`home`), sabit 2 profil (`p1`, `p2`) + ortak PIN; yürünebilir **6 adet 3D alan**: **Evimiz (`home`)** (başlangıçta yalnızca iki kişilik yatak + `Sleep` animasyonu ve AVM'den alınan mobilyaları 2D AABB ızgarada yerleştirme), **Mahalle Sokağı (`street`)** (girilebilir 4 bina + kapalı dekoratif yan dükkanlar), **Bizim Dükkan / Restoran (`restaurant`)** (3 bistro masası, yürüyen müşteri NPC'leri, otomatik Garson NPC), **Mutfak (`kitchen`)** (3 istasyon + Servis Zili), **Mahalle Marketi (`market`)** (3 tezgah) ve **AVM (`mall`)** (3 dükkan: **Çiçekçi**, **Teknoloji**, **Kıyafet**). **5 oynanabilir karakter** (`bubu`, `dudu`, `cat`, `dog`, `chick` Civciv), **3D Tişörtler** (`white_ugurcan`, `plain_black` + AVM tişörtleri), **Canlı Sohbet** (`ChatModal` + eşzamanlı en fazla 2 alt bildirim), **3 tarif** ve opsiyonel gizli Google Maps URL veritabanı kaydı (`profile_locations`).
 
 ---
 
@@ -26,7 +26,7 @@ Bu belge, **Bizim Mutfak (Unsere Küche)** projesinin güncel mimarisini, kullan
 | Dil | **TypeScript** (`strict: true`) | `^5.8.2` | Uçtan uca tip güvenliği (`tsc -b --noEmit`) |
 | Stil & Tema | **Tailwind CSS** + `@tailwindcss/vite` | `^4.0.14` | `color-scheme`, `light-dark()`, `@custom-variant dark` ile Açık/Gece teması ve safe-area düzeni |
 | İkonlar | **Lucide React** | `^0.479.0` | HUD, ayarlar ve modal ikonları |
-| 3D Render Motoru | **Three.js**, **@react-three/fiber** v9, **@react-three/drei** v10 | `^0.174.0` / `^9.1.2` / `^10.0.7` | **Yalnızca WebGL 2** (WebGPU kullanılmaz), `dpr={[1, 2]}`, izometrik/perspektif kamera, `<Html>` etiketleri, `SkeletonUtils.clone` |
+| 3D Render Motoru | **Three.js**, **@react-three/fiber** v9, **@react-three/drei** v10 + `SafeHtml` | `^0.174.0` / `^9.1.2` / `^10.0.7` | **Yalnızca WebGL 2** (WebGPU kullanılmaz), `dpr={[1, 2]}`, izometrik/perspektif kamera, React 19 güvenli `SafeHtml` etiketleri, `SkeletonUtils.clone`, `CanvasTexture` 3D tişörtler |
 | Durum Yönetimi | **Zustand** | `^5.0.3` | React tarafı oturum, ev durumu, tema, dil ve ayar store'ları |
 | 60 FPS Transient Store | Saf TS (`playerMotionStore`) | Dahili | Oyuncu koordinat/yönelim/lerp güncellemeleri React render tetiklemeden `useFrame` içinde çalışır |
 | Hareket & Çarpışma | Saf TS 2D AABB + 2D Izgara A* | Dahili | Fizik motoru (Rapier/Cannon/WASM) olmadan Tap-to-Move yön bulma ve çarpışma çözümü |
@@ -39,7 +39,7 @@ Bu belge, **Bizim Mutfak (Unsere Küche)** projesinin güncel mimarisini, kullan
 | Cloud Backend | **Supabase** (`@supabase/supabase-js` `^2.49.1`) | Auth (`p1@home.local`, `p2@home.local`), Postgres + RLS, atomik PL/pgSQL RPC fonksiyonları |
 | Gerçek Zamanlı Hareket | **Supabase Realtime Broadcast** | Oyuncu konumu, yönü, odası ve animasyonu (`kitchen:home` kanalı, ~15 Hz throttle + 2.5s idle heartbeat + alıcıda 60fps lerp/slerp + 10s grace penceresi). **Postgres'e asla yazılmaz.** |
 | Çevrimiçi & Lobi Durumu | **Supabase Realtime Presence** | İzole Broadcast+Presence kanalı (`kitchen:home`); giriş ekranında salt-okunur gözlemci istemci |
-| Kalıcı Ev Senkronizasyonu | **Supabase Realtime Postgres Changes** | Ayrı `kitchen:db` kanalında `profiles`, `home_state`, `home_inventory`, `kitchen_stations`, `recipe_progress`, `restaurant_orders` canlı senkronizasyonu |
+| Kalıcı Ev Senkronizasyonu | **Supabase Realtime Postgres Changes** | Ayrı `kitchen:db` kanalında `profiles`, `home_state`, `home_inventory`, `kitchen_stations`, `recipe_progress`, `restaurant_orders`, `chat_messages`, `home_owned_items`, `home_placements` canlı senkronizasyonu |
 | Yerel Fallback | `localStorage` + `sessionStorage` + `BroadcastChannel` | Supabase yapılandırması yoksa tarayıcı sekmeleri arasında yerel çok oyunculu demo modu |
 
 ### 3D Asset Pipeline, Test ve CI/CD
@@ -71,41 +71,46 @@ Tam bağlayıcı kurallar `.agents/rules/kitchen-game-rules.md` dosyasındadır:
 public/
   draco/                              # Yerel barındırılan Draco WASM/JS çözücüleri
   icons/                              # PWA uygulama ikonları (192, 512, maskable, apple-touch)
-  models/                             # 27 adet Draco .glb model (toplam 0.261 MB)
+  models/                             # 40 adet Draco .glb model (toplam 0.370 MB)
 scripts/
-  generate-models.mjs                 # 27 adet 3D .glb model üretici (karakterler, NPC'ler, istasyonlar, yiyecek/tabaklar, masa)
+  generate-models.mjs                 # 40 adet 3D .glb model üretici (5 karakter, NPC'ler, istasyonlar, ev yatağı, 11 AVM ürünü, yiyecek/tabaklar, masa)
   generate-icons.mjs                  # PWA PNG ikon üretici
   check-assets.mjs                    # 3D asset sözleşme & boyut bütçesi doğrulayıcı
 supabase/
-  migrations/001..005_*.sql           # Şema, RLS, atomik RPC'ler, seed, profil/karakter ve restoran/garson sipariş migration'ları
+  migrations/001..006_*.sql           # Şema, RLS, atomik RPC'ler, seed, profil/karakter, restoran/garson ve v2 (sohbet, ev, AVM, tişört, konum) migration'ları
   full_setup.sql                      # Tek seferlik kurulum SQL paketi
 src/
-  config/                             # Sabit tanımlar: characters, ingredients (raw/prepped/cooked), kitchenLayout, marketLayout, restaurantLayout, profiles, recipes
-  domain/                             # Saf TS iş mantığı: audio, collision2d, fullscreen, lobbyOccupancy, partnerPresence, pathfinding, restaurantRules, stationRules
+  config/                             # characters (5 adet), tshirts (5 adet), mallCatalog (14 ürün), homeLayout, streetLayout, mallLayout, ingredients, kitchenLayout, marketLayout, profiles, recipes, restaurantLayout
+  domain/                             # Saf TS iş mantığı: audio, chatRules, collision2d, fullscreen, geoLocation, homePlacement, lobbyOccupancy, partnerPresence, pathfinding, restaurantRules, stationRules
   i18n/translations.ts                # Türkçe (tr) ve Almanca (de) tam yerelleştirme paketi
   scene/
-    assets/                           # assetManifest, ModelSlot (+ fallback placeholders)
+    assets/                           # assetManifest, ModelSlot (+ fallback placeholders), tshirtTextures (CanvasTexture)
     entities/                         # LocalPlayer, RemotePlayer, WaiterNpc (2D A* otomatik servis), RestaurantGuests (yürüyen müşteriler)
-    stations/                         # StationInteractable, MarketStallInteractable, ServicePassInteractable, RestaurantTableInteractable
-    IsometricCamera.tsx               # Tam ekran 3 duvarlı iç mekan PerspectiveCamera (Mutfak, Restoran ve Market — sıfır dış boşluk)
-    KitchenCanvas.tsx                 # WebGL 2 Canvas, ışıklar, 3 oda geçişi (unmount olmadan visible)
+    stations/                         # StationInteractable, MarketStallInteractable, MallShopInteractable, ServicePassInteractable, RestaurantTableInteractable
+    IsometricCamera.tsx               # Tam ekran 3 duvarlı iç mekan ve Sokak takip PerspectiveCamera (6 alan)
+    SafeHtml.tsx                      # React 19 uyumlu async-unmount 3D HTML etiket sarmalayıcısı
+    KitchenCanvas.tsx                 # WebGL 2 Canvas, ışıklar, 6 alan geçişi (unmount olmadan visible)
+    HomeRoom.tsx                      # Çift kişilik yatak, Sleep/Wake ve dinamik AVM mobilya yerleşimli Evimiz sahnesi
+    StreetRoom.tsx                    # Yürünebilir Mahalle Sokağı (Evimiz, Bizim Dükkan, Market, AVM + 4 kapalı dekoratif dükkan)
+    MallRoom.tsx                      # Yürünebilir 3D AVM iç mekanı (Çiçekçi, Teknoloji, Kıyafet)
     KitchenRoom.tsx                   # Kapalı 3 duvarlı tam ekran Mutfak sahnesi ve duvar/tezgah dekoru
     MarketRoom.tsx                    # Kapalı 3 duvarlı tam ekran Mahalle Marketi sahnesi
     RestaurantRoom.tsx                # Kapalı 3 duvarlı tam ekran Restoran Salonu (3 masa, sokak girişi, servis pası)
-    RoomDoor.tsx                      # Mutfak <-> Market ve Mutfak <-> Restoran yürüyerek geçiş kapıları
+    RoomDoor.tsx                      # 6 alan arasındaki yürüyerek geçiş kapıları
     TargetMarker.tsx                  # Zemin dokunma hedef halkası
   services/
-    local/localHomeStore.ts           # Supabase yokken yerel kalıcılık & RPC simülasyonu (restoran + paket satış dahil)
+    locationSync.ts                   # İsteğe bağlı Google Maps URL veritabanı konum kaydedici (HUD'da gizli)
+    local/localHomeStore.ts           # Supabase yokken yerel kalıcılık & RPC simülasyonu (v2 sohbet/ev/AVM dahil)
     supabase/                         # client (+ izole lobby observer), auth, homeRepository (+ clockOffsetMs), realtimeSync, types
   store/                              # playerMotionStore, restaurantMotionStore, useGameStore, useSessionStore, useThemeStore, useLanguageStore, useSettingsStore
-  test/                               # Vitest birim testleri (collision2d, pathfinding, stationRules, lobbyOccupancy, partnerPresence, restaurantRules)
+  test/                               # Vitest birim testleri (9 dosya, 32 test: chatRules, collision2d, geoLocation, homePlacement, lobbyOccupancy, partnerPresence, pathfinding, restaurantRules, stationRules)
   ui/
-    auth/ProfilePinGate.tsx           # Profil slotu, özel isim, 4 karakter seçici, canlı doluluk kilidi ve PIN tuş takımı
+    auth/ProfilePinGate.tsx           # Profil slotu, özel isim, 5 karakter & başlangıç tişört seçici, canlı doluluk kilidi ve PIN tuş takımı
     common/ModalDialog.tsx            # Erişilebilir ortak modal kabuğu
     guards/LandscapeGuard.tsx         # Dikey yön engelleme katmanı
-    hud/                              # TopHudBar (sade: Coin, Siparişler, Tarif Defteri, Ayarlar), ToastLayer (tıklanabilir sipariş bildirimi)
+    hud/                              # TopHudBar (Coin, Evde Düzenle/Kalk, Sohbet, Siparişler, Tarif Defteri, Ayarlar), HomeDecorToolbar, ToastLayer (en fazla 2 sohbet + sipariş bildirimi)
     minigames/                        # ChoppingMiniGame (Kesme Tahtası), CookingMiniGame (Ocak -> hazır tabak)
-    modals/                           # FridgeModal, MarketModal, ServicePassModal (ortalı Siparişler & Servis popup'ı), RecipeBookModal, SettingsModal
+    modals/                           # ChatModal, MallShopModal, FridgeModal, MarketModal, ServicePassModal, RecipeBookModal, SettingsModal (tişört & opsiyonel konum DB kaydı)
 ```
 
 ---
@@ -121,7 +126,14 @@ src/
   - **Zorluk Seviyesine Göre Teslim Süreleri & Cozy Mod:** Menemen (Kolay `90 sn`), Çilekli Pankek (Orta `120 sn`), Kremalı Mantarlı Makarna (Zor `150 sn`); tek oyuncuda otomatik `×1.35`. Kalan süre `>%50` ise hızlı servis bahşişi (`+%25`/`+%30`), `%20–%50` normal ücret, `<%20` `%85` ücret; süre dolunca **Cozy Mod** gereği coin cezası yok, sadece seri sıfırlanır.
   - **Otomatik Garson Teslimatı:** Pişen yemekler `stage = 'cooked'` stoğuna girer. Oyuncular tabağı elle taşımaz; yeni sipariş geldiğinde tıklanabilir bildirim çıkar ve üst çubuktaki **🔔 Siparişler** butonu (veya 3D **Servis Zili**) ile açılan ortalı **ServicePassModal** penceresinden **"Hazır / Gönder"** basıldığı an `serve_restaurant_order` RPC süreyi dondurup (`status = 'delivering'`) coin + bahşişi kilitler (garson yürürken sipariş asla zaman aşımına uğramaz). 3D **Garson NPC (`waiter.glb`)** 2D A* ile tabağı masaya götürür, müşteri ~4 sn yiyip kapıdan çıkar (sıfır DB pozisyon yazımı; 3D masa süre barları `useFrame` Three.js ref ile güncellenir; `pickNextSpawnCandidate` aynı müşterinin ve gereksiz yere aynı tarifin eşzamanlı 2 masada çıkmasını engeller).
   - **Fazla Tabak Paket Satışı:** `ServicePassModal` üzerinden fazla pişen tabaklar `sell_cooked_dish` RPC ile satılabilir; `needsPantrySupport` hazır tabak stoğunu da dikkate alır.
-- **Oda Geçiş Performansı:** Her üç oda React ağacında canlı tutulur (`visible={currentRoom === ...}`), React 19 + drei `<Html>` unmount `removeChild` hatası engellenmiş, geçiş `< 1 ms` hıza indirilmiş ve Garson/Müşteri animasyonları mutfaktayken de kesintisiz çalışır.
+- **Oda Geçiş Performansı & React 19 `SafeHtml`:** Tüm 6 alan React ağacında canlı tutulur (`visible={currentRoom === ...}`), React 19 StrictMode / çıkış anındaki `@react-three/drei` `<Html>` `removeChild` ve senkron unmount hatalarını önlemek için `src/scene/SafeHtml.tsx` kullanılır.
+- **Evimiz (`HomeRoom`) & Çift Kişilik Yatak:** Oyuncular giriş yaptığında **Evimiz** odasında başlar. Başlangıçta yalnızca **1 adet iki kişilik yatak** (`home_double_bed.glb`, `bed_left` / `bed_right` slotları) bulunur. Yatağa dokununca karakter yürüyüp `Sleep` animasyonuna geçer (`💤`, ikisi de uyuyorsa `💤❤️`); zemine dokunarak veya HUD/yatak üstündeki `☀️ Kalk` butonuyla kalkar.
+- **Yürünebilir 3D Mahalle Sokağı (`StreetRoom`) & 3D AVM (`MallRoom`):**
+  - Evden çıkışta dış mekan **Mahalle Sokağı** (`19m × 5.2m`, yatay takip kamerası) açılır. Sokakta girilebilir 4 yapı (**Evimiz**, **Bizim Dükkan / Restoran**, **Mahalle Marketi**, **AVM**) ile girilemeyen 4 dekoratif yan dükkan (**Köşe Kafe**, **Mahalle Fırını**, **Kitapçı**, **Eczane**) yer alır.
+  - **AVM** içinde 3 dükkan (**🌸 Çiçekçi**, **💻 Teknoloji**, **👕 Kıyafet**) ve 14 ürün (`mallCatalog.ts`: 11 adet 3D mobilya/çiçek/teknoloji eşyası + 3 giyilebilir AVM tişörtü) bulunur. Satın alınan eşyalar `HomeDecorToolbar` üzerinden Evimiz'deki 0.5m 2D AABB ızgarasına yerleştirilip `90°` döndürülebilir/taşınabilir/depolanabilir (`homeNavGrid` dinamik güncellenir).
+- **Civciv Karakteri & 3D Tişörtler:** `char_chick.glb` 5. karakter olarak eklendi. Tüm 5 karakterde UV göğüs paneli + dinamik `CanvasTexture` (`tshirtTextures.ts`) ile başlangıç tişörtleri (**Beyaz "Uğurcan"** ve **Düz Siyah**) ve AVM'den alınan tişörtler canlı giyilir.
+- **Canlı Sohbet (`ChatModal` + `ToastLayer`):** Üst HUD'da **💬 Sohbet** butonu (okunmamış sayacıyla ortalı `ChatModal` açar) ve partner mesajlarında tıklanabilir alt bildirimler (aynı anda **en fazla 2 sohbet bildirimi**, `chatRules.ts`) çalışır.
+- **Google Maps Veritabanı Konum Kaydı:** Ayarlar penceresinden isteğe bağlı açılabilen (varsayılan kapalı) `locationSync.ts` ile `profile_locations` tablosuna tıklanabilir `https://www.google.com/maps?q=lat,lng` linki kaydedilir; kullanıcının isteğiyle ana oyun arayüzünde konum/harita butonu gösterilmez.
 - **Tap-to-Move & Çarpışma:** Saf TypeScript 2D AABB (`collision2d.ts`) ve 2D ızgara A* (`pathfinding.ts`). İstasyon, servis bankosu veya kapıya dokunulduğunda oyuncu otomatik `interactionPoint` noktasına yürür, yüzünü döner ve etkileşimi başlatır.
 - **Mini-Oyunlar ve Tarif Defteri:**
   - **Kesme Tahtası (`ChoppingMiniGame`):** Yeşil zamanlama bölgesinde dokunarak ham malzemeleri doğrama (`complete_prep` RPC).
@@ -129,15 +141,16 @@ src/
   - **Tarif Defteri (`RecipeBookModal`):** 3 tarifin oyun içi gereksinimleri, isteğe bağlı açılıp kapatılabilen **Gerçek Hayat Tarifleri** (malzemeler, adımlar, şef notu) ve çift onay bonuslu **"Gerçekte Yaptık!"** akışı (`confirm_recipe_irl` RPC).
   - **Ekonomik Kilitlenme Koruması:** Kasa, hazır tabak ve stok boşaldığında ücretsiz `+50 Coin` destek paketi (`claim_pantry_support` RPC).
 
-### 3D Asset Envanteri (`0.261 MB / 15.000 MB`)
-- **4 İskeletli Oyuncu Karakteri (`SkeletonUtils.clone`, `Idle`/`Walk`/`Interact`):** `char_bubu.glb` (Bubu), `char_dudu.glb` (Dudu), `char_cat.glb` (Kedi), `char_dog.glb` (Köpek).
+### 3D Asset Envanteri (`0.370 MB / 15.000 MB`)
+- **5 İskeletli Oyuncu Karakteri (`SkeletonUtils.clone`, `Idle`/`Walk`/`Interact`/`Sleep`, UV 3D Tişört destekli):** `char_bubu.glb` (Bubu), `char_dudu.glb` (Dudu), `char_cat.glb` (Kedi), `char_dog.glb` (Köpek), `char_chick.glb` (Civciv).
 - **4 İskeletli Restoran NPC'si (`SkeletonUtils.clone`, `Idle`/`Walk`/`Interact`):** `waiter.glb` (Garson), `cust_fox.glb` (Tilki), `cust_bunny.glb` (Tavşan), `cust_bear.glb` (Ayıcık).
+- **Ev & 11 AVM Eşyası:** `home_double_bed.glb` + Çiçekçi (`item_monstera`, `item_rose_vase`, `item_ficus_tree`, `item_orchid`), Teknoloji (`item_smart_tv`, `item_gaming_pc`, `item_record_player`, `item_floor_lamp`), Kıyafet/Oda (`item_clothes_rack`, `item_full_mirror`, `item_dresser`).
 - **3 Mutfak İstasyonu & 1 Bistro Masası:** `station_fridge.glb`, `station_cutting_board.glb`, `station_stove.glb`, `restaurant_table.glb`.
 - **9 Heykelimsi Ham Malzeme & 3 Servis Tabağı:** `food_domates`, `food_biber`, `food_yumurta`, `food_mantar`, `food_makarna`, `food_krema`, `food_cilek`, `food_un`, `food_sut` + `dish_menemen`, `dish_mantarli_makarna`, `dish_pankek`.
 - **3 Market Tezgahı:** `market_produce.glb`, `market_dairy.glb`, `market_pantry.glb`.
 
 ### Çok Oyunculu, Supabase Cloud ve Giriş Koruması
-- **Supabase Cloud Kurulumu:** `001_initial_schema.sql` – `004_profile_character.sql` şemaları, RLS politikaları, atomik RPC'ler ve `p1@home.local` / `p2@home.local` hesapları canlı Supabase projesinde yapılandırıldı.
+- **Supabase Cloud Kurulumu:** `001_initial_schema.sql` – `006_chat_home_mall_outfits.sql` şemaları, RLS politikaları, atomik RPC'ler ve `p1@home.local` / `p2@home.local` hesapları canlı Supabase projesinde yapılandırıldı.
 - **İstasyon Kilidi & Heartbeat:** Kesme Tahtası ve Ocak için atomik `acquire_station_lock` (25s TTL), 10 saniyelik `heartbeat_station_lock`, çıkışta/sekme kapanışında `release_station_lock`.
 - **Geç Katılan Oyuncu & Kesintisiz Görünürlük (`realtimeSync.ts`, `partnerPresence.ts`, `RemotePlayer.tsx`):**
   - Broadcast+Presence (`kitchen:home`) ve `postgres_changes` (`kitchen:db`) ayrı kanallara ayrıldı; `heartbeatIntervalMs: 15_000`, `CHANNEL_ERROR`/`TIMED_OUT`/`CLOSED` durumlarında artan bekleme (backoff) ile otomatik yeniden bağlanma, 5 saniyelik sağlık kontrolü (`watchdog`), iOS/Android `visibilitychange`/`pageshow`/`online` geri dönüş kurtarması ve çıkışta anlık `player_leave` yayını eklendi.
@@ -148,13 +161,13 @@ src/
   - Giriş öncesi ve `updateMyProfile` öncesinde çift yarış durumu kontrolü yapılır.
 
 ### Arayüz, Tema, Dil ve Mobil PWA
-- **Özel İsim & 4 Karakter Seçimi:** Giriş ekranında oyuncu adını yazıp Bubu, Dudu, Kedi, Köpek arasından seçim yapabilir (`update_my_profile` RPC).
+- **Özel İsim, 5 Karakter & 3D Tişört Seçimi:** Giriş ekranında oyuncu adını yazıp Bubu, Dudu, Kedi, Köpek veya Civciv seçebilir; başlangıç tişörtlerinden (**Beyaz "Uğurcan"** / **Düz Siyah**) birini giyebilir ve Ayarlar/AVM Kıyafet dükkanından değiştirebilir (`update_my_profile`, `update_my_tshirt` RPC).
 - **Canlı Açık Tema (Varsayılan) + Gece Modu:** `useThemeStore` + CSS `light-dark()` + Tailwind v4 özel `dark` varyantı.
-- **Türkçe (`tr`) & Almanca (`de`) Dil Desteği:** Giriş ekranı, HUD, ayarlar, market, buzdolabı, mini-oyunlar, bildirimler ve gerçek hayat tarifleri dahil tam çeviri (`src/i18n/translations.ts`).
-- **Sadeleştirilmiş HUD, Siparişler & Ortalı Ayarlar Penceresi (`TopHudBar`, `ServicePassModal`, `SettingsModal`, `ToastLayer`):**
-  - Üst çubukta yalnızca sol tarafta ortak coin (`🪙`), sağ tarafta ise **🔔 Siparişler** (aktif sayı + acil/hazır rozetiyle ortalı popup açar), **Tarif Defteri** ve tek **⚙️ Ayarlar** butonu bulunur (sabit çevrimiçi/çevrimdışı rozeti, sabit sipariş şeridi, oda bilgisi, alt ipucu ve markete ışınlanma butonu kaldırıldı).
-  - Yeni müşteri siparişi geldiğinde alt ortada tıklanabilir bildirim çıkar; dokunulduğunda doğrudan ortalı **Siparişler & Servis** penceresini açar.
-  - Ortalı Ayarlar penceresinde: Dil (TR/DE), Görünüm (Açık/Gece), Tam Ekran Modu (`src/domain/fullscreen.ts`), Ses Efektleri, Gerçek Hayat Tarifleri aç/kapa (`useSettingsStore`) ve Çıkış Yap yer alır.
+- **Türkçe (`tr`) & Almanca (`de`) Dil Desteği:** Giriş ekranı, 6 alan/kapı, sohbet, AVM, dekorasyon, ayarlar, market, buzdolabı, mini-oyunlar ve gerçek hayat tarifleri dahil tam çeviri (`src/i18n/translations.ts`).
+- **Sadeleştirilmiş HUD, Sohbet, Siparişler & Ortalı Ayarlar (`TopHudBar`, `ChatModal`, `ServicePassModal`, `MallShopModal`, `HomeDecorToolbar`, `SettingsModal`, `ToastLayer`):**
+  - Üst çubukta sol tarafta ortak coin (`🪙`) + yalnızca Evimiz içindeyken `🛋️ Düzenle` ve uyurken `☀️ Kalk`; sağ tarafta **💬 Sohbet**, **🔔 Siparişler**, **Tarif Defteri** ve tek **⚙️ Ayarlar** butonu bulunur (konum/harita butonu ve sabit çevrimiçi rozeti yoktur).
+  - Partner mesajlarında tıklanabilir alt bildirim çıkar (`ToastLayer`, eşzamanlı en fazla 2 sohbet bildirimi); tıklandığında ortalı `ChatModal` açılır.
+  - Ortalı Ayarlar penceresinde: Dil (TR/DE), Görünüm (Açık/Gece), Tam Ekran Modu (`src/domain/fullscreen.ts`), Ses Efektleri, Gerçek Hayat Tarifleri aç/kapa, Tişört Hızlı Değiştirme, opsiyonel Google Maps DB Konum Kaydı (varsayılan kapalı) ve Çıkış Yap yer alır.
 - **Android/iOS Tam Ekran PWA & WebKit Modal Uyumu:** Manifest `display: 'fullscreen'` (`display_override: ['fullscreen', 'standalone']`), `orientation: 'landscape'` ve iOS standalone meta etiketleri. `ModalDialog` içinde `<header shrink-0>` + `overflow-clip` ve `.modal-scroll-area` üzerinde `flex: 0 1 auto`, `min-block-size: 0`, safe-area uyumlu `max-block-size` kullanılarak iOS Safari PWA'da otomatik yükseklikli `<dialog>` pencerelerinin dikey çökmesi engellendi.
 
 ---
@@ -165,15 +178,15 @@ Her değişiklik sonrası dağıtım öncesi aşağıdaki kontroller hatasız ge
 
 ```bash
 npm run typecheck     # TypeScript strict kontrolü (tsc -b --noEmit)
-npm test              # Vitest birim testleri (şu an 6 dosya, 23 test)
-npm run check:assets  # 27 .glb modelin Draco, pivot, klip ve <15 MB bütçe kontrolü
+npm test              # Vitest birim testleri (şu an 9 dosya, 32 test)
+npm run check:assets  # 40 .glb modelin Draco, pivot, klip ve <15 MB bütçe kontrolü
 npm run build         # Üretim derlemesi + PWA Service Worker (GitHub Pages için VITE_BASE_PATH ile)
 ```
 
 Diğer yardımcı komutlar:
 - `npm run dev` — Yerel geliştirme sunucusu
 - `npm run preview` — Üretim derlemesi yerel önizleme
-- `npm run generate:models` — 19 Draco `.glb` modelini yeniden üretir
+- `npm run generate:models` — 40 Draco `.glb` modelini yeniden üretir
 
 ---
 
@@ -193,4 +206,5 @@ Diğer yardımcı komutlar:
 | 2026-11-25 | `cd46a52` | Mutfak'a bağlı yürünebilir **3D Restoran Salonu** (3 masa), yürüyen 3D müşteri NPC'leri, otomatik 3D **Garson NPC** (`waiter.glb`), zorluk bazlı teslim süreleri (90/120/150sn + tek kişi ×1.35 + Cozy Mod), manuel restoran açılışı, deterministik Host + sunucu cooldown/limit, `clockOffsetMs`, tüm odalarda canlı `OrderTicketBar`, `ServicePassModal`, `sell_cooked_dish` RPC, 8 yeni Draco `.glb` ve `005_restaurant_orders.sql` canlı Supabase Cloud kurulumu eklendi. |
 | 2026-11-25 | `134bba2` | Mutfak (`KitchenRoom`) ve Restoran (`RestaurantRoom`) da Market gibi etrafında hiç boşluk bırakmayan 3 duvarlı tam ekran kapalı iç mekan `PerspectiveCamera` (`[1.45, 5.35, 7.45]`, `lookAt(-0.1, 0.65, -0.65)`) mimarisine geçirildi; Mutfak sağ duvarına servis penceresi ve tam boy bistro kapısı eklendi. |
 | 2026-11-25 | `f5c90fa` | Aynı müşterinin/tarifin eşzamanlı iki masada çıkması engellendi (`pickNextSpawnCandidate` + `useGameStore` masa bazlı tekilleştirme); sabit `OrderTicketBar` ve üst HUD'daki sabit çevrimiçi rozeti kaldırıldı; yeni siparişlerde tıklanabilir bildirim (`ToastLayer`) + üst çubukta ortalı **Siparişler & Servis** popup'ını açan **🔔 Siparişler** butonu eklendi. |
-| 2026-11-26 | *(güncel)* | iOS Safari `<dialog>` modallarının dikey çökmesini (`flex: 0 1 auto` + safe-area `max-block-size` + `shrink-0` header + `overflow-clip`) düzelten layout güncellemesi; 2 oyunculu Realtime kararlılığı için `kitchen:home` / `kitchen:db` kanal ayrımı, backoff reconnect, `visibilitychange`/`pageshow` kurtarması, `partnerPresence.ts` 10s Broadcast grace penceresi (+4 test) ve unmount olmayan `<RemotePlayer>` uygulandı. |
+| 2026-11-26 | `b9a51ef` | iOS Safari `<dialog>` modallarının dikey çökmesini (`flex: 0 1 auto` + safe-area `max-block-size` + `shrink-0` header + `overflow-clip`) düzelten layout güncellemesi; 2 oyunculu Realtime kararlılığı için `kitchen:home` / `kitchen:db` kanal ayrımı, backoff reconnect, `visibilitychange`/`pageshow` kurtarması, `partnerPresence.ts` 10s Broadcast grace penceresi (+4 test) ve unmount olmayan `<RemotePlayer>` uygulandı. |
+| 2026-12-02 | *(güncel)* | **v2 Genişleme Paketi:** Canlı Sohbet (`ChatModal` + eşzamanlı maks 2 alt bildirim + `💬 Sohbet` HUD butonu), 5. karakter **Civciv** (`char_chick.glb`), 3D **Tişört Sistemi** (`Beyaz "Uğurcan"`, `Düz Siyah` + AVM tişörtleri), iki kişilik yataklı & `Sleep` animasyonlu **Evimiz (`HomeRoom`)**, yürünebilir **Mahalle Sokağı (`StreetRoom`)** (4 girilebilir bina + 4 kapalı dekoratif dükkan), 3 dükkanlı **AVM (`MallRoom`, `MallShopModal`)** ve 11 adet gerçekçi 3D eşya için 2D AABB ev dekorasyonu (`HomeDecorToolbar`), gizli Google Maps URL DB konum kaydı (`profile_locations`, `006_chat_home_mall_outfits.sql`) ve React 19 `SafeHtml.tsx` entegrasyonu. |

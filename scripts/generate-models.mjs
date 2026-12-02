@@ -233,21 +233,79 @@ function buildCone(radius, height, segments, cx, cy, cz, jointIndex = null) {
 function mergeGeoms(geoms) {
   const positions = [];
   const normals = [];
+  const uvs = [];
   const indices = [];
   const joints = [];
   const weights = [];
   let offset = 0;
 
+  const hasUvs = geoms.some((g) => g.uvs && g.uvs.length > 0);
+
   for (const g of geoms) {
+    const vertCount = g.positions.length / 3;
     for (let i = 0; i < g.positions.length; i += 1) positions.push(g.positions[i]);
     for (let i = 0; i < g.normals.length; i += 1) normals.push(g.normals[i]);
+    if (hasUvs) {
+      if (g.uvs && g.uvs.length === vertCount * 2) {
+        for (let i = 0; i < g.uvs.length; i += 1) uvs.push(g.uvs[i]);
+      } else {
+        for (let i = 0; i < vertCount; i += 1) uvs.push(0, 0);
+      }
+    }
     for (let i = 0; i < g.joints.length; i += 1) joints.push(g.joints[i]);
     for (let i = 0; i < g.weights.length; i += 1) weights.push(g.weights[i]);
     for (let i = 0; i < g.indices.length; i += 1) indices.push(g.indices[i] + offset);
-    offset += g.positions.length / 3;
+    offset += vertCount;
   }
 
-  return { positions, normals, indices, joints, weights };
+  return { positions, normals, uvs, indices, joints, weights };
+}
+
+function buildUvChestPanel(rx, rz, yBot, yTop, halfAngle, segsX, segsY, zOffset, jointIndex = null) {
+  const positions = [];
+  const normals = [];
+  const uvs = [];
+  const indices = [];
+  const joints = [];
+  const weights = [];
+
+  for (let row = 0; row <= segsY; row += 1) {
+    const v = row / segsY;
+    const y = yTop - v * (yTop - yBot);
+    // Slight vertical curve to hug rounded chibi torso cleanly
+    const yCurve = 1 - Math.pow((v - 0.5) * 1.4, 2) * 0.12;
+    for (let col = 0; col <= segsX; col += 1) {
+      const u = col / segsX;
+      const theta = -halfAngle + u * (halfAngle * 2);
+      const x = Math.sin(theta) * rx;
+      const z = Math.cos(theta) * rz * yCurve + zOffset;
+      positions.push(x, y, z);
+
+      const nx = Math.sin(theta);
+      const nz = Math.cos(theta);
+      const len = Math.hypot(nx, nz) || 1;
+      normals.push(nx / len, 0, nz / len);
+      uvs.push(u, v);
+
+      if (jointIndex !== null) {
+        joints.push(jointIndex, 0, 0, 0);
+        weights.push(1, 0, 0, 0);
+      }
+    }
+  }
+
+  const ring = segsX + 1;
+  for (let row = 0; row < segsY; row += 1) {
+    for (let col = 0; col < segsX; col += 1) {
+      const a = row * ring + col;
+      const b = a + ring;
+      const c = a + 1;
+      const d = b + 1;
+      indices.push(a, b, d, a, d, c);
+    }
+  }
+
+  return { positions, normals, uvs, indices, joints, weights };
 }
 
 function addPrimitive(doc, buffer, mesh, geom, material) {
@@ -265,6 +323,13 @@ function addPrimitive(doc, buffer, mesh, geom, material) {
     .setIndices(
       doc.createAccessor().setType('SCALAR').setArray(new Uint16Array(geom.indices)).setBuffer(buffer),
     );
+
+  if (geom.uvs && geom.uvs.length > 0) {
+    prim.setAttribute(
+      'TEXCOORD_0',
+      doc.createAccessor().setType('VEC2').setArray(new Float32Array(geom.uvs)).setBuffer(buffer),
+    );
+  }
 
   if (geom.joints.length > 0) {
     prim
@@ -434,8 +499,21 @@ function buildRiggedCharacter(kind) {
       buildEllipsoid(0.04, 0.024, 0.02, 6, 8, 0.15, 0.92, 0.2, 2),
     ]), blushMat);
 
-    // Mini Chef Apron & tiny toque between ears
-    addPrimitive(doc, buffer, mesh, buildBox(0.24, 0.24, 0.06, 0, 0.48, 0.21, 1), apronMat);
+    // Fitted 3D T-Shirt + UV chest print panel (replacing mini apron)
+    const tshirtBase = createMat(doc, 'CharacterTshirtBase', '#fafaf9', 0.72, 0.02);
+    const tshirtFront = createMat(doc, 'CharacterTshirtFront', '#fafaf9', 0.72, 0.02);
+    addPrimitive(doc, buffer, mesh, mergeGeoms([
+      buildEllipsoid(0.252, 0.22, 0.222, 10, 12, 0, 0.51, 0, 1),
+      buildEllipsoid(0.088, 0.095, 0.088, 8, 10, -0.26, 0.61, 0.02, 3),
+      buildEllipsoid(0.088, 0.095, 0.088, 8, 10, 0.26, 0.61, 0.02, 4),
+    ]), tshirtBase);
+    addPrimitive(
+      doc,
+      buffer,
+      mesh,
+      buildUvChestPanel(0.205, 0.23, 0.38, 0.63, 0.92, 6, 4, 0.014, 1),
+      tshirtFront,
+    );
     addPrimitive(doc, buffer, mesh, mergeGeoms([
       buildCylinder(0.09, 0.08, 0.09, 10, 0, 1.22, 0, 2),
       buildEllipsoid(0.11, 0.085, 0.11, 8, 10, 0, 1.3, 0, 2),
@@ -489,8 +567,21 @@ function buildRiggedCharacter(kind) {
       buildEllipsoid(0.038, 0.022, 0.02, 6, 8, 0.15, 0.93, 0.2, 2),
     ]), blushMat);
 
-    // Apron & Chef Hat
-    addPrimitive(doc, buffer, mesh, buildBox(0.24, 0.24, 0.06, 0, 0.48, 0.21, 1), apronMat);
+    // Fitted 3D T-Shirt + UV chest print panel
+    const tshirtBase = createMat(doc, 'CharacterTshirtBase', '#fafaf9', 0.72, 0.02);
+    const tshirtFront = createMat(doc, 'CharacterTshirtFront', '#fafaf9', 0.72, 0.02);
+    addPrimitive(doc, buffer, mesh, mergeGeoms([
+      buildEllipsoid(0.254, 0.22, 0.232, 10, 12, 0, 0.51, 0, 1),
+      buildEllipsoid(0.092, 0.095, 0.092, 8, 10, -0.26, 0.61, 0.02, 3),
+      buildEllipsoid(0.092, 0.095, 0.092, 8, 10, 0.26, 0.61, 0.02, 4),
+    ]), tshirtBase);
+    addPrimitive(
+      doc,
+      buffer,
+      mesh,
+      buildUvChestPanel(0.21, 0.24, 0.38, 0.63, 0.92, 6, 4, 0.014, 1),
+      tshirtFront,
+    );
     addPrimitive(doc, buffer, mesh, mergeGeoms([
       buildCylinder(0.11, 0.1, 0.1, 10, 0, 1.24, 0, 2),
       buildEllipsoid(0.13, 0.095, 0.13, 8, 10, 0, 1.33, 0, 2),
@@ -537,8 +628,21 @@ function buildRiggedCharacter(kind) {
       buildEllipsoid(0.05, 0.03, 0.022, 6, 8, 0.175, 0.91, 0.23, 2),
     ]), blushMat);
 
-    // Mini cozy apron
-    addPrimitive(doc, buffer, mesh, buildBox(0.25, 0.22, 0.06, 0, 0.45, 0.23, 1), apronMat);
+    // Fitted 3D T-Shirt + UV chest print panel
+    const tshirtBase = createMat(doc, 'CharacterTshirtBase', '#fafaf9', 0.72, 0.02);
+    const tshirtFront = createMat(doc, 'CharacterTshirtFront', '#fafaf9', 0.72, 0.02);
+    addPrimitive(doc, buffer, mesh, mergeGeoms([
+      buildEllipsoid(0.295, 0.225, 0.265, 10, 14, 0, 0.485, 0, 1),
+      buildEllipsoid(0.102, 0.095, 0.102, 8, 10, -0.28, 0.59, 0.03, 3),
+      buildEllipsoid(0.102, 0.095, 0.102, 8, 10, 0.28, 0.59, 0.03, 4),
+    ]), tshirtBase);
+    addPrimitive(
+      doc,
+      buffer,
+      mesh,
+      buildUvChestPanel(0.245, 0.272, 0.36, 0.61, 0.9, 6, 4, 0.015, 1),
+      tshirtFront,
+    );
   } else if (kind === 'dudu') {
     // DUDU — Chubby adorable warm brown bear with round brown ears, cream muzzle & blush!
     const bearBrown = createMat(doc, 'DuduBrown', '#a47148', 0.72, 0.02);
@@ -586,8 +690,65 @@ function buildRiggedCharacter(kind) {
       buildEllipsoid(0.05, 0.03, 0.022, 6, 8, 0.175, 0.91, 0.23, 2),
     ]), blushMat);
 
-    // Mini cozy apron
-    addPrimitive(doc, buffer, mesh, buildBox(0.25, 0.22, 0.06, 0, 0.45, 0.23, 1), apronMat);
+    // Fitted 3D T-Shirt + UV chest print panel
+    const duduShirtBase = createMat(doc, 'CharacterTshirtBase', '#fafaf9', 0.72, 0.02);
+    const duduShirtFront = createMat(doc, 'CharacterTshirtFront', '#fafaf9', 0.72, 0.02);
+    addPrimitive(doc, buffer, mesh, mergeGeoms([
+      buildEllipsoid(0.295, 0.225, 0.265, 10, 14, 0, 0.485, 0, 1),
+      buildEllipsoid(0.102, 0.095, 0.102, 8, 10, -0.28, 0.59, 0.03, 3),
+      buildEllipsoid(0.102, 0.095, 0.102, 8, 10, 0.28, 0.59, 0.03, 4),
+    ]), duduShirtBase);
+    addPrimitive(
+      doc,
+      buffer,
+      mesh,
+      buildUvChestPanel(0.245, 0.272, 0.36, 0.61, 0.9, 6, 4, 0.015, 1),
+      duduShirtFront,
+    );
+  } else if (kind === 'chick') {
+    // CİVCİV — Chubby adorable sunny-yellow chick with orange beak, wings, crest tuft & fitted T-shirt!
+    const chickYellow = createMat(doc, 'ChickYellow', '#ffd43b', 0.7, 0.02);
+    const chickOrange = createMat(doc, 'ChickOrange', '#f77f00', 0.58, 0.03);
+    const chickShirtBase = createMat(doc, 'CharacterTshirtBase', '#fafaf9', 0.72, 0.02);
+    const chickShirtFront = createMat(doc, 'CharacterTshirtFront', '#fafaf9', 0.72, 0.02);
+
+    addPrimitive(doc, buffer, mesh, mergeGeoms([
+      buildEllipsoid(0.085, 0.1, 0.11, 8, 10, -0.11, 0.1, 0.02, 5),
+      buildEllipsoid(0.085, 0.1, 0.11, 8, 10, 0.11, 0.1, 0.02, 6),
+      transformGeom(buildCone(0.068, 0.12, 8, 0, 0, 0, 2), Math.PI / 2, 0, 0, 0, 0.91, 0.29),
+    ]), chickOrange);
+
+    addPrimitive(doc, buffer, mesh, mergeGeoms([
+      buildEllipsoid(0.26, 0.28, 0.24, 10, 14, 0, 0.48, 0, 1),
+      buildEllipsoid(0.28, 0.25, 0.25, 12, 14, 0, 0.95, 0, 2),
+      transformGeom(buildEllipsoid(0.075, 0.15, 0.095, 8, 10, 0, 0, 0, 3), 0, 0, 0.22, -0.29, 0.55, 0.01),
+      transformGeom(buildEllipsoid(0.075, 0.15, 0.095, 8, 10, 0, 0, 0, 4), 0, 0, -0.22, 0.29, 0.55, 0.01),
+      transformGeom(buildEllipsoid(0.032, 0.08, 0.032, 6, 8, 0, 0, 0, 2), 0.18, 0, 0.22, -0.025, 1.24, 0.01),
+      transformGeom(buildEllipsoid(0.028, 0.07, 0.028, 6, 8, 0, 0, 0, 2), -0.1, 0, -0.26, 0.025, 1.23, -0.01),
+      transformGeom(buildCone(0.065, 0.14, 6, 0, 0, 0, 7), -1.1, 0, 0, 0, 0.42, -0.28),
+    ]), chickYellow);
+
+    addPrimitive(doc, buffer, mesh, mergeGeoms([
+      buildEllipsoid(0.036, 0.042, 0.024, 8, 8, -0.1, 0.99, 0.23, 2),
+      buildEllipsoid(0.036, 0.042, 0.024, 8, 8, 0.1, 0.99, 0.23, 2),
+    ]), eyeMat);
+    addPrimitive(doc, buffer, mesh, mergeGeoms([
+      buildEllipsoid(0.048, 0.028, 0.02, 6, 8, -0.165, 0.91, 0.21, 2),
+      buildEllipsoid(0.048, 0.028, 0.02, 6, 8, 0.165, 0.91, 0.21, 2),
+    ]), blushMat);
+
+    addPrimitive(doc, buffer, mesh, mergeGeoms([
+      buildEllipsoid(0.275, 0.215, 0.252, 10, 14, 0, 0.48, 0, 1),
+      buildEllipsoid(0.088, 0.09, 0.105, 8, 10, -0.275, 0.59, 0.01, 3),
+      buildEllipsoid(0.088, 0.09, 0.105, 8, 10, 0.275, 0.59, 0.01, 4),
+    ]), chickShirtBase);
+    addPrimitive(
+      doc,
+      buffer,
+      mesh,
+      buildUvChestPanel(0.228, 0.258, 0.36, 0.6, 0.9, 6, 4, 0.015, 1),
+      chickShirtFront,
+    );
   } else if (kind === 'waiter') {
     // WAITER NPC — Charming bistro penguin/bear waiter in crisp white shirt, dark vest, burgundy bow tie & silver tray!
     const darkSuit = createMat(doc, 'WaiterSuit', '#262b36', 0.6, 0.08);
@@ -822,6 +983,29 @@ function buildRiggedCharacter(kind) {
   addRotTrack(interactAnim, armLJoint, it, [[-0.85, 0, 0], [-0.6, 0, 0], [-0.85, 0, 0]]);
   addRotTrack(interactAnim, armRJoint, it, [[-1.15, 0, 0], [-0.45, 0, 0], [-1.15, 0, 0]]);
   addRotTrack(interactAnim, headJoint, it, [[0.1, 0, 0], [0.18, 0, 0], [0.1, 0, 0]]);
+
+  // Clip 4: Sleep (for all 5 player characters: lie flat on back with gentle breathing!)
+  if (kind === 'cat' || kind === 'dog' || kind === 'bubu' || kind === 'dudu' || kind === 'chick') {
+    const sleepAnim = doc.createAnimation('Sleep');
+    const st = [0, 1.1, 2.2];
+    addRotTrack(sleepAnim, rootJoint, st, [
+      [-Math.PI / 2, 0, 0],
+      [-Math.PI / 2, 0, 0],
+      [-Math.PI / 2, 0, 0],
+    ]);
+    addTransTrack(sleepAnim, rootJoint, st, [
+      [0, 0.23, 0.42],
+      [0, 0.23, 0.42],
+      [0, 0.23, 0.42],
+    ]);
+    addTransTrack(sleepAnim, spineJoint, st, [
+      [0, 0.36, 0],
+      [0, 0.36, 0.025],
+      [0, 0.36, 0],
+    ]);
+    addRotTrack(sleepAnim, armLJoint, st, [[0.15, 0, 0.18], [0.18, 0, 0.22], [0.15, 0, 0.18]]);
+    addRotTrack(sleepAnim, armRJoint, st, [[0.15, 0, -0.18], [0.18, 0, -0.22], [0.15, 0, -0.18]]);
+  }
 
   return doc;
 }
@@ -1276,6 +1460,326 @@ function buildCookedDishDocument(dishId) {
   return doc;
 }
 
+/* ============================================================================
+ * 5. HOME DOUBLE BED & REALISTIC 3D MALL ITEMS (FLORIST, TECH, CLOTHING)
+ *    Strictly bottom-center pivot y = 0, layered PBR materials, Draco compressed.
+ * ============================================================================ */
+function buildHomeDoubleBedDocument() {
+  const doc = new Document();
+  const buffer = doc.createBuffer();
+  const scene = doc.createScene('Scene');
+  const mesh = doc.createMesh('HomeDoubleBed');
+
+  const walnutMat = createMat(doc, 'BedWalnut', '#7f4f24', 0.65, 0.05);
+  const frameWarm = createMat(doc, 'BedOak', '#9c6644', 0.72, 0.03);
+  const mattressMat = createMat(doc, 'MattressCream', '#fffcf5', 0.85, 0.01);
+  const sheetMat = createMat(doc, 'BedSheet', '#f4ede2', 0.88, 0.01);
+  const duvetMat = createMat(doc, 'DuvetCoral', '#e07a5f', 0.82, 0.01);
+  const throwMat = createMat(doc, 'ThrowSage', '#52b788', 0.84, 0.01);
+  const brassMat = createMat(doc, 'BedBrass', '#e9c46a', 0.28, 0.78);
+
+  // 4 solid legs + bed base platform + tufted slatted walnut headboard (all resting cleanly at y = 0)
+  addPrimitive(doc, buffer, mesh, mergeGeoms([
+    buildCylinder(0.045, 0.038, 0.14, 8, -0.92, 0.07, -0.98),
+    buildCylinder(0.045, 0.038, 0.14, 8, 0.92, 0.07, -0.98),
+    buildCylinder(0.045, 0.038, 0.14, 8, -0.92, 0.07, 0.98),
+    buildCylinder(0.045, 0.038, 0.14, 8, 0.92, 0.07, 0.98),
+    buildBox(2.02, 0.16, 2.08, 0, 0.22, 0),
+    buildBox(2.08, 1.05, 0.12, 0, 0.56, -1.0),
+  ]), walnutMat);
+
+  // Headboard warm inset trim & footboard cap
+  addPrimitive(doc, buffer, mesh, mergeGeoms([
+    buildBox(1.88, 0.78, 0.04, 0, 0.66, -0.93),
+    buildBox(2.06, 0.08, 0.14, 0, 0.34, 1.02),
+  ]), frameWarm);
+  addPrimitive(doc, buffer, mesh, mergeGeoms([
+    buildEllipsoid(0.045, 0.045, 0.045, 6, 8, -0.98, 1.12, -1.0),
+    buildEllipsoid(0.045, 0.045, 0.045, 6, 8, 0.98, 1.12, -1.0),
+  ]), brassMat);
+
+  // Thick plush mattress
+  addPrimitive(doc, buffer, mesh, buildBox(1.86, 0.22, 1.9, 0, 0.4, -0.02), mattressMat);
+
+  // Two plump pillows side-by-side + crisp top sheet fold
+  addPrimitive(doc, buffer, mesh, mergeGeoms([
+    buildEllipsoid(0.36, 0.085, 0.24, 8, 12, -0.46, 0.54, -0.68),
+    buildEllipsoid(0.36, 0.085, 0.24, 8, 12, 0.46, 0.54, -0.68),
+    buildBox(1.88, 0.06, 0.28, 0, 0.51, -0.26),
+  ]), sheetMat);
+
+  // Cozy coral duvet covering lower 60% of bed + sage folded throw runner at foot
+  addPrimitive(doc, buffer, mesh, buildBox(1.9, 0.085, 1.26, 0, 0.51, 0.32), duvetMat);
+  addPrimitive(doc, buffer, mesh, buildBox(1.92, 0.055, 0.42, 0, 0.54, 0.68), throwMat);
+
+  scene.addChild(doc.createNode('HomeDoubleBedNode').setMesh(mesh));
+  return doc;
+}
+
+function buildMallItemDocument(itemId) {
+  const doc = new Document();
+  const buffer = doc.createBuffer();
+  const scene = doc.createScene('Scene');
+  const mesh = doc.createMesh(`MallItem_${itemId}`);
+
+  if (itemId === 'item_monstera') {
+    const potMat = createMat(doc, 'MonsteraPot', '#e6ccb2', 0.62, 0.04);
+    const soilMat = createMat(doc, 'Soil', '#3b281c', 0.92, 0.01);
+    const stemMat = createMat(doc, 'StemGreen', '#2d6a4f', 0.68, 0.02);
+    const leafMat = createMat(doc, 'MonsteraLeaf', '#40916c', 0.48, 0.04);
+    // Ceramic pot + brass rim
+    addPrimitive(doc, buffer, mesh, buildCylinder(0.22, 0.16, 0.36, 14, 0, 0.18, 0), potMat);
+    addPrimitive(doc, buffer, mesh, buildCylinder(0.205, 0.205, 0.03, 14, 0, 0.35, 0), soilMat);
+    // Stems & broad angled leaves
+    const stems = [buildCylinder(0.024, 0.032, 0.52, 8, 0, 0.58, 0)];
+    const leaves = [];
+    const leafConfigs = [
+      { rx: 0.45, ry: 0.2, tx: 0, ty: 0.72, tz: 0.22, sx: 0.18, sz: 0.21 },
+      { rx: 0.5, ry: 1.5, tx: 0.22, ty: 0.68, tz: 0.05, sx: 0.17, sz: 0.2 },
+      { rx: 0.5, ry: -1.5, tx: -0.22, ty: 0.66, tz: 0.04, sx: 0.17, sz: 0.2 },
+      { rx: 0.4, ry: 2.6, tx: 0.14, ty: 0.76, tz: -0.18, sx: 0.16, sz: 0.19 },
+      { rx: 0.4, ry: -2.6, tx: -0.14, ty: 0.78, tz: -0.16, sx: 0.16, sz: 0.19 },
+      { rx: 0.2, ry: 0.0, tx: 0, ty: 0.92, tz: 0.04, sx: 0.16, sz: 0.2 },
+    ];
+    for (const c of leafConfigs) {
+      stems.push(
+        transformGeom(buildCylinder(0.012, 0.016, 0.28, 6, 0, 0, 0), c.rx + 0.35, c.ry, 0, c.tx * 0.5, c.ty - 0.12, c.tz * 0.5),
+      );
+      leaves.push(
+        transformGeom(buildEllipsoid(c.sx, 0.016, c.sz, 6, 10, 0, 0, 0), c.rx, c.ry, 0, c.tx, c.ty, c.tz),
+      );
+    }
+    addPrimitive(doc, buffer, mesh, mergeGeoms(stems), stemMat);
+    addPrimitive(doc, buffer, mesh, mergeGeoms(leaves), leafMat);
+  } else if (itemId === 'item_rose_vase') {
+    const standMat = createMat(doc, 'RoseStand', '#8c5a34', 0.65, 0.04);
+    const vaseMat = createMat(doc, 'CrystalVase', '#cdeeff', 0.15, 0.12);
+    const stemMat = createMat(doc, 'RoseStem', '#2d6a4f', 0.65, 0.02);
+    const roseMat = createMat(doc, 'RoseRed', '#d62828', 0.45, 0.04);
+    // Pedestal side stand so bouquet sits at realistic living-room height (0..0.95m)
+    addPrimitive(doc, buffer, mesh, mergeGeoms([
+      buildCylinder(0.2, 0.22, 0.04, 12, 0, 0.02, 0),
+      buildCylinder(0.04, 0.05, 0.52, 10, 0, 0.3, 0),
+      buildCylinder(0.21, 0.21, 0.04, 12, 0, 0.58, 0),
+    ]), standMat);
+    addPrimitive(doc, buffer, mesh, buildCylinder(0.11, 0.09, 0.26, 12, 0, 0.73, 0), vaseMat);
+    const stems = [];
+    const blooms = [];
+    const pts = [[0, 0], [-0.07, 0.05], [0.07, 0.05], [-0.06, -0.06], [0.06, -0.06], [0, 0.08]];
+    for (const [px, pz] of pts) {
+      stems.push(buildCylinder(0.01, 0.012, 0.22, 6, px * 0.7, 0.88, pz * 0.7));
+      blooms.push(buildEllipsoid(0.048, 0.044, 0.048, 8, 8, px, 1.0, pz));
+    }
+    addPrimitive(doc, buffer, mesh, mergeGeoms(stems), stemMat);
+    addPrimitive(doc, buffer, mesh, mergeGeoms(blooms), roseMat);
+  } else if (itemId === 'item_ficus_tree') {
+    const basketMat = createMat(doc, 'WovenBasket', '#c68b59', 0.85, 0.02);
+    const trunkMat = createMat(doc, 'TreeTrunk', '#7f4f24', 0.82, 0.02);
+    const canopyMat = createMat(doc, 'OliveLeaf', '#588157', 0.72, 0.02);
+    const canopyLight = createMat(doc, 'OliveLeafLight', '#74a57f', 0.72, 0.02);
+    addPrimitive(doc, buffer, mesh, buildCylinder(0.25, 0.19, 0.38, 14, 0, 0.19, 0), basketMat);
+    addPrimitive(doc, buffer, mesh, mergeGeoms([
+      buildCylinder(0.04, 0.06, 0.95, 8, 0, 0.78, 0),
+      transformGeom(buildCylinder(0.022, 0.035, 0.45, 6, 0, 0, 0), 0.3, 0, 0.45, -0.14, 1.15, 0.06),
+      transformGeom(buildCylinder(0.022, 0.035, 0.45, 6, 0, 0, 0), -0.25, 0, -0.45, 0.14, 1.18, -0.05),
+    ]), trunkMat);
+    addPrimitive(doc, buffer, mesh, mergeGeoms([
+      buildEllipsoid(0.32, 0.26, 0.32, 8, 10, 0, 1.44, 0),
+      buildEllipsoid(0.24, 0.2, 0.24, 8, 10, -0.22, 1.32, 0.1),
+    ]), canopyMat);
+    addPrimitive(doc, buffer, mesh, mergeGeoms([
+      buildEllipsoid(0.24, 0.2, 0.24, 8, 10, 0.22, 1.36, -0.08),
+      buildEllipsoid(0.22, 0.18, 0.22, 8, 10, 0.04, 1.62, 0.04),
+    ]), canopyLight);
+  } else if (itemId === 'item_orchid') {
+    const potMat = createMat(doc, 'PorcelainPot', '#f8f9fa', 0.28, 0.08);
+    const leafMat = createMat(doc, 'OrchidLeaf', '#2d6a4f', 0.45, 0.04);
+    const petalMat = createMat(doc, 'OrchidWhite', '#fff5f8', 0.55, 0.02);
+    const heartMat = createMat(doc, 'OrchidCenter', '#d63384', 0.45, 0.03);
+    addPrimitive(doc, buffer, mesh, buildCylinder(0.18, 0.14, 0.24, 14, 0, 0.12, 0), potMat);
+    addPrimitive(doc, buffer, mesh, mergeGeoms([
+      transformGeom(buildEllipsoid(0.14, 0.018, 0.06, 6, 8, 0, 0, 0), 0.25, 0.4, 0, 0.08, 0.27, 0.06),
+      transformGeom(buildEllipsoid(0.14, 0.018, 0.06, 6, 8, 0, 0, 0), 0.25, -0.6, 0, -0.08, 0.27, 0.06),
+      buildCylinder(0.01, 0.014, 0.56, 6, -0.05, 0.5, 0),
+      buildCylinder(0.01, 0.014, 0.5, 6, 0.05, 0.47, 0.02),
+    ]), leafMat);
+    addPrimitive(doc, buffer, mesh, mergeGeoms([
+      buildEllipsoid(0.055, 0.05, 0.024, 6, 8, -0.06, 0.72, 0.04),
+      buildEllipsoid(0.05, 0.046, 0.024, 6, 8, -0.08, 0.6, 0.06),
+      buildEllipsoid(0.055, 0.05, 0.024, 6, 8, 0.06, 0.67, 0.05),
+      buildEllipsoid(0.05, 0.046, 0.024, 6, 8, 0.08, 0.55, 0.06),
+    ]), petalMat);
+    addPrimitive(doc, buffer, mesh, mergeGeoms([
+      buildEllipsoid(0.022, 0.02, 0.022, 6, 6, -0.06, 0.72, 0.06),
+      buildEllipsoid(0.022, 0.02, 0.022, 6, 6, 0.06, 0.67, 0.07),
+    ]), heartMat);
+  } else if (itemId === 'item_smart_tv') {
+    const walnutMat = createMat(doc, 'TvWalnut', '#8d5b36', 0.62, 0.05);
+    const doorMat = createMat(doc, 'TvDoor', '#b07d4f', 0.68, 0.03);
+    const bezelMat = createMat(doc, 'TvBezel', '#1b1e24', 0.3, 0.45);
+    const screenMat = createMat(doc, 'TvScreen', '#1d3557', 0.12, 0.2);
+    const glowMat = createMat(doc, 'TvGlow', '#4cc9f0', 0.15, 0.1);
+    // Tapered legs at y=0 + walnut lowboard console
+    addPrimitive(doc, buffer, mesh, mergeGeoms([
+      buildCylinder(0.028, 0.02, 0.16, 8, -0.76, 0.08, -0.2),
+      buildCylinder(0.028, 0.02, 0.16, 8, 0.76, 0.08, -0.2),
+      buildCylinder(0.028, 0.02, 0.16, 8, -0.76, 0.08, 0.2),
+      buildCylinder(0.028, 0.02, 0.16, 8, 0.76, 0.08, 0.2),
+      buildBox(1.66, 0.34, 0.48, 0, 0.33, 0),
+    ]), walnutMat);
+    addPrimitive(doc, buffer, mesh, mergeGeoms([
+      buildBox(0.5, 0.26, 0.03, -0.52, 0.33, 0.245),
+      buildBox(0.5, 0.26, 0.03, 0.52, 0.33, 0.245),
+    ]), doorMat);
+    // Soundbar + TV Stand + Bezel
+    addPrimitive(doc, buffer, mesh, mergeGeoms([
+      buildBox(0.9, 0.06, 0.09, 0, 0.53, 0.14),
+      buildBox(0.52, 0.03, 0.24, 0, 0.515, -0.05),
+      buildBox(0.14, 0.16, 0.06, 0, 0.61, -0.06),
+      buildBox(1.44, 0.84, 0.05, 0, 1.04, -0.04),
+    ]), bezelMat);
+    addPrimitive(doc, buffer, mesh, buildBox(1.36, 0.76, 0.02, 0, 1.04, -0.01), screenMat);
+    addPrimitive(doc, buffer, mesh, mergeGeoms([
+      buildBox(1.1, 0.08, 0.015, 0, 1.15, 0.005),
+      buildBox(0.65, 0.14, 0.015, -0.25, 0.96, 0.005),
+    ]), glowMat);
+  } else if (itemId === 'item_gaming_pc') {
+    const deskOak = createMat(doc, 'DeskOak', '#b07d4f', 0.65, 0.04);
+    const metalBlack = createMat(doc, 'DeskMetal', '#23272f', 0.38, 0.55);
+    const monitorScreen = createMat(doc, 'PcScreen', '#2b4c7e', 0.15, 0.15);
+    const rgbMat = createMat(doc, 'PcRgb', '#06d6a0', 0.2, 0.1);
+    const chairMat = createMat(doc, 'ChairFabric', '#e07a5f', 0.78, 0.02);
+    // Metal legs at y=0 + Oak tabletop
+    addPrimitive(doc, buffer, mesh, mergeGeoms([
+      buildBox(0.05, 0.72, 0.62, -0.64, 0.36, -0.04),
+      buildBox(0.05, 0.72, 0.62, 0.64, 0.36, -0.04),
+      // Monitor stand + back, PC tower case, keyboard, chair base
+      buildBox(0.24, 0.02, 0.16, -0.1, 0.77, -0.18),
+      buildBox(0.06, 0.22, 0.04, -0.1, 0.88, -0.2),
+      buildBox(0.76, 0.38, 0.04, -0.1, 1.06, -0.16),
+      buildBox(0.22, 0.42, 0.42, 0.48, 0.97, -0.08),
+      buildBox(0.4, 0.02, 0.14, -0.12, 0.77, 0.08),
+      buildCylinder(0.035, 0.035, 0.32, 8, -0.1, 0.22, 0.34),
+      buildBox(0.46, 0.04, 0.06, -0.1, 0.02, 0.34),
+      buildBox(0.06, 0.04, 0.46, -0.1, 0.02, 0.34),
+    ]), metalBlack);
+    addPrimitive(doc, buffer, mesh, buildBox(1.38, 0.05, 0.72, 0, 0.735, -0.04), deskOak);
+    addPrimitive(doc, buffer, mesh, buildBox(0.71, 0.33, 0.02, -0.1, 1.06, -0.135), monitorScreen);
+    addPrimitive(doc, buffer, mesh, mergeGeoms([
+      buildBox(0.02, 0.34, 0.02, 0.375, 0.97, 0.135),
+      buildBox(0.36, 0.015, 0.02, -0.12, 0.785, 0.08),
+    ]), rgbMat);
+    addPrimitive(doc, buffer, mesh, mergeGeoms([
+      buildBox(0.42, 0.08, 0.4, -0.1, 0.42, 0.34),
+      buildBox(0.4, 0.44, 0.08, -0.1, 0.66, 0.5),
+    ]), chairMat);
+  } else if (itemId === 'item_record_player') {
+    const walnutMat = createMat(doc, 'VinylWalnut', '#8d5b36', 0.64, 0.05);
+    const vinylBlack = createMat(doc, 'VinylBlack', '#1a1a1d', 0.22, 0.35);
+    const brassMat = createMat(doc, 'BrassTonearm', '#e9c46a', 0.25, 0.8);
+    const sleeveRed = createMat(doc, 'SleeveCoral', '#e07a5f', 0.7, 0.02);
+    const sleeveTeal = createMat(doc, 'SleeveTeal', '#2a9d8f', 0.7, 0.02);
+    // Console stand at y=0
+    addPrimitive(doc, buffer, mesh, mergeGeoms([
+      buildCylinder(0.025, 0.018, 0.24, 8, -0.4, 0.12, -0.2),
+      buildCylinder(0.025, 0.018, 0.24, 8, 0.4, 0.12, -0.2),
+      buildCylinder(0.025, 0.018, 0.24, 8, -0.4, 0.12, 0.2),
+      buildCylinder(0.025, 0.018, 0.24, 8, 0.4, 0.12, 0.2),
+      buildBox(0.92, 0.42, 0.48, 0, 0.45, 0),
+      // Turntable plinth + 2 speakers
+      buildBox(0.44, 0.07, 0.34, -0.16, 0.695, 0),
+      buildBox(0.18, 0.28, 0.22, 0.32, 0.8, -0.06),
+    ]), walnutMat);
+    addPrimitive(doc, buffer, mesh, mergeGeoms([
+      buildCylinder(0.13, 0.13, 0.015, 16, -0.18, 0.74, 0),
+      buildCylinder(0.06, 0.06, 0.012, 12, 0.32, 0.85, 0.055),
+      buildCylinder(0.045, 0.045, 0.012, 10, 0.32, 0.73, 0.055),
+    ]), vinylBlack);
+    addPrimitive(doc, buffer, mesh, mergeGeoms([
+      buildCylinder(0.024, 0.024, 0.022, 8, -0.18, 0.752, 0),
+      buildBox(0.015, 0.015, 0.16, 0, 0.755, -0.02),
+    ]), brassMat);
+    addPrimitive(doc, buffer, mesh, buildBox(0.08, 0.28, 0.34, -0.22, 0.42, 0.1), sleeveRed);
+    addPrimitive(doc, buffer, mesh, buildBox(0.08, 0.28, 0.34, -0.1, 0.42, 0.1), sleeveTeal);
+  } else if (itemId === 'item_floor_lamp') {
+    const marbleMat = createMat(doc, 'LampMarble', '#f1f0ea', 0.3, 0.08);
+    const brassMat = createMat(doc, 'LampBrass', '#d4a373', 0.22, 0.82);
+    const shadeMat = createMat(doc, 'LampShade', '#fff5dc', 0.78, 0.02);
+    const bulbMat = createMat(doc, 'LampBulb', '#ffe066', 0.2, 0.05);
+    addPrimitive(doc, buffer, mesh, buildCylinder(0.18, 0.19, 0.07, 16, 0, 0.035, -0.1), marbleMat);
+    addPrimitive(doc, buffer, mesh, mergeGeoms([
+      buildCylinder(0.018, 0.022, 1.35, 8, 0, 0.72, -0.1),
+      transformGeom(buildCylinder(0.016, 0.018, 0.52, 8, 0, 0, 0), 0.78, 0, 0, 0, 1.54, 0.06),
+    ]), brassMat);
+    addPrimitive(doc, buffer, mesh, buildCylinder(0.14, 0.21, 0.22, 16, 0, 1.56, 0.22), shadeMat);
+    addPrimitive(doc, buffer, mesh, buildEllipsoid(0.055, 0.06, 0.055, 8, 8, 0, 1.48, 0.22), bulbMat);
+  } else if (itemId === 'item_clothes_rack') {
+    const oakMat = createMat(doc, 'RackOak', '#b07d4f', 0.68, 0.04);
+    const brassMat = createMat(doc, 'RackBrass', '#e9c46a', 0.24, 0.82);
+    const teeCoral = createMat(doc, 'HangCoral', '#e07a5f', 0.75, 0.02);
+    const teeMint = createMat(doc, 'HangMint', '#74c69d', 0.75, 0.02);
+    const teeNavy = createMat(doc, 'HangNavy', '#3d5a80', 0.75, 0.02);
+    addPrimitive(doc, buffer, mesh, mergeGeoms([
+      buildBox(1.16, 0.04, 0.44, 0, 0.14, 0),
+      transformGeom(buildBox(0.05, 1.62, 0.05, 0, 0, 0), 0.14, 0, 0, -0.54, 0.8, -0.1),
+      transformGeom(buildBox(0.05, 1.62, 0.05, 0, 0, 0), -0.14, 0, 0, -0.54, 0.8, 0.1),
+      transformGeom(buildBox(0.05, 1.62, 0.05, 0, 0, 0), 0.14, 0, 0, 0.54, 0.8, -0.1),
+      transformGeom(buildBox(0.05, 1.62, 0.05, 0, 0, 0), -0.14, 0, 0, 0.54, 0.8, 0.1),
+      buildBox(0.05, 0.14, 0.46, -0.54, 0.07, 0),
+      buildBox(0.05, 0.14, 0.46, 0.54, 0.07, 0),
+    ]), oakMat);
+    addPrimitive(doc, buffer, mesh, transformGeom(buildCylinder(0.02, 0.02, 1.14, 8, 0, 0, 0), 0, 0, Math.PI / 2, 0, 1.5, 0), brassMat);
+    addPrimitive(doc, buffer, mesh, buildBox(0.16, 0.56, 0.28, -0.28, 1.12, 0), teeCoral);
+    addPrimitive(doc, buffer, mesh, buildBox(0.16, 0.62, 0.28, 0.0, 1.09, 0), teeMint);
+    addPrimitive(doc, buffer, mesh, buildBox(0.16, 0.58, 0.28, 0.28, 1.11, 0), teeNavy);
+  } else if (itemId === 'item_full_mirror') {
+    const oakMat = createMat(doc, 'MirrorOak', '#9c6644', 0.65, 0.04);
+    const glassMat = createMat(doc, 'MirrorGlass', '#d8f3ff', 0.08, 0.85);
+    addPrimitive(doc, buffer, mesh, mergeGeoms([
+      // Leaning frame + kickstand resting cleanly at y = 0.00
+      transformGeom(buildBox(0.56, 1.62, 0.05, 0, 0, 0), -0.06, 0, 0, 0, 0.82, 0.02),
+      transformGeom(buildBox(0.04, 1.25, 0.04, 0, 0, 0), 0.28, 0, 0, -0.2, 0.6, -0.18),
+      transformGeom(buildBox(0.04, 1.25, 0.04, 0, 0, 0), 0.28, 0, 0, 0.2, 0.6, -0.18),
+    ]), oakMat);
+    addPrimitive(
+      doc,
+      buffer,
+      mesh,
+      transformGeom(buildBox(0.46, 1.5, 0.02, 0, 0, 0), -0.06, 0, 0, 0, 0.82, 0.045),
+      glassMat,
+    );
+  } else {
+    // item_dresser: 4-drawer walnut dresser with brass pulls & small tabletop mirror/candle
+    const walnutMat = createMat(doc, 'DresserWalnut', '#8d5b36', 0.64, 0.05);
+    const drawerFront = createMat(doc, 'DrawerFront', '#b07d4f', 0.68, 0.03);
+    const brassMat = createMat(doc, 'DrawerBrass', '#e9c46a', 0.25, 0.82);
+    const candleMat = createMat(doc, 'DresserCandle', '#fff8ee', 0.45, 0.04);
+    addPrimitive(doc, buffer, mesh, mergeGeoms([
+      buildCylinder(0.028, 0.02, 0.14, 8, -0.5, 0.07, -0.2),
+      buildCylinder(0.028, 0.02, 0.14, 8, 0.5, 0.07, -0.2),
+      buildCylinder(0.028, 0.02, 0.14, 8, -0.5, 0.07, 0.2),
+      buildCylinder(0.028, 0.02, 0.14, 8, 0.5, 0.07, 0.2),
+      buildBox(1.12, 0.76, 0.5, 0, 0.52, 0),
+    ]), walnutMat);
+    addPrimitive(doc, buffer, mesh, mergeGeoms([
+      buildBox(0.48, 0.3, 0.03, -0.26, 0.7, 0.255),
+      buildBox(0.48, 0.3, 0.03, 0.26, 0.7, 0.255),
+      buildBox(0.48, 0.3, 0.03, -0.26, 0.34, 0.255),
+      buildBox(0.48, 0.3, 0.03, 0.26, 0.34, 0.255),
+    ]), drawerFront);
+    addPrimitive(doc, buffer, mesh, mergeGeoms([
+      buildBox(0.14, 0.02, 0.025, -0.26, 0.7, 0.28),
+      buildBox(0.14, 0.02, 0.025, 0.26, 0.7, 0.28),
+      buildBox(0.14, 0.02, 0.025, -0.26, 0.34, 0.28),
+      buildBox(0.14, 0.02, 0.025, 0.26, 0.34, 0.28),
+    ]), brassMat);
+    addPrimitive(doc, buffer, mesh, buildCylinder(0.05, 0.05, 0.11, 10, -0.3, 0.955, 0.04), candleMat);
+  }
+
+  scene.addChild(doc.createNode(`MallItemNode_${itemId}`).setMesh(mesh));
+  return doc;
+}
+
 async function main() {
   const io = new NodeIO()
     .registerExtensions([KHRDracoMeshCompression])
@@ -1285,11 +1789,12 @@ async function main() {
     });
 
   const jobs = [
-    // 4 Selectable Rigged Characters
+    // 5 Selectable Rigged Player Characters (Idle, Walk, Interact, Sleep)
     { file: 'char_cat.glb', build: () => buildRiggedCharacter('cat') },
     { file: 'char_dog.glb', build: () => buildRiggedCharacter('dog') },
     { file: 'char_bubu.glb', build: () => buildRiggedCharacter('bubu') },
     { file: 'char_dudu.glb', build: () => buildRiggedCharacter('dudu') },
+    { file: 'char_chick.glb', build: () => buildRiggedCharacter('chick') },
     // 3 Kitchen Stations
     { file: 'station_fridge.glb', build: buildFridgeDocument },
     { file: 'station_cutting_board.glb', build: buildCuttingBoardDocument },
@@ -1317,6 +1822,19 @@ async function main() {
     { file: 'dish_menemen.glb', build: () => buildCookedDishDocument('menemen') },
     { file: 'dish_mantarli_makarna.glb', build: () => buildCookedDishDocument('mantarli_makarna') },
     { file: 'dish_pankek.glb', build: () => buildCookedDishDocument('pankek') },
+    // Couple Home Double Bed & 11 Realistic 3D Mall Items
+    { file: 'home_double_bed.glb', build: buildHomeDoubleBedDocument },
+    { file: 'item_monstera.glb', build: () => buildMallItemDocument('item_monstera') },
+    { file: 'item_rose_vase.glb', build: () => buildMallItemDocument('item_rose_vase') },
+    { file: 'item_ficus_tree.glb', build: () => buildMallItemDocument('item_ficus_tree') },
+    { file: 'item_orchid.glb', build: () => buildMallItemDocument('item_orchid') },
+    { file: 'item_smart_tv.glb', build: () => buildMallItemDocument('item_smart_tv') },
+    { file: 'item_gaming_pc.glb', build: () => buildMallItemDocument('item_gaming_pc') },
+    { file: 'item_record_player.glb', build: () => buildMallItemDocument('item_record_player') },
+    { file: 'item_floor_lamp.glb', build: () => buildMallItemDocument('item_floor_lamp') },
+    { file: 'item_clothes_rack.glb', build: () => buildMallItemDocument('item_clothes_rack') },
+    { file: 'item_full_mirror.glb', build: () => buildMallItemDocument('item_full_mirror') },
+    { file: 'item_dresser.glb', build: () => buildMallItemDocument('item_dresser') },
   ];
 
   for (const job of jobs) {

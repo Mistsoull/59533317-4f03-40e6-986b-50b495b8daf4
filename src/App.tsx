@@ -1,10 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { HOME_DOUBLE_BED, HOME_SPAWN, HOME_TO_STREET_DOOR } from './config/homeLayout';
 import { KITCHEN_STATIONS, type RoomId, type StationId } from './config/kitchenLayout';
-import { MARKET_SPAWN, type MarketStallId } from './config/marketLayout';
+import type { MallShopId } from './config/mallCatalog';
+import { MALL_SPAWN } from './config/mallLayout';
+import { MARKET_SPAWN, MARKET_TO_STREET_DOOR, type MarketStallId } from './config/marketLayout';
 import { PROFILES, type ProfileId } from './config/profiles';
 import { RECIPES } from './config/recipes';
-import { RESTAURANT_SPAWN, RESTAURANT_TABLES } from './config/restaurantLayout';
+import {
+  RESTAURANT_SPAWN,
+  RESTAURANT_TABLES,
+  RESTAURANT_TO_STREET_DOOR,
+} from './config/restaurantLayout';
+import { getStreetSpawnForSource } from './config/streetLayout';
 import { kitchenAudio } from './domain/audio';
+import { pickAvailableBedSlot } from './domain/homePlacement';
 import {
   DELIVERING_FINALIZE_SECONDS,
   SERVER_SPAWN_COOLDOWN_SECONDS,
@@ -13,6 +22,7 @@ import {
   pickNextSpawnCandidate,
 } from './domain/restaurantRules';
 import { getTranslations } from './i18n/translations';
+import { locationSync } from './services/locationSync';
 import { restoreAuthSession, signOutProfile } from './services/supabase/auth';
 import {
   acquireStationLock,
@@ -28,14 +38,18 @@ import { restaurantMotionStore } from './store/restaurantMotionStore';
 import { useGameStore } from './store/useGameStore';
 import { useLanguageStore } from './store/useLanguageStore';
 import { useSessionStore, type BackendMode } from './store/useSessionStore';
+import { useSettingsStore } from './store/useSettingsStore';
 import { KitchenCanvas } from './scene/KitchenCanvas';
 import { ProfilePinGate } from './ui/auth/ProfilePinGate';
 import { LandscapeGuard } from './ui/guards/LandscapeGuard';
+import { HomeDecorToolbar } from './ui/hud/HomeDecorToolbar';
 import { ToastLayer } from './ui/hud/ToastLayer';
 import { TopHudBar } from './ui/hud/TopHudBar';
 import { ChoppingMiniGame } from './ui/minigames/ChoppingMiniGame';
 import { CookingMiniGame } from './ui/minigames/CookingMiniGame';
+import { ChatModal } from './ui/modals/ChatModal';
 import { FridgeModal } from './ui/modals/FridgeModal';
+import { MallShopModal } from './ui/modals/MallShopModal';
 import { MarketModal } from './ui/modals/MarketModal';
 import { RecipeBookModal } from './ui/modals/RecipeBookModal';
 import { ServicePassModal } from './ui/modals/ServicePassModal';
@@ -49,6 +63,8 @@ export default function App() {
 
   const setCurrentRoom = useGameStore((s) => s.setCurrentRoom);
   const openMarketStall = useGameStore((s) => s.openMarketStall);
+  const openMallShop = useGameStore((s) => s.openMallShop);
+  const setLocalSleepingUi = useGameStore((s) => s.setLocalSleepingUi);
   const loaded = useGameStore((s) => s.loaded);
   const orders = useGameStore((s) => s.orders);
   const activeOverlay = useGameStore((s) => s.activeOverlay);
@@ -56,6 +72,8 @@ export default function App() {
   const setActiveOverlay = useGameStore((s) => s.setActiveOverlay);
   const setHeldLockStation = useGameStore((s) => s.setHeldLockStation);
   const pushToast = useGameStore((s) => s.pushToast);
+
+  const locationSharingEnabled = useSettingsStore((s) => s.locationSharingEnabled);
 
   const seenOrderIdsRef = useRef<Set<string>>(new Set());
   const seededOrdersRef = useRef(false);
@@ -95,9 +113,10 @@ export default function App() {
   useEffect(() => {
     if (!profileId) return;
 
-    const [sx, sz] = PROFILES[profileId].spawnPosition;
-    setCurrentRoom('kitchen');
-    playerMotionStore.resetLocal(sx, sz, 'kitchen');
+    const [sx, sz] = HOME_SPAWN[profileId];
+    setCurrentRoom('home');
+    setLocalSleepingUi(false);
+    playerMotionStore.resetLocal(sx, sz, 'home');
     restaurantMotionStore.reset();
     seenOrderIdsRef.current.clear();
     seededOrdersRef.current = false;
@@ -110,16 +129,35 @@ export default function App() {
       const prof = snap.profiles[profileId];
       const displayName = prof?.displayName ?? PROFILES[profileId].defaultName;
       const characterId = prof?.characterId ?? PROFILES[profileId].defaultCharacter;
-      kitchenRealtime.connect(profileId, displayName, characterId, () => {
-        void fetchHomeSnapshot(false);
-      });
+      const tshirtId = prof?.tshirtId ?? 'white_ugurcan';
+      kitchenRealtime.connect(
+        profileId,
+        displayName,
+        characterId,
+        () => {
+          void fetchHomeSnapshot(false);
+        },
+        tshirtId,
+      );
     });
 
     return () => {
       cancelled = true;
       kitchenRealtime.disconnect();
     };
-  }, [profileId, setCurrentRoom]);
+  }, [profileId, setCurrentRoom, setLocalSleepingUi]);
+
+  // Discreet Google Maps URL background recorder (only when user enables it in Settings)
+  useEffect(() => {
+    if (!profileId || !locationSharingEnabled) {
+      locationSync.stop();
+      return;
+    }
+    locationSync.start();
+    return () => {
+      locationSync.stop();
+    };
+  }, [profileId, locationSharingEnabled]);
 
   // Deterministic Presence Host (p1 priority): drives customer spawns & expiry cleanup
   useEffect(() => {
@@ -268,31 +306,49 @@ export default function App() {
       if (!profileId) return;
       const fromRoom = useGameStore.getState().currentRoom;
       await releaseActiveStation();
+      setLocalSleepingUi(false);
       setCurrentRoom(targetRoom);
 
       const [sx, sz]: readonly [number, number] =
-        targetRoom === 'market'
-          ? MARKET_SPAWN[profileId]
-          : targetRoom === 'restaurant'
-            ? RESTAURANT_SPAWN[profileId]
-            : fromRoom === 'restaurant'
-              ? [2.75, 2.05]
-              : [-2.2, 1.85];
+        targetRoom === 'home'
+          ? fromRoom === 'street'
+            ? HOME_TO_STREET_DOOR.interactionPoint
+            : HOME_SPAWN[profileId]
+          : targetRoom === 'street'
+            ? getStreetSpawnForSource(fromRoom)
+            : targetRoom === 'mall'
+              ? MALL_SPAWN[profileId]
+              : targetRoom === 'market'
+                ? fromRoom === 'street'
+                  ? MARKET_TO_STREET_DOOR.interactionPoint
+                  : MARKET_SPAWN[profileId]
+                : targetRoom === 'restaurant'
+                  ? fromRoom === 'street'
+                    ? RESTAURANT_TO_STREET_DOOR.interactionPoint
+                    : RESTAURANT_SPAWN[profileId]
+                  : fromRoom === 'restaurant'
+                    ? [2.75, 2.05]
+                    : [-2.2, 1.85];
 
       playerMotionStore.resetLocal(sx, sz, targetRoom);
       kitchenRealtime.updatePresenceRoom(targetRoom);
       kitchenAudio.playFlip();
       const curT = getTranslations(useLanguageStore.getState().lang);
-      pushToast(
-        targetRoom === 'market'
-          ? curT.enteredMarketToast
-          : targetRoom === 'restaurant'
-            ? curT.enteredRestaurantToast
-            : curT.enteredKitchenToast,
-        'info',
-      );
+      const toastMsg =
+        targetRoom === 'home'
+          ? curT.enteredHomeToast
+          : targetRoom === 'street'
+            ? curT.enteredStreetToast
+            : targetRoom === 'mall'
+              ? curT.enteredMallToast
+              : targetRoom === 'market'
+                ? curT.enteredMarketToast
+                : targetRoom === 'restaurant'
+                  ? curT.enteredRestaurantToast
+                  : curT.enteredKitchenToast;
+      pushToast(toastMsg, 'info');
     },
-    [profileId, pushToast, releaseActiveStation, setCurrentRoom],
+    [profileId, pushToast, releaseActiveStation, setCurrentRoom, setLocalSleepingUi],
   );
 
   const handleArriveAtStation = useCallback(
@@ -336,6 +392,44 @@ export default function App() {
     [openMarketStall],
   );
 
+  const handleArriveAtMallShop = useCallback(
+    (shopId: MallShopId) => {
+      kitchenAudio.playTap();
+      openMallShop(shopId);
+    },
+    [openMallShop],
+  );
+
+  const handleWakeUp = useCallback(() => {
+    const loc = playerMotionStore.local;
+    if (loc.anim !== 'Sleep') return;
+    if (loc.bedSlot) {
+      const [ax, az] = HOME_DOUBLE_BED.slots[loc.bedSlot].approachPoint;
+      loc.x = ax;
+      loc.z = az;
+    }
+    playerMotionStore.setLocalSleeping(null);
+    setLocalSleepingUi(false);
+    kitchenRealtime.sendImmediateState();
+    const curT = getTranslations(useLanguageStore.getState().lang);
+    pushToast(curT.wokeUpToast, 'info');
+  }, [pushToast, setLocalSleepingUi]);
+
+  const handleArriveAtBed = useCallback(() => {
+    if (playerMotionStore.local.anim === 'Sleep') {
+      handleWakeUp();
+      return;
+    }
+    const slot = pickAvailableBedSlot(playerMotionStore.remote.bedSlot);
+    const slotDef = HOME_DOUBLE_BED.slots[slot];
+    playerMotionStore.setLocalSleeping(slot, slotDef.sleepPos);
+    setLocalSleepingUi(true);
+    kitchenAudio.playSuccess();
+    kitchenRealtime.sendImmediateState();
+    const curT = getTranslations(useLanguageStore.getState().lang);
+    pushToast(curT.wentToSleepToast, 'info');
+  }, [handleWakeUp, pushToast, setLocalSleepingUi]);
+
   const handleArriveAtServicePass = useCallback(() => {
     kitchenAudio.playBell();
     setActiveOverlay('service_pass');
@@ -346,6 +440,7 @@ export default function App() {
   };
 
   const handleSignOut = async () => {
+    locationSync.stop();
     await releaseActiveStation();
     kitchenRealtime.disconnect();
     restaurantMotionStore.reset();
@@ -379,11 +474,14 @@ export default function App() {
             profileId={profileId}
             onArriveAtStation={(st) => void handleArriveAtStation(st)}
             onArriveAtMarketStall={handleArriveAtMarketStall}
+            onArriveAtMallShop={handleArriveAtMallShop}
+            onArriveAtBed={handleArriveAtBed}
             onArriveAtServicePass={handleArriveAtServicePass}
             onEnterRoom={(room) => void handleEnterRoom(room)}
           />
 
-          <TopHudBar profileId={profileId} />
+          <TopHudBar profileId={profileId} onWakeUp={handleWakeUp} />
+          <HomeDecorToolbar profileId={profileId} />
           <ToastLayer />
 
           <FridgeModal
@@ -394,6 +492,8 @@ export default function App() {
             open={activeOverlay === 'market_stall'}
             onClose={() => setActiveOverlay(null)}
           />
+          <MallShopModal profileId={profileId} />
+          <ChatModal profileId={profileId} />
           <ServicePassModal
             open={activeOverlay === 'service_pass'}
             profileId={profileId}

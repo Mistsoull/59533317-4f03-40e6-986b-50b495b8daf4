@@ -22,7 +22,13 @@ export function isValidProfileId(value: unknown): value is ProfileId {
 }
 
 export function isValidCharacterId(value: unknown): value is CharacterId {
-  return value === 'bubu' || value === 'dudu' || value === 'cat' || value === 'dog';
+  return (
+    value === 'bubu' ||
+    value === 'dudu' ||
+    value === 'cat' ||
+    value === 'dog' ||
+    value === 'chick'
+  );
 }
 
 export function buildLobbyOccupancy(entries: Iterable<OccupiedEntry>): LobbyOccupancy {

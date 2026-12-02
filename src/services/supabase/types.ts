@@ -3,15 +3,19 @@ import type { ProfileId } from '../../config/profiles';
 import type { RecipeDifficulty, RecipeId } from '../../config/recipes';
 import type { RoomId, StationId } from '../../config/kitchenLayout';
 import type { CustomerAvatarId, TableId } from '../../config/restaurantLayout';
+import type { TshirtId } from '../../config/tshirts';
+import type { RotationDeg } from '../../domain/homePlacement';
 import type { OrderStatus } from '../../domain/restaurantRules';
 
-export type AnimState = 'Idle' | 'Walk' | 'Interact';
+export type AnimState = 'Idle' | 'Walk' | 'Interact' | 'Sleep';
+export type BedSlot = 'bed_left' | 'bed_right' | null;
 
 export interface ProfileRow {
   id: ProfileId;
   displayName: string;
   avatarColor: string;
   characterId: CharacterId;
+  tshirtId: TshirtId;
 }
 
 export interface StationStateRow {
@@ -49,6 +53,24 @@ export interface RestaurantOrderRow {
   tipCoins: number;
 }
 
+export interface ChatMessageRow {
+  id: string;
+  senderId: ProfileId;
+  senderName: string;
+  senderCharacter: CharacterId;
+  body: string;
+  createdAt: string;
+}
+
+export interface HomePlacementRow {
+  id: string;
+  itemId: string;
+  gridX: number;
+  gridZ: number;
+  rotationDeg: RotationDeg;
+  placedBy: ProfileId | null;
+}
+
 export interface HomeSnapshot {
   coins: number;
   restaurantOpen: boolean;
@@ -60,6 +82,9 @@ export interface HomeSnapshot {
   stations: Record<StationId, StationStateRow>;
   recipes: Record<RecipeId, RecipeProgressRow>;
   orders: RestaurantOrderRow[];
+  chatMessages: ChatMessageRow[];
+  ownedItems: Record<string, number>;
+  placements: HomePlacementRow[];
 }
 
 export interface BroadcastPlayerPayload {
@@ -70,6 +95,7 @@ export interface BroadcastPlayerPayload {
   z: number;
   rotY: number;
   anim: AnimState;
+  bedSlot?: BedSlot;
   seq: number;
   ts: number;
 }
@@ -78,9 +104,11 @@ export interface PresencePayload {
   profileId: ProfileId;
   displayName: string;
   characterId: CharacterId;
+  tshirtId?: TshirtId;
   room: RoomId;
   onlineAt: string;
   activeStationId: StationId | null;
+  bedSlot?: BedSlot;
   /** Ephemeral initial snapshot so late joiners immediately see stationary partners (never stored in DB) */
   x?: number;
   z?: number;

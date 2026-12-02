@@ -1,4 +1,4 @@
-export type CharacterId = 'cat' | 'dog' | 'bubu' | 'dudu';
+export type CharacterId = 'cat' | 'dog' | 'bubu' | 'dudu' | 'chick';
 
 export interface CharacterDef {
   id: CharacterId;
@@ -42,6 +42,14 @@ export const CHARACTERS: Record<CharacterId, CharacterDef> = {
     accentColor: '#3d9970',
     badgeBg: '#e2f7ec',
   },
+  chick: {
+    id: 'chick',
+    name: 'Civciv',
+    emoji: '🐥',
+    tagline: 'Neşeli Civciv',
+    accentColor: '#d99b08',
+    badgeBg: '#fef3c7',
+  },
 };
 
 export const CHARACTER_LIST: readonly CharacterDef[] = [
@@ -49,4 +57,5 @@ export const CHARACTER_LIST: readonly CharacterDef[] = [
   CHARACTERS.dudu,
   CHARACTERS.cat,
   CHARACTERS.dog,
+  CHARACTERS.chick,
 ];

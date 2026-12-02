@@ -1,19 +1,24 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Html } from '@react-three/drei';
+import { Html } from '../SafeHtml';
 import type * as THREE from 'three';
 import { CHARACTERS } from '../../config/characters';
+import { HOME_DOUBLE_BED } from '../../config/homeLayout';
 import {
-  KITCHEN_BOUNDS,
+  KITCHEN_SERVICE_PASS,
   KITCHEN_STATIONS,
   KITCHEN_TO_MARKET_DOOR,
+  KITCHEN_TO_RESTAURANT_DOOR,
   PLAYER_HALF_EXTENT,
   PLAYER_SPEED,
   type Aabb2D,
+  type RoomBounds,
   type RoomId,
 } from '../../config/kitchenLayout';
-import { MARKET_STALLS, MARKET_TO_KITCHEN_DOOR } from '../../config/marketLayout';
+import { MALL_SHOPS } from '../../config/mallLayout';
+import { MARKET_STALLS } from '../../config/marketLayout';
 import { PROFILES, type ProfileId } from '../../config/profiles';
+import { RESTAURANT_SERVICE_PASS } from '../../config/restaurantLayout';
 import { kitchenAudio } from '../../domain/audio';
 import { resolveMovement2D } from '../../domain/collision2d';
 import { kitchenRealtime } from '../../services/supabase/realtimeSync';
@@ -27,6 +32,7 @@ import { ChefPlaceholder } from '../assets/placeholders/ChefPlaceholder';
 interface LocalPlayerProps {
   profileId: ProfileId;
   room: RoomId;
+  bounds: RoomBounds;
   obstacles: readonly Aabb2D[];
   onArriveDestination: (dest: NonNullable<PendingDestination>) => void;
 }
@@ -40,14 +46,18 @@ function lerpAngle(current: number, target: number, factor: number): number {
 export function LocalPlayer({
   profileId,
   room,
+  bounds,
   obstacles,
   onArriveDestination,
 }: LocalPlayerProps) {
   const groupRef = useRef<THREE.Group>(null);
   const animRef = useRef<AnimState>('Idle');
+  const sleepBadgeRef = useRef<HTMLSpanElement>(null);
+
   const profile = useGameStore((s) => s.profiles[profileId]);
   const displayName = profile?.displayName ?? PROFILES[profileId].defaultName;
   const characterId = profile?.characterId ?? PROFILES[profileId].defaultCharacter;
+  const tshirtId = profile?.tshirtId ?? 'white_ugurcan';
   const charDef = CHARACTERS[characterId] ?? CHARACTERS.bubu;
   const assetId = `char_${charDef.id}` as AssetId;
 
@@ -69,7 +79,7 @@ export function LocalPlayer({
           target,
           PLAYER_HALF_EXTENT,
           obstacles,
-          KITCHEN_BOUNDS,
+          bounds,
         );
         loc.x = resolved.x;
         loc.z = resolved.z;
@@ -84,16 +94,41 @@ export function LocalPlayer({
               loc.facingGoal = KITCHEN_STATIONS[arrived.stationId].facingAngle;
             } else if (arrived.type === 'market_stall') {
               loc.facingGoal = MARKET_STALLS[arrived.stallId].facingAngle;
+            } else if (arrived.type === 'mall_shop') {
+              loc.facingGoal = MALL_SHOPS[arrived.shopId].facingAngle;
+            } else if (arrived.type === 'service_pass') {
+              loc.facingGoal =
+                room === 'restaurant'
+                  ? RESTAURANT_SERVICE_PASS.facingAngle
+                  : KITCHEN_SERVICE_PASS.facingAngle;
             } else if (arrived.type === 'door') {
               loc.facingGoal =
                 arrived.targetRoom === 'market'
                   ? KITCHEN_TO_MARKET_DOOR.facingAngle
-                  : MARKET_TO_KITCHEN_DOOR.facingAngle;
+                  : arrived.targetRoom === 'restaurant'
+                    ? KITCHEN_TO_RESTAURANT_DOOR.facingAngle
+                    : loc.rotY;
             }
-            kitchenRealtime.maybeBroadcastMotion(room, loc.x, loc.z, loc.rotY, 'Idle', true);
+            kitchenRealtime.maybeBroadcastMotion(
+              room,
+              loc.x,
+              loc.z,
+              loc.rotY,
+              'Idle',
+              true,
+              loc.bedSlot,
+            );
             onArriveDestination(arrived);
           } else {
-            kitchenRealtime.maybeBroadcastMotion(room, loc.x, loc.z, loc.rotY, 'Idle', true);
+            kitchenRealtime.maybeBroadcastMotion(
+              room,
+              loc.x,
+              loc.z,
+              loc.rotY,
+              'Idle',
+              true,
+              loc.bedSlot,
+            );
           }
         }
       } else {
@@ -108,7 +143,7 @@ export function LocalPlayer({
           desired,
           PLAYER_HALF_EXTENT,
           obstacles,
-          KITCHEN_BOUNDS,
+          bounds,
         );
         loc.x = resolved.x;
         loc.z = resolved.z;
@@ -127,14 +162,20 @@ export function LocalPlayer({
     }
 
     animRef.current = loc.anim;
+    const isSleeping = loc.anim === 'Sleep' && loc.bedSlot !== null && room === 'home';
 
     if (groupRef.current) {
-      groupRef.current.position.set(loc.x, 0, loc.z);
+      const yPos = isSleeping && loc.bedSlot ? HOME_DOUBLE_BED.slots[loc.bedSlot].sleepPos[1] - 0.14 : 0;
+      groupRef.current.position.set(loc.x, yPos, loc.z);
       groupRef.current.rotation.y = loc.rotY;
     }
 
+    if (sleepBadgeRef.current) {
+      sleepBadgeRef.current.className = isSleeping ? 'ml-1 animate-pulse' : 'hidden';
+    }
+
     // Throttled ~15 Hz Broadcast (NEVER writes to Postgres)
-    kitchenRealtime.maybeBroadcastMotion(room, loc.x, loc.z, loc.rotY, loc.anim);
+    kitchenRealtime.maybeBroadcastMotion(room, loc.x, loc.z, loc.rotY, loc.anim, false, loc.bedSlot);
   });
 
   return (
@@ -142,6 +183,7 @@ export function LocalPlayer({
       <ModelSlot
         key={assetId}
         assetId={assetId}
+        tshirtId={tshirtId}
         animRef={animRef}
         placeholder={<ChefPlaceholder color={charDef.accentColor} animRef={animRef} />}
       />
@@ -161,6 +203,9 @@ export function LocalPlayer({
           style={{ backgroundColor: `${charDef.accentColor}eb` }}
         >
           {charDef.emoji} {displayName}
+          <span ref={sleepBadgeRef} className="hidden">
+            💤
+          </span>
         </div>
       </Html>
     </group>

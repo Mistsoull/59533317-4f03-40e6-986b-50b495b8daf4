@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Html } from '@react-three/drei';
+import { Html } from '../SafeHtml';
 import * as THREE from 'three';
 import { RECIPES } from '../../config/recipes';
 import type { RestaurantTableDef } from '../../config/restaurantLayout';

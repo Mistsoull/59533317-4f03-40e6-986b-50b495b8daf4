@@ -19,13 +19,15 @@ export function ToastLayer() {
     >
       {toasts.map((toast) => {
         const toneCls =
-          toast.tone === 'order'
-            ? 'border-amber-300/80 bg-amber-600 text-white ring-2 ring-amber-300/40'
-            : toast.tone === 'success'
-              ? 'border-emerald-500/40 bg-emerald-600 text-white'
-              : toast.tone === 'warn'
-                ? 'border-rose-500/40 bg-rose-600 text-white'
-                : 'ui-card';
+          toast.tone === 'chat'
+            ? 'border-sky-300/80 bg-sky-600 text-white ring-2 ring-sky-300/40'
+            : toast.tone === 'order'
+              ? 'border-amber-300/80 bg-amber-600 text-white ring-2 ring-amber-300/40'
+              : toast.tone === 'success'
+                ? 'border-emerald-500/40 bg-emerald-600 text-white'
+                : toast.tone === 'warn'
+                  ? 'border-rose-500/40 bg-rose-600 text-white'
+                  : 'ui-card';
 
         if (toast.actionOverlay) {
           return (
@@ -42,7 +44,7 @@ export function ToastLayer() {
             >
               <span>{toast.message}</span>
               <span className="rounded-lg bg-white/25 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide">
-                {t.tapToOpenOrdersHint}
+                {toast.tone === 'chat' ? t.tapToOpenChatHint : t.tapToOpenOrdersHint}
               </span>
             </button>
           );

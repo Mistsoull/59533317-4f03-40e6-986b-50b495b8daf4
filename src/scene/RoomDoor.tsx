@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
-import { Html } from '@react-three/drei';
+import { Html } from './SafeHtml';
 import type { RoomDoorDef } from '../config/kitchenLayout';
 import { getTranslations } from '../i18n/translations';
 import { useLanguageStore } from '../store/useLanguageStore';
@@ -9,13 +9,13 @@ interface RoomDoorProps {
   door: RoomDoorDef;
   accentColor: string;
   active: boolean;
-  /** 'left' wall (faces +X), 'back' wall (faces +Z), or 'right' cutaway pass (faces -X, low open bistro arch) */
+  /** 'left' wall (faces +X), 'back' wall (faces +Z), or 'right' cutaway pass (faces -X) */
   wall?: 'left' | 'back' | 'right';
   onSelectDoor: () => void;
 }
 
 /**
- * Walkable 3D doorway connecting Kitchen, Neighborhood Market, and Restaurant Dining Room.
+ * Walkable 3D doorway connecting Home, Street, Mall, Restaurant, Kitchen, and Market.
  */
 export function RoomDoor({
   door,
@@ -26,12 +26,7 @@ export function RoomDoor({
 }: RoomDoorProps) {
   const lang = useLanguageStore((s) => s.lang);
   const t = getTranslations(lang);
-  const label =
-    door.targetRoom === 'market'
-      ? t.goToMarketDoor
-      : door.targetRoom === 'restaurant'
-        ? t.goToRestaurantDoor
-        : t.backToKitchenDoor;
+  const label = t.doors[door.targetRoom] ?? door.label;
 
   const downPosRef = useRef<{ x: number; y: number } | null>(null);
   const [dx, dy, dz] = door.position;
@@ -61,14 +56,26 @@ export function RoomDoor({
       ? 'bg-emerald-600/95'
       : door.targetRoom === 'restaurant'
         ? 'bg-amber-600/95'
-        : 'bg-[#e07a5f]/95';
+        : door.targetRoom === 'mall'
+          ? 'bg-indigo-600/95'
+          : door.targetRoom === 'street'
+            ? 'bg-sky-600/95'
+            : door.targetRoom === 'home'
+              ? 'bg-rose-500/95'
+              : 'bg-[#e07a5f]/95';
 
   const ringColor =
     door.targetRoom === 'market'
       ? '#40916c'
       : door.targetRoom === 'restaurant'
         ? '#d97706'
-        : '#e07a5f';
+        : door.targetRoom === 'mall'
+          ? '#4f46e5'
+          : door.targetRoom === 'street'
+            ? '#0284c7'
+            : door.targetRoom === 'home'
+              ? '#f43f5e'
+              : '#e07a5f';
 
   return (
     <group>
@@ -78,17 +85,14 @@ export function RoomDoor({
         onPointerDown={handleDown}
         onPointerUp={handleUp}
       >
-        {/* Outer wood frame */}
         <mesh position={[0.04, 1.02, 0]} castShadow receiveShadow>
           <boxGeometry args={[0.14, 2.04, 1.12]} />
           <meshStandardMaterial color="#8c5a34" roughness={0.72} />
         </mesh>
-        {/* Painted door leaf */}
         <mesh position={[0.09, 0.98, 0]} castShadow>
           <boxGeometry args={[0.08, 1.9, 0.94]} />
           <meshStandardMaterial color={accentColor} roughness={0.55} />
         </mesh>
-        {/* Upper glass pane */}
         <mesh position={[0.135, 1.42, 0]}>
           <boxGeometry args={[0.02, 0.62, 0.62]} />
           <meshStandardMaterial
@@ -98,15 +102,13 @@ export function RoomDoor({
             roughness={0.2}
           />
         </mesh>
-        {/* Brass doorknob */}
         <mesh position={[0.16, 0.92, 0.34]}>
           <sphereGeometry args={[0.048, 10, 10]} />
           <meshStandardMaterial color="#f2cc8f" roughness={0.25} metalness={0.8} />
         </mesh>
 
-        {/* Floating door sign */}
         <Html
-          position={[0.24, 2.05, 0]}
+          position={wall === 'left' ? [0.28, 1.52, 0] : [0.24, 2.05, 0]}
           center
           zIndexRange={[5, 0]}
           wrapperClass="pointer-events-none"
@@ -122,7 +124,6 @@ export function RoomDoor({
         </Html>
       </group>
 
-      {/* Cozy welcome mat on floor at doorway */}
       <mesh
         position={[
           wall === 'back' ? ix : wall === 'right' ? ix + 0.16 : ix + 0.1,

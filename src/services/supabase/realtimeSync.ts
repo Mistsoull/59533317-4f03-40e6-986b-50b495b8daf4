@@ -1,9 +1,12 @@
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
-import type { CharacterId } from '../../config/characters';
+import { CHARACTERS, type CharacterId } from '../../config/characters';
 import { PROFILES, type ProfileId } from '../../config/profiles';
 import { RECIPES, type RecipeDifficulty, type RecipeId } from '../../config/recipes';
 import type { RoomId, StationId } from '../../config/kitchenLayout';
 import type { CustomerAvatarId, TableId } from '../../config/restaurantLayout';
+import { isValidTshirtId, type TshirtId } from '../../config/tshirts';
+import { kitchenAudio } from '../../domain/audio';
+import type { RotationDeg } from '../../domain/homePlacement';
 import {
   EMPTY_LOBBY_OCCUPANCY,
   buildLobbyOccupancy,
@@ -24,7 +27,9 @@ import { getTranslations } from '../../i18n/translations';
 import { createLobbyObserverClient, getSupabaseClient } from './client';
 import type {
   AnimState,
+  BedSlot,
   BroadcastPlayerPayload,
+  ChatMessageRow,
   HomeSnapshot,
   PresencePayload,
 } from './types';
@@ -46,6 +51,7 @@ type LocalChannelMsg =
   | { type: 'player_state'; payload: BroadcastPlayerPayload }
   | { type: 'sync_request'; from: ProfileId }
   | { type: 'player_leave'; profileId: ProfileId }
+  | { type: 'chat_message'; payload: ChatMessageRow }
   | { type: 'lobby_probe' }
   | { type: 'presence_ping'; payload: PresencePayload }
   | { type: 'presence_leave'; profileId: ProfileId }
@@ -96,7 +102,8 @@ class KitchenRealtimeSync {
   private myProfileId: ProfileId | null = null;
   private myDisplayName = '';
   private myCharacterId: CharacterId = 'bubu';
-  private myRoom: RoomId = 'kitchen';
+  private myTshirtId: TshirtId = 'white_ugurcan';
+  private myRoom: RoomId = 'home';
   private activeStationId: StationId | null = null;
   private sessionNonce = makeNonce();
 
@@ -106,7 +113,8 @@ class KitchenRealtimeSync {
   private lastSentZ = Number.NaN;
   private lastSentRotY = Number.NaN;
   private lastSentAnim: AnimState = 'Idle';
-  private lastSentRoom: RoomId = 'kitchen';
+  private lastSentRoom: RoomId = 'home';
+  private lastSentBedSlot: BedSlot = null;
 
   private setLobbyOccupancy(next: LobbyOccupancy): void {
     this.currentLobbyOccupancy = next;
@@ -273,12 +281,14 @@ class KitchenRealtimeSync {
     displayName: string,
     characterId: CharacterId,
     onDbReconnected?: () => void,
+    tshirtId: TshirtId = 'white_ugurcan',
   ): void {
     this.disconnect();
     const token = ++this.lifecycleToken;
     this.myProfileId = profileId;
     this.myDisplayName = displayName;
     this.myCharacterId = characterId;
+    this.myTshirtId = isValidTshirtId(tshirtId) ? tshirtId : 'white_ugurcan';
     this.myRoom = useGameStore.getState().currentRoom;
     this.activeStationId = null;
     this.onDbReconnectedCb = onDbReconnected ?? null;
@@ -363,15 +373,28 @@ class KitchenRealtimeSync {
     }
   }
 
+  private handleIncomingChatMessage(msg: ChatMessageRow): void {
+    const store = useGameStore.getState();
+    const inserted = store.addChatMessage(msg, this.myProfileId);
+    if (!inserted) return;
+    if (this.myProfileId && msg.senderId !== this.myProfileId && store.activeOverlay !== 'chat') {
+      const charEmoji = CHARACTERS[msg.senderCharacter]?.emoji ?? '💬';
+      kitchenAudio.playBell();
+      store.pushToast(`${charEmoji} ${msg.senderName}: ${msg.body}`, 'chat', 'chat');
+    }
+  }
+
   private buildPresencePayload(): PresencePayload {
     const loc = playerMotionStore.local;
     return {
       profileId: this.myProfileId!,
       displayName: this.myDisplayName,
       characterId: this.myCharacterId,
+      tshirtId: this.myTshirtId,
       room: this.myRoom,
       onlineAt: new Date().toISOString(),
       activeStationId: this.activeStationId,
+      bedSlot: loc.bedSlot,
       x: Math.round(loc.x * 1000) / 1000,
       z: Math.round(loc.z * 1000) / 1000,
       rotY: Math.round(loc.rotY * 1000) / 1000,
@@ -466,6 +489,7 @@ class KitchenRealtimeSync {
         data.rotY,
         data.anim,
         data.seq,
+        data.bedSlot ?? null,
       );
       this.ensurePartnerInOnlineProfiles(data.profileId, room);
     });
@@ -476,6 +500,14 @@ class KitchenRealtimeSync {
       const data = payload as { from?: ProfileId } | undefined;
       if (!data?.from || data.from === this.myProfileId) return;
       this.sendImmediateState();
+    });
+
+    // 1c. Live Chat immediate Broadcast (deduped by id with Postgres Changes)
+    channel.on('broadcast', { event: 'chat_message' }, ({ payload }) => {
+      if (this.presenceChannel !== channel || this.lifecycleToken !== token) return;
+      const data = payload as ChatMessageRow | undefined;
+      if (!data?.id) return;
+      this.handleIncomingChatMessage(data);
     });
 
     // 1c. Explicit sign-out notification for instant cleanup
@@ -524,6 +556,7 @@ class KitchenRealtimeSync {
           partnerEntry.z,
           partnerEntry.rotY,
           partnerEntry.anim,
+          partnerEntry.bedSlot ?? null,
         );
       } else if (!reconciled.partnerVisible) {
         playerMotionStore.setRemoteActive(false, null);
@@ -663,6 +696,7 @@ class KitchenRealtimeSync {
             display_name?: string;
             avatar_color?: string;
             character_id?: CharacterId;
+            tshirt_id?: TshirtId;
           };
           if (row?.id === 'p1' || row?.id === 'p2') {
             useGameStore.getState().patchProfile({
@@ -670,6 +704,7 @@ class KitchenRealtimeSync {
               displayName: row.display_name ?? PROFILES[row.id].defaultName,
               avatarColor: row.avatar_color ?? PROFILES[row.id].avatarColor,
               characterId: row.character_id ?? PROFILES[row.id].defaultCharacter,
+              tshirtId: isValidTshirtId(row.tshirt_id) ? row.tshirt_id : 'white_ugurcan',
             });
           }
         },
@@ -803,6 +838,71 @@ class KitchenRealtimeSync {
             servedBy: row.served_by ?? null,
             rewardCoins: Number(row.reward_coins ?? 0),
             tipCoins: Number(row.tip_coins ?? 0),
+          });
+        },
+      )
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'chat_messages' },
+        (payload) => {
+          const row = payload.new as {
+            id?: string;
+            sender_id?: ProfileId;
+            sender_name?: string;
+            sender_character?: CharacterId;
+            body?: string;
+            created_at?: string;
+          };
+          if (!row?.id || !row.sender_id || !row.body) return;
+          this.handleIncomingChatMessage({
+            id: row.id,
+            senderId: row.sender_id,
+            senderName: row.sender_name ?? PROFILES[row.sender_id].defaultName,
+            senderCharacter: row.sender_character ?? 'bubu',
+            body: row.body,
+            createdAt: row.created_at ?? new Date().toISOString(),
+          });
+        },
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'home_owned_items' },
+        (payload) => {
+          const row = payload.new as { item_id?: string; quantity?: number } | undefined;
+          if (row?.item_id) {
+            useGameStore.getState().patchOwnedItem(row.item_id, Number(row.quantity ?? 0));
+          }
+        },
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'home_placements' },
+        (payload) => {
+          if (payload.eventType === 'DELETE') {
+            const oldRow = payload.old as { id?: string } | undefined;
+            if (oldRow?.id) {
+              useGameStore.getState().removePlacement(oldRow.id);
+            }
+            return;
+          }
+          const row = payload.new as {
+            id?: string;
+            item_id?: string;
+            grid_x?: number;
+            grid_z?: number;
+            rotation_deg?: number;
+            placed_by?: ProfileId | null;
+          };
+          if (!row?.id || !row.item_id) return;
+          const rot = Number(row.rotation_deg ?? 0);
+          const validRot: RotationDeg = rot === 90 || rot === 180 || rot === 270 ? rot : 0;
+          useGameStore.getState().upsertPlacement({
+            id: row.id,
+            itemId: row.item_id,
+            gridX: Number(row.grid_x ?? 0),
+            gridZ: Number(row.grid_z ?? 0),
+            rotationDeg: validRot,
+            placedBy: row.placed_by ?? null,
           });
         },
       );
@@ -967,8 +1067,11 @@ class KitchenRealtimeSync {
           d.rotY,
           d.anim,
           d.seq,
+          d.bedSlot ?? null,
         );
         this.ensurePartnerInOnlineProfiles(d.profileId, room);
+      } else if (msg.type === 'chat_message') {
+        this.handleIncomingChatMessage(msg.payload);
       } else if (msg.type === 'sync_request') {
         if (msg.from === this.myProfileId) return;
         this.sendImmediateState();
@@ -990,6 +1093,7 @@ class KitchenRealtimeSync {
           p.z,
           p.rotY,
           p.anim,
+          p.bedSlot ?? null,
         );
         if (!wasOnline) {
           const t = getTranslations(useLanguageStore.getState().lang);
@@ -1046,6 +1150,26 @@ class KitchenRealtimeSync {
     this.sendImmediateState();
   }
 
+  public updatePresenceTshirt(tshirtId: TshirtId): void {
+    this.myTshirtId = tshirtId;
+    this.trackPresence();
+  }
+
+  public broadcastChatMessage(msg: ChatMessageRow): void {
+    if (this.canPushPresenceBroadcast() && this.presenceChannel) {
+      void this.presenceChannel.send({
+        type: 'broadcast',
+        event: 'chat_message',
+        payload: msg,
+      });
+    } else if (this.localChannel) {
+      this.localChannel.postMessage({
+        type: 'chat_message',
+        payload: msg,
+      } satisfies LocalChannelMsg);
+    }
+  }
+
   public updatePresenceStation(stationId: StationId | null): void {
     this.activeStationId = stationId;
     this.trackPresence();
@@ -1053,7 +1177,7 @@ class KitchenRealtimeSync {
 
   public sendImmediateState(): void {
     const loc = playerMotionStore.local;
-    this.maybeBroadcastMotion(loc.room, loc.x, loc.z, loc.rotY, loc.anim, true);
+    this.maybeBroadcastMotion(loc.room, loc.x, loc.z, loc.rotY, loc.anim, true, loc.bedSlot);
   }
 
   public maybeBroadcastMotion(
@@ -1063,11 +1187,15 @@ class KitchenRealtimeSync {
     rotY: number,
     anim: AnimState,
     force = false,
+    bedSlot: BedSlot = playerMotionStore.local.bedSlot,
   ): void {
     if (!this.myProfileId) return;
 
     const now = performance.now();
-    const animChanged = anim !== this.lastSentAnim || room !== this.lastSentRoom;
+    const animChanged =
+      anim !== this.lastSentAnim ||
+      room !== this.lastSentRoom ||
+      bedSlot !== this.lastSentBedSlot;
     const moved =
       Number.isNaN(this.lastSentX) ||
       Math.hypot(x - this.lastSentX, z - this.lastSentZ) > 0.012 ||
@@ -1082,6 +1210,7 @@ class KitchenRealtimeSync {
     this.lastSentRotY = rotY;
     this.lastSentAnim = anim;
     this.lastSentRoom = room;
+    this.lastSentBedSlot = bedSlot;
     this.seq += 1;
 
     const payload: BroadcastPlayerPayload = {
@@ -1092,6 +1221,7 @@ class KitchenRealtimeSync {
       z: Math.round(z * 1000) / 1000,
       rotY: Math.round(rotY * 1000) / 1000,
       anim,
+      bedSlot,
       seq: this.seq,
       ts: Date.now(),
     };

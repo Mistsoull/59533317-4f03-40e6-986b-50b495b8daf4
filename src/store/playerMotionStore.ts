@@ -1,13 +1,16 @@
 import type { RoomId, StationId } from '../config/kitchenLayout';
+import type { MallShopId } from '../config/mallCatalog';
 import type { MarketStallId } from '../config/marketLayout';
 import type { ProfileId } from '../config/profiles';
 import type { Vec2 } from '../domain/collision2d';
-import type { AnimState } from '../services/supabase/types';
+import type { AnimState, BedSlot } from '../services/supabase/types';
 
 export type PendingDestination =
   | null
   | { type: 'station'; stationId: StationId }
   | { type: 'market_stall'; stallId: MarketStallId }
+  | { type: 'mall_shop'; shopId: MallShopId }
+  | { type: 'home_bed' }
   | { type: 'service_pass' }
   | { type: 'door'; targetRoom: RoomId };
 
@@ -17,6 +20,7 @@ export interface LocalMotionState {
   z: number;
   rotY: number;
   anim: AnimState;
+  bedSlot: BedSlot;
   waypoints: Vec2[];
   pendingDest: PendingDestination;
   facingGoal: number | null;
@@ -38,6 +42,7 @@ export interface RemoteMotionState {
   targetZ: number;
   targetRotY: number;
   anim: AnimState;
+  bedSlot: BedSlot;
   lastSeq: number;
   lastPacketAt: number;
 }
@@ -58,6 +63,7 @@ export const playerMotionStore: {
     pendingDest: PendingDestination,
   ) => void;
   setLocalInteracting: (interacting: boolean, facingAngle?: number) => void;
+  setLocalSleeping: (slot: BedSlot, sleepPos?: readonly [number, number, number]) => void;
   applyRemotePacket: (
     profileId: ProfileId,
     sessionNonce: string,
@@ -67,6 +73,7 @@ export const playerMotionStore: {
     rotY: number,
     anim: AnimState,
     seq: number,
+    bedSlot?: BedSlot,
   ) => void;
   seedRemoteFromPresence: (
     profileId: ProfileId,
@@ -75,15 +82,17 @@ export const playerMotionStore: {
     z?: number,
     rotY?: number,
     anim?: AnimState,
+    bedSlot?: BedSlot,
   ) => void;
   setRemoteActive: (active: boolean, profileId?: ProfileId | null, room?: RoomId) => void;
 } = {
   local: {
-    room: 'kitchen',
-    x: -1.4,
-    z: -0.3,
+    room: 'home',
+    x: -1.45,
+    z: 0.75,
     rotY: 0,
     anim: 'Idle',
+    bedSlot: null,
     waypoints: [],
     pendingDest: null,
     facingGoal: null,
@@ -94,26 +103,28 @@ export const playerMotionStore: {
   remote: {
     profileId: null,
     sessionNonce: null,
-    room: 'kitchen',
+    room: 'home',
     active: false,
     initialized: false,
-    x: 1.4,
-    z: -0.3,
+    x: 1.45,
+    z: 0.75,
     rotY: 0,
-    targetX: 1.4,
-    targetZ: -0.3,
+    targetX: 1.45,
+    targetZ: 0.75,
     targetRotY: 0,
     anim: 'Idle',
+    bedSlot: null,
     lastSeq: -1,
     lastPacketAt: 0,
   },
 
-  resetLocal(x, z, room = 'kitchen') {
+  resetLocal(x, z, room = 'home') {
     this.local.room = room;
     this.local.x = x;
     this.local.z = z;
     this.local.rotY = 0;
     this.local.anim = 'Idle';
+    this.local.bedSlot = null;
     this.local.waypoints = [];
     this.local.pendingDest = null;
     this.local.facingGoal = null;
@@ -122,6 +133,10 @@ export const playerMotionStore: {
   },
 
   setWalkTarget(waypoints, marker, pendingDest) {
+    this.local.bedSlot = null;
+    if (this.local.anim === 'Sleep') {
+      this.local.anim = 'Idle';
+    }
     this.local.waypoints = waypoints;
     this.local.pendingDest = pendingDest;
     this.local.isInteracting = false;
@@ -133,6 +148,7 @@ export const playerMotionStore: {
   },
 
   setLocalInteracting(interacting, facingAngle) {
+    this.local.bedSlot = null;
     this.local.isInteracting = interacting;
     if (interacting) {
       this.local.waypoints = [];
@@ -146,7 +162,26 @@ export const playerMotionStore: {
     }
   },
 
-  applyRemotePacket(profileId, sessionNonce, room, x, z, rotY, anim, seq) {
+  setLocalSleeping(slot, sleepPos) {
+    if (slot && sleepPos) {
+      this.local.bedSlot = slot;
+      this.local.waypoints = [];
+      this.local.pendingDest = null;
+      this.local.isInteracting = false;
+      this.local.facingGoal = 0;
+      this.local.x = sleepPos[0];
+      this.local.z = sleepPos[2];
+      this.local.rotY = 0;
+      this.local.anim = 'Sleep';
+    } else {
+      this.local.bedSlot = null;
+      if (this.local.anim === 'Sleep') {
+        this.local.anim = 'Idle';
+      }
+    }
+  },
+
+  applyRemotePacket(profileId, sessionNonce, room, x, z, rotY, anim, seq, bedSlot = null) {
     if (!Number.isFinite(x) || !Number.isFinite(z)) {
       return;
     }
@@ -172,6 +207,7 @@ export const playerMotionStore: {
     this.remote.targetZ = z;
     this.remote.targetRotY = safeRotY;
     this.remote.anim = anim;
+    this.remote.bedSlot = bedSlot ?? null;
 
     if (!this.remote.initialized || !sameSession || roomChanged) {
       this.remote.x = x;
@@ -181,7 +217,7 @@ export const playerMotionStore: {
     }
   },
 
-  seedRemoteFromPresence(profileId, room, x, z, rotY, anim) {
+  seedRemoteFromPresence(profileId, room, x, z, rotY, anim, bedSlot = null) {
     this.remote.profileId = profileId;
     this.remote.active = true;
     const roomChanged = this.remote.room !== room;
@@ -202,6 +238,7 @@ export const playerMotionStore: {
       this.remote.rotY = safeRotY;
       this.remote.targetRotY = safeRotY;
       this.remote.anim = anim ?? 'Idle';
+      this.remote.bedSlot = bedSlot ?? null;
       this.remote.initialized = true;
     }
   },
@@ -219,6 +256,7 @@ export const playerMotionStore: {
       this.remote.sessionNonce = null;
       this.remote.lastSeq = -1;
       this.remote.anim = 'Idle';
+      this.remote.bedSlot = null;
     }
   },
 };

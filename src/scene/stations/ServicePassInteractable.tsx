@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
-import { Html } from '@react-three/drei';
+import { Html } from '../SafeHtml';
 import { COOKED_ITEMS } from '../../config/ingredients';
 import { getTranslations } from '../../i18n/translations';
 import { useGameStore } from '../../store/useGameStore';

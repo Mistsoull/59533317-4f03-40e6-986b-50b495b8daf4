@@ -145,6 +145,16 @@ export const RESTAURANT_TO_KITCHEN_DOOR: RoomDoorDef = {
   facingAngle: -Math.PI / 2,
 };
 
+/** Walkable street entrance on back-right wall leading out to Neighborhood Street */
+export const RESTAURANT_TO_STREET_DOOR: RoomDoorDef = {
+  targetRoom: 'street',
+  label: 'Sokağa Çık',
+  icon: '🌳',
+  position: [2.65, 0, -2.98],
+  interactionPoint: [2.65, -2.0],
+  facingAngle: Math.PI,
+};
+
 export const RESTAURANT_SPAWN: Record<ProfileId, readonly [number, number]> = {
   p1: [-2.45, 1.75],
   p2: [-2.45, 2.3],

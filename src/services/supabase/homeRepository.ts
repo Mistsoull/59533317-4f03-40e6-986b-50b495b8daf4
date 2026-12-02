@@ -3,6 +3,9 @@ import { PROFILES, type ProfileId } from '../../config/profiles';
 import { RECIPES, type RecipeDifficulty, type RecipeId, type RecipeRequirement } from '../../config/recipes';
 import type { StationId } from '../../config/kitchenLayout';
 import type { CustomerAvatarId, TableId } from '../../config/restaurantLayout';
+import { isValidTshirtId, type TshirtId } from '../../config/tshirts';
+import { sanitizeChatBody } from '../../domain/chatRules';
+import type { RotationDeg } from '../../domain/homePlacement';
 import {
   calculateClockOffsetMs,
   type OrderStatus,
@@ -12,6 +15,7 @@ import { getSupabaseClient } from './client';
 import {
   localAcquireLock,
   localBuyIngredient,
+  localBuyMallItem,
   localClaimPantrySupport,
   localCompleteCook,
   localCompletePrep,
@@ -19,16 +23,24 @@ import {
   localConfirmRecipeIrl,
   localExpireRestaurantOrders,
   localHeartbeatLock,
+  localMoveHomeItem,
+  localPlaceHomeItem,
   localReleaseLock,
+  localRemoveHomeItem,
   localSellCookedDish,
+  localSendChatMessage,
   localServeRestaurantOrder,
   localSetRestaurantOpen,
   localSpawnRestaurantOrder,
+  localUpdateLocation,
   localUpdateProfile,
+  localUpdateTshirt,
   readLocalHome,
 } from '../local/localHomeStore';
-import { broadcastLocalSnapshot } from './realtimeSync';
+import { broadcastLocalSnapshot, kitchenRealtime } from './realtimeSync';
 import type {
+  ChatMessageRow,
+  HomePlacementRow,
   HomeSnapshot,
   ProfileRow,
   RecipeProgressRow,
@@ -106,20 +118,33 @@ export async function fetchHomeSnapshot(silentExpireOnBoot = false): Promise<Hom
   }
 
   const clockReqStart = Date.now();
-  const [homeRes, profilesRes, invRes, stationsRes, recipesRes, ordersRes, serverTimeRes] =
-    await Promise.all([
-      supabase.from('home_state').select('*').eq('id', 'home').single(),
-      supabase.from('profiles').select('*'),
-      supabase.from('home_inventory').select('*'),
-      supabase.from('kitchen_stations').select('*'),
-      supabase.from('recipe_progress').select('*'),
-      supabase
-        .from('restaurant_orders')
-        .select('*')
-        .in('status', ['waiting', 'delivering'])
-        .order('created_at', { ascending: true }),
-      supabase.rpc('get_server_time'),
-    ]);
+  const [
+    homeRes,
+    profilesRes,
+    invRes,
+    stationsRes,
+    recipesRes,
+    ordersRes,
+    serverTimeRes,
+    chatRes,
+    ownedRes,
+    placementsRes,
+  ] = await Promise.all([
+    supabase.from('home_state').select('*').eq('id', 'home').single(),
+    supabase.from('profiles').select('*'),
+    supabase.from('home_inventory').select('*'),
+    supabase.from('kitchen_stations').select('*'),
+    supabase.from('recipe_progress').select('*'),
+    supabase
+      .from('restaurant_orders')
+      .select('*')
+      .in('status', ['waiting', 'delivering'])
+      .order('created_at', { ascending: true }),
+    supabase.rpc('get_server_time'),
+    supabase.from('chat_messages').select('*').order('created_at', { ascending: false }).limit(50),
+    supabase.from('home_owned_items').select('*'),
+    supabase.from('home_placements').select('*').order('updated_at', { ascending: true }),
+  ]);
   const clockReqEnd = Date.now();
 
   if (typeof serverTimeRes.data === 'string') {
@@ -137,6 +162,7 @@ export async function fetchHomeSnapshot(silentExpireOnBoot = false): Promise<Hom
         displayName: sanitizeDisplayName(row.display_name, PROFILES[id].defaultName),
         avatarColor: row.avatar_color ?? PROFILES[id].avatarColor,
         characterId: (row.character_id as CharacterId) ?? PROFILES[id].defaultCharacter,
+        tshirtId: isValidTshirtId(row.tshirt_id) ? row.tshirt_id : 'white_ugurcan',
       };
     }
   }
@@ -179,6 +205,40 @@ export async function fetchHomeSnapshot(silentExpireOnBoot = false): Promise<Hom
     if (mapped) orders.push(mapped);
   }
 
+  const chatMessages: ChatMessageRow[] = ((chatRes.data ?? []) as Record<string, unknown>[])
+    .map((r) => ({
+      id: String(r.id ?? ''),
+      senderId: (r.sender_id as ProfileId) ?? 'p1',
+      senderName: sanitizeDisplayName(r.sender_name as string | undefined, 'Şef'),
+      senderCharacter: (r.sender_character as CharacterId) ?? 'bubu',
+      body: String(r.body ?? ''),
+      createdAt: String(r.created_at ?? new Date().toISOString()),
+    }))
+    .filter((m) => Boolean(m.id))
+    .reverse();
+
+  const ownedItems: Record<string, number> = {};
+  for (const row of ownedRes.data ?? []) {
+    if (row.item_id) {
+      ownedItems[row.item_id as string] = Number(row.quantity ?? 0);
+    }
+  }
+
+  const placements: HomePlacementRow[] = ((placementsRes.data ?? []) as Record<string, unknown>[])
+    .map((r) => {
+      const rot = Number(r.rotation_deg ?? 0);
+      const validRot: RotationDeg = rot === 90 || rot === 180 || rot === 270 ? rot : 0;
+      return {
+        id: String(r.id ?? ''),
+        itemId: String(r.item_id ?? ''),
+        gridX: Number(r.grid_x ?? 0),
+        gridZ: Number(r.grid_z ?? 0),
+        rotationDeg: validRot,
+        placedBy: (r.placed_by as ProfileId | null) ?? null,
+      };
+    })
+    .filter((p) => Boolean(p.id && p.itemId));
+
   const snapshot: HomeSnapshot = {
     coins: Number(homeRes.data?.coins ?? 120),
     restaurantOpen: Boolean(homeRes.data?.restaurant_open ?? false),
@@ -190,6 +250,9 @@ export async function fetchHomeSnapshot(silentExpireOnBoot = false): Promise<Hom
     stations,
     recipes,
     orders,
+    chatMessages,
+    ownedItems,
+    placements,
   };
 
   useGameStore.getState().applySnapshot(snapshot);
@@ -200,12 +263,14 @@ export async function updateMyProfile(
   profileId: ProfileId,
   displayName: string,
   characterId: CharacterId,
+  tshirtId: TshirtId = 'white_ugurcan',
 ): Promise<ProfileRow> {
   const cleanName = displayName.trim().slice(0, 20) || PROFILES[profileId].defaultName;
+  const safeTshirt = isValidTshirtId(tshirtId) ? tshirtId : 'white_ugurcan';
   const supabase = getSupabaseClient();
 
   if (!supabase) {
-    const snap = localUpdateProfile(profileId, cleanName, characterId);
+    const snap = localUpdateProfile(profileId, cleanName, characterId, safeTshirt);
     useGameStore.getState().applySnapshot(snap);
     broadcastLocalSnapshot(snap);
     return snap.profiles[profileId];
@@ -214,6 +279,7 @@ export async function updateMyProfile(
   const { data, error } = await supabase.rpc('update_my_profile', {
     p_display_name: cleanName,
     p_character_id: characterId,
+    p_tshirt_id: safeTshirt,
   });
 
   if (!error && Array.isArray(data) && data.length > 0) {
@@ -222,12 +288,14 @@ export async function updateMyProfile(
       display_name: string;
       avatar_color: string;
       character_id: CharacterId;
+      tshirt_id?: TshirtId;
     };
     const updated: ProfileRow = {
       id: row.id,
       displayName: row.display_name,
       avatarColor: row.avatar_color,
       characterId: row.character_id,
+      tshirtId: isValidTshirtId(row.tshirt_id) ? row.tshirt_id : safeTshirt,
     };
     useGameStore.getState().patchProfile(updated);
     return updated;
@@ -238,9 +306,41 @@ export async function updateMyProfile(
     displayName: cleanName,
     avatarColor: PROFILES[profileId].avatarColor,
     characterId,
+    tshirtId: safeTshirt,
   };
   useGameStore.getState().patchProfile(fallbackRow);
   return fallbackRow;
+}
+
+export async function updateMyTshirt(
+  profileId: ProfileId,
+  tshirtId: TshirtId,
+): Promise<{ ok: boolean; tshirtId: TshirtId }> {
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    const res = localUpdateTshirt(profileId, tshirtId);
+    useGameStore.getState().applySnapshot(res.snapshot);
+    broadcastLocalSnapshot(res.snapshot);
+    kitchenRealtime.updatePresenceTshirt(res.snapshot.profiles[profileId].tshirtId);
+    return { ok: res.ok, tshirtId: res.snapshot.profiles[profileId].tshirtId };
+  }
+
+  const { data, error } = await supabase.rpc('update_my_tshirt', {
+    p_tshirt_id: tshirtId,
+  });
+
+  if (error || !Array.isArray(data) || data.length === 0) {
+    return { ok: false, tshirtId };
+  }
+  const row = data[0] as { ok: boolean; tshirt_id: TshirtId };
+  if (row.ok) {
+    const current = useGameStore.getState().profiles[profileId];
+    if (current) {
+      useGameStore.getState().patchProfile({ ...current, tshirtId: row.tshirt_id });
+    }
+    kitchenRealtime.updatePresenceTshirt(row.tshirt_id);
+  }
+  return { ok: Boolean(row.ok), tshirtId: row.tshirt_id };
 }
 
 export async function acquireStationLock(
@@ -742,4 +842,201 @@ export async function confirmRecipeIrl(
     await fetchHomeSnapshot();
   }
   return { ok: row.ok, bothConfirmed: Boolean(row.both_confirmed) };
+}
+
+export async function sendChatMessage(
+  profileId: ProfileId,
+  body: string,
+): Promise<{ ok: boolean; message?: ChatMessageRow }> {
+  const clean = sanitizeChatBody(body);
+  if (!clean) return { ok: false };
+
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    const res = localSendChatMessage(profileId, clean);
+    useGameStore.getState().applySnapshot(res.snapshot);
+    if (res.ok && res.message) {
+      kitchenRealtime.broadcastChatMessage(res.message);
+    }
+    return { ok: res.ok, message: res.message };
+  }
+
+  const { data, error } = await supabase.rpc('send_chat_message', { p_body: clean });
+  if (error || !Array.isArray(data) || data.length === 0) {
+    return { ok: false };
+  }
+  const row = data[0] as {
+    ok: boolean;
+    id: string;
+    sender_id: ProfileId;
+    sender_name: string;
+    sender_character: CharacterId;
+    body: string;
+    created_at: string;
+  };
+  if (!row.ok || !row.id) return { ok: false };
+
+  const msg: ChatMessageRow = {
+    id: row.id,
+    senderId: row.sender_id,
+    senderName: sanitizeDisplayName(row.sender_name, PROFILES[row.sender_id].defaultName),
+    senderCharacter: row.sender_character ?? 'bubu',
+    body: row.body,
+    createdAt: row.created_at,
+  };
+  useGameStore.getState().addChatMessage(msg, profileId);
+  kitchenRealtime.broadcastChatMessage(msg);
+  return { ok: true, message: msg };
+}
+
+export async function buyMallItem(
+  itemId: string,
+  category: 'florist' | 'tech' | 'clothing' | 'tshirt',
+  unitPrice: number,
+): Promise<{ ok: boolean; errorCode?: string }> {
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    const res = localBuyMallItem(itemId, category, unitPrice);
+    useGameStore.getState().applySnapshot(res.snapshot);
+    broadcastLocalSnapshot(res.snapshot);
+    return { ok: res.ok, errorCode: res.errorCode };
+  }
+
+  const { data, error } = await supabase.rpc('buy_mall_item', {
+    p_item_id: itemId,
+    p_category: category,
+    p_unit_price: unitPrice,
+  });
+
+  if (error || !Array.isArray(data) || data.length === 0) {
+    return { ok: false, errorCode: 'RPC_ERROR' };
+  }
+  const row = data[0] as {
+    ok: boolean;
+    new_coins: number;
+    new_quantity: number;
+    error_code: string | null;
+  };
+  if (row.ok) {
+    useGameStore.getState().setCoins(row.new_coins);
+    useGameStore.getState().patchOwnedItem(itemId, row.new_quantity);
+  }
+  return { ok: Boolean(row.ok), errorCode: row.error_code ?? undefined };
+}
+
+export async function placeHomeItem(
+  profileId: ProfileId,
+  itemId: string,
+  gridX: number,
+  gridZ: number,
+  rotationDeg: RotationDeg,
+): Promise<{ ok: boolean; placementId?: string }> {
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    const res = localPlaceHomeItem(profileId, itemId, gridX, gridZ, rotationDeg);
+    useGameStore.getState().applySnapshot(res.snapshot);
+    broadcastLocalSnapshot(res.snapshot);
+    return { ok: res.ok, placementId: res.placement?.id };
+  }
+
+  const { data, error } = await supabase.rpc('place_home_item', {
+    p_item_id: itemId,
+    p_grid_x: gridX,
+    p_grid_z: gridZ,
+    p_rotation_deg: rotationDeg,
+  });
+  if (error || !Array.isArray(data) || data.length === 0) {
+    return { ok: false };
+  }
+  const row = data[0] as { ok: boolean; placement_id: string | null };
+  if (row.ok && row.placement_id) {
+    useGameStore.getState().upsertPlacement({
+      id: row.placement_id,
+      itemId,
+      gridX,
+      gridZ,
+      rotationDeg,
+      placedBy: profileId,
+    });
+    return { ok: true, placementId: row.placement_id };
+  }
+  return { ok: false };
+}
+
+export async function moveHomeItem(
+  profileId: ProfileId,
+  placementId: string,
+  itemId: string,
+  gridX: number,
+  gridZ: number,
+  rotationDeg: RotationDeg,
+): Promise<{ ok: boolean }> {
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    const res = localMoveHomeItem(placementId, gridX, gridZ, rotationDeg);
+    useGameStore.getState().applySnapshot(res.snapshot);
+    broadcastLocalSnapshot(res.snapshot);
+    return { ok: res.ok };
+  }
+
+  const { data, error } = await supabase.rpc('move_home_item', {
+    p_placement_id: placementId,
+    p_grid_x: gridX,
+    p_grid_z: gridZ,
+    p_rotation_deg: rotationDeg,
+  });
+  const ok = !error && Boolean(data);
+  if (ok) {
+    useGameStore.getState().upsertPlacement({
+      id: placementId,
+      itemId,
+      gridX,
+      gridZ,
+      rotationDeg,
+      placedBy: profileId,
+    });
+  }
+  return { ok };
+}
+
+export async function removeHomeItem(placementId: string): Promise<{ ok: boolean }> {
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    const res = localRemoveHomeItem(placementId);
+    useGameStore.getState().applySnapshot(res.snapshot);
+    broadcastLocalSnapshot(res.snapshot);
+    return { ok: res.ok };
+  }
+
+  const { data, error } = await supabase.rpc('remove_home_item', {
+    p_placement_id: placementId,
+  });
+  const ok = !error && Boolean(data);
+  if (ok) {
+    useGameStore.getState().removePlacement(placementId);
+  }
+  return { ok };
+}
+
+export async function updateMyLocation(
+  lat: number,
+  lng: number,
+  accuracy?: number,
+): Promise<{ ok: boolean; googleMapsUrl?: string }> {
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    const pid = useGameStore.getState().profiles.p1.id;
+    return localUpdateLocation(pid, lat, lng);
+  }
+
+  const { data, error } = await supabase.rpc('update_my_location', {
+    p_lat: lat,
+    p_lng: lng,
+    p_accuracy: accuracy ?? null,
+  });
+  if (error || !Array.isArray(data) || data.length === 0) {
+    return { ok: false };
+  }
+  const row = data[0] as { ok: boolean; google_maps_url?: string };
+  return { ok: Boolean(row.ok), googleMapsUrl: row.google_maps_url };
 }

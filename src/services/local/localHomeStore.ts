@@ -3,6 +3,10 @@ import { COOKED_ITEMS } from '../../config/ingredients';
 import { PROFILES, type ProfileId } from '../../config/profiles';
 import { RECIPES, type RecipeId } from '../../config/recipes';
 import type { StationId } from '../../config/kitchenLayout';
+import { isValidTshirtId, type TshirtId } from '../../config/tshirts';
+import { sanitizeChatBody } from '../../domain/chatRules';
+import { buildGoogleMapsUrl } from '../../domain/geoLocation';
+import { getUnplacedQuantity, type RotationDeg } from '../../domain/homePlacement';
 import {
   DELIVERING_FINALIZE_SECONDS,
   SERVER_SPAWN_COOLDOWN_SECONDS,
@@ -10,7 +14,12 @@ import {
   evaluateOrderPatience,
   type SpawnCandidate,
 } from '../../domain/restaurantRules';
-import type { HomeSnapshot, RestaurantOrderRow } from '../supabase/types';
+import type {
+  ChatMessageRow,
+  HomePlacementRow,
+  HomeSnapshot,
+  RestaurantOrderRow,
+} from '../supabase/types';
 
 const STORAGE_KEY = 'cozy_kitchen_local_home_v2';
 
@@ -27,12 +36,14 @@ function createSeedSnapshot(): HomeSnapshot {
         displayName: PROFILES.p1.defaultName,
         avatarColor: PROFILES.p1.avatarColor,
         characterId: PROFILES.p1.defaultCharacter,
+        tshirtId: 'white_ugurcan',
       },
       p2: {
         id: 'p2',
         displayName: PROFILES.p2.defaultName,
         avatarColor: PROFILES.p2.avatarColor,
         characterId: PROFILES.p2.defaultCharacter,
+        tshirtId: 'white_ugurcan',
       },
     },
     inventory: {
@@ -102,6 +113,9 @@ function createSeedSnapshot(): HomeSnapshot {
       },
     },
     orders: [],
+    chatMessages: [],
+    ownedItems: {},
+    placements: [],
   };
 }
 
@@ -131,11 +145,20 @@ export function readLocalHome(): HomeSnapshot {
     }
     if (!parsed.profiles.p1.characterId) parsed.profiles.p1.characterId = 'bubu';
     if (!parsed.profiles.p2.characterId) parsed.profiles.p2.characterId = 'dudu';
+    if (!isValidTshirtId(parsed.profiles.p1.tshirtId)) {
+      parsed.profiles.p1.tshirtId = 'white_ugurcan';
+    }
+    if (!isValidTshirtId(parsed.profiles.p2.tshirtId)) {
+      parsed.profiles.p2.tshirtId = 'white_ugurcan';
+    }
     if (typeof parsed.restaurantOpen !== 'boolean') parsed.restaurantOpen = false;
     if (typeof parsed.servedOrdersCount !== 'number') parsed.servedOrdersCount = 0;
     if (typeof parsed.serviceStreak !== 'number') parsed.serviceStreak = 0;
     if (parsed.lastOrderSpawnedAt === undefined) parsed.lastOrderSpawnedAt = null;
     if (!Array.isArray(parsed.orders)) parsed.orders = [];
+    if (!Array.isArray(parsed.chatMessages)) parsed.chatMessages = [];
+    if (!parsed.ownedItems || typeof parsed.ownedItems !== 'object') parsed.ownedItems = {};
+    if (!Array.isArray(parsed.placements)) parsed.placements = [];
     return parsed;
   } catch {
     return createSeedSnapshot();
@@ -154,16 +177,39 @@ export function localUpdateProfile(
   profileId: ProfileId,
   displayName: string,
   characterId: CharacterId,
+  tshirtId: TshirtId = 'white_ugurcan',
 ): HomeSnapshot {
   const snapshot = readLocalHome();
   const cleanName = displayName.trim().slice(0, 20) || PROFILES[profileId].defaultName;
+  const resolvedTshirt = isValidTshirtId(tshirtId) ? tshirtId : 'white_ugurcan';
   snapshot.profiles[profileId] = {
     ...snapshot.profiles[profileId],
     displayName: cleanName,
     characterId,
+    tshirtId: resolvedTshirt,
   };
   writeLocalHome(snapshot);
   return snapshot;
+}
+
+export function localUpdateTshirt(
+  profileId: ProfileId,
+  tshirtId: TshirtId,
+): { ok: boolean; snapshot: HomeSnapshot } {
+  const snapshot = readLocalHome();
+  if (
+    tshirtId !== 'white_ugurcan' &&
+    tshirtId !== 'plain_black' &&
+    (snapshot.ownedItems[`tshirt_${tshirtId}`] ?? 0) < 1
+  ) {
+    return { ok: false, snapshot };
+  }
+  snapshot.profiles[profileId] = {
+    ...snapshot.profiles[profileId],
+    tshirtId,
+  };
+  writeLocalHome(snapshot);
+  return { ok: true, snapshot };
 }
 
 export function localAcquireLock(
@@ -546,4 +592,116 @@ export function localConfirmRecipeIrl(
     bonusCoins: bonus,
     snapshot,
   };
+}
+
+export function localSendChatMessage(
+  profileId: ProfileId,
+  body: string,
+): { ok: boolean; message?: ChatMessageRow; snapshot: HomeSnapshot } {
+  const snapshot = readLocalHome();
+  const clean = sanitizeChatBody(body);
+  if (!clean) {
+    return { ok: false, snapshot };
+  }
+  const prof = snapshot.profiles[profileId];
+  const msg: ChatMessageRow = {
+    id: makeOrderId(),
+    senderId: profileId,
+    senderName: prof?.displayName ?? PROFILES[profileId].defaultName,
+    senderCharacter: prof?.characterId ?? PROFILES[profileId].defaultCharacter,
+    body: clean,
+    createdAt: new Date().toISOString(),
+  };
+  snapshot.chatMessages = [...snapshot.chatMessages, msg].slice(-80);
+  writeLocalHome(snapshot);
+  return { ok: true, message: msg, snapshot };
+}
+
+export function localBuyMallItem(
+  itemId: string,
+  category: string,
+  unitPrice: number,
+): { ok: boolean; errorCode?: string; snapshot: HomeSnapshot } {
+  const snapshot = readLocalHome();
+  if (category === 'tshirt' && (snapshot.ownedItems[itemId] ?? 0) >= 1) {
+    return { ok: false, errorCode: 'ALREADY_OWNED', snapshot };
+  }
+  if (snapshot.coins < unitPrice) {
+    return { ok: false, errorCode: 'INSUFFICIENT_COINS', snapshot };
+  }
+  snapshot.coins -= unitPrice;
+  snapshot.ownedItems[itemId] = (snapshot.ownedItems[itemId] ?? 0) + 1;
+  writeLocalHome(snapshot);
+  return { ok: true, snapshot };
+}
+
+export function localPlaceHomeItem(
+  profileId: ProfileId,
+  itemId: string,
+  gridX: number,
+  gridZ: number,
+  rotationDeg: RotationDeg,
+): { ok: boolean; placement?: HomePlacementRow; errorCode?: string; snapshot: HomeSnapshot } {
+  const snapshot = readLocalHome();
+  if (getUnplacedQuantity(snapshot.ownedItems, snapshot.placements, itemId) < 1) {
+    return { ok: false, errorCode: 'NONE_AVAILABLE', snapshot };
+  }
+  const placement: HomePlacementRow = {
+    id: makeOrderId(),
+    itemId,
+    gridX,
+    gridZ,
+    rotationDeg,
+    placedBy: profileId,
+  };
+  snapshot.placements = [...snapshot.placements, placement];
+  writeLocalHome(snapshot);
+  return { ok: true, placement, snapshot };
+}
+
+export function localMoveHomeItem(
+  placementId: string,
+  gridX: number,
+  gridZ: number,
+  rotationDeg: RotationDeg,
+): { ok: boolean; snapshot: HomeSnapshot } {
+  const snapshot = readLocalHome();
+  const idx = snapshot.placements.findIndex((p) => p.id === placementId);
+  if (idx === -1) return { ok: false, snapshot };
+  snapshot.placements[idx] = {
+    ...snapshot.placements[idx],
+    gridX,
+    gridZ,
+    rotationDeg,
+  };
+  writeLocalHome(snapshot);
+  return { ok: true, snapshot };
+}
+
+export function localRemoveHomeItem(
+  placementId: string,
+): { ok: boolean; snapshot: HomeSnapshot } {
+  const snapshot = readLocalHome();
+  const next = snapshot.placements.filter((p) => p.id !== placementId);
+  if (next.length === snapshot.placements.length) return { ok: false, snapshot };
+  snapshot.placements = next;
+  writeLocalHome(snapshot);
+  return { ok: true, snapshot };
+}
+
+export function localUpdateLocation(
+  profileId: ProfileId,
+  lat: number,
+  lng: number,
+): { ok: boolean; googleMapsUrl: string } {
+  const url = buildGoogleMapsUrl(lat, lng);
+  try {
+    localStorage.setItem(
+      `cozy_kitchen_loc_${profileId}`,
+      JSON.stringify({ lat, lng, googleMapsUrl: url, updatedAt: new Date().toISOString() }),
+    );
+  } catch {
+    // Ignore storage errors
+  }
+  return { ok: true, googleMapsUrl: url };
 }

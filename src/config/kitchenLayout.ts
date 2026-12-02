@@ -1,4 +1,4 @@
-export type RoomId = 'kitchen' | 'market' | 'restaurant';
+export type RoomId = 'kitchen' | 'market' | 'restaurant' | 'home' | 'street' | 'mall';
 export type StationId = 'fridge' | 'cutting_board' | 'stove';
 
 export interface Aabb2D {

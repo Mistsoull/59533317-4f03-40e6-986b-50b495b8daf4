@@ -1,5 +1,6 @@
 import type { CharacterId } from '../config/characters';
-import type { StationId } from '../config/kitchenLayout';
+import type { RoomId, StationId } from '../config/kitchenLayout';
+import type { MallShopId } from '../config/mallCatalog';
 import type { MarketStallId } from '../config/marketLayout';
 import type { RecipeId } from '../config/recipes';
 import type { Language } from '../store/useLanguageStore';
@@ -29,6 +30,7 @@ interface TranslationBundle {
   namePlaceholder: string;
   nameAriaLabel: string;
   chooseCharacter: string;
+  chooseTshirtLabel: string;
   inGameBadge: string;
   takenBadge: string;
   allSlotsOccupiedError: string;
@@ -62,15 +64,65 @@ interface TranslationBundle {
   fullscreenExit: string;
   enabledLabel: string;
   disabledLabel: string;
+  locationRecordingLabel: string;
+  locationRecordingHint: string;
   signOutBtn: string;
 
+  // T-Shirts
+  tshirtUpdatedToast: (name: string) => string;
+  ownedBadge: string;
+  wornBadge: string;
+  wearBtn: string;
+
   // Rooms & Doors
+  doors: Record<RoomId, string>;
   goToMarketDoor: string;
   goToRestaurantDoor: string;
   backToKitchenDoor: string;
+  enteredHomeToast: string;
+  enteredStreetToast: string;
+  enteredMallToast: string;
   enteredMarketToast: string;
   enteredRestaurantToast: string;
   enteredKitchenToast: string;
+  decorativeShopClosedToast: (shopName: string) => string;
+
+  // Home, Bed & Decor
+  lieInBedBtn: string;
+  wakeUpBtn: string;
+  wentToSleepToast: string;
+  wokeUpToast: string;
+  decorBtn: string;
+  decorToolbarTitle: string;
+  decorPlaceHint: string;
+  decorRotateBtn: string;
+  decorRemoveBtn: string;
+  decorDoneBtn: string;
+  decorInventoryHeading: string;
+  decorNoUnplacedItems: string;
+  decorPlacedToast: (name: string) => string;
+  decorMovedToast: (name: string) => string;
+  decorRemovedToast: (name: string) => string;
+  decorBlockedToast: string;
+
+  // Live Chat
+  chatHudBtn: string;
+  chatTitle: string;
+  chatSubtitle: string;
+  chatPlaceholder: string;
+  chatSendBtn: string;
+  chatEmptyHint: string;
+  tapToOpenChatHint: string;
+  chatPartnerToast: (senderName: string, body: string) => string;
+
+  // Mall & Shops
+  mallAllTab: string;
+  mallTitle: string;
+  mallSubtitle: string;
+  mallShops: Record<MallShopId, { label: string; subtitle: string }>;
+  mallInHomeCount: (n: number) => string;
+  mallBoughtFurnitureToast: (name: string) => string;
+  mallBoughtTshirtToast: (name: string) => string;
 
   // Restaurant, Orders, Waiter & Service Pass
   ordersHudBtn: string;
@@ -217,6 +269,7 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
     namePlaceholder: 'İsmini yaz (örn: Uğur)...',
     nameAriaLabel: 'Oyuncu İsmi',
     chooseCharacter: 'Karakterini Seç',
+    chooseTshirtLabel: 'Tişört Seç',
     inGameBadge: 'Oyunda',
     takenBadge: 'Seçili',
     allSlotsOccupiedError:
@@ -252,14 +305,71 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
     fullscreenExit: 'Tam Ekrandan Çık',
     enabledLabel: 'Açık',
     disabledLabel: 'Kapalı',
+    locationRecordingLabel: 'Konum Kaydı (Google Maps DB)',
+    locationRecordingHint: 'Yalnızca veritabanına kaydeder; ekranda gösterilmez',
     signOutBtn: 'Çıkış Yap / Profil Değiştir',
 
+    tshirtUpdatedToast: (name) => `👕 Tişört değiştirildi: ${name}`,
+    ownedBadge: 'Sahipsin',
+    wornBadge: 'Giydin',
+    wearBtn: 'Giy',
+
+    doors: {
+      home: 'Evimiz',
+      street: 'Sokağa Çık',
+      mall: 'AVM',
+      restaurant: 'Bizim Dükkan',
+      kitchen: 'Mutfak',
+      market: 'Market',
+    },
     goToMarketDoor: 'Markete Git',
     goToRestaurantDoor: 'Restorana Git',
     backToKitchenDoor: 'Mutfağa Dön',
+    enteredHomeToast: '🏡 Evimize geldin!',
+    enteredStreetToast: '🌳 Mahalle sokağına çıktın!',
+    enteredMallToast: '🛍️ AVM girişindesin!',
     enteredMarketToast: '🛒 Mahalle Marketine geldin!',
     enteredRestaurantToast: '🍽️ Restoran salonuna geçtin!',
-    enteredKitchenToast: '🏠 Mutfağa döndün!',
+    enteredKitchenToast: '🍳 Mutfağa döndün!',
+    decorativeShopClosedToast: (shopName) => `🔒 ${shopName} şu an kapalı.`,
+
+    lieInBedBtn: 'Yatağa Yat',
+    wakeUpBtn: 'Kalk',
+    wentToSleepToast: '💤 İki kişilik yatağa uzandın...',
+    wokeUpToast: '☀️ Yataktan kalktın!',
+    decorBtn: 'Düzenle',
+    decorToolbarTitle: 'Ev Dekorasyonu',
+    decorPlaceHint: 'Yerleştirmek için zemine dokun veya listeden eşya seç',
+    decorRotateBtn: 'Döndür (90°)',
+    decorRemoveBtn: 'Depoya Al',
+    decorDoneBtn: 'Bitti',
+    decorInventoryHeading: 'Depodaki Eşyaların',
+    decorNoUnplacedItems: 'Yerleştirilecek eşya yok — AVM dükkanlarından yeni eşya alabilirsin!',
+    decorPlacedToast: (name) => `🏡 ${name} eve yerleştirildi!`,
+    decorMovedToast: (name) => `✨ ${name} yeni yerine taşındı!`,
+    decorRemovedToast: (name) => `📦 ${name} depoya kaldırıldı.`,
+    decorBlockedToast: 'Bu noktada yatak, kapı veya başka bir eşya var!',
+
+    chatHudBtn: 'Sohbet',
+    chatTitle: 'Canlı Sohbet',
+    chatSubtitle: 'Partnerinle anlık mesajlaş ve geçmişi gör.',
+    chatPlaceholder: 'Bir mesaj yaz...',
+    chatSendBtn: 'Gönder',
+    chatEmptyHint: 'Henüz mesaj yok — ilk tatlı mesajı sen gönder!',
+    tapToOpenChatHint: 'Sohbet',
+    chatPartnerToast: (senderName, body) => `💬 ${senderName}: ${body}`,
+
+    mallAllTab: '🛍️ Tümü',
+    mallTitle: 'AVM Dükkanları',
+    mallSubtitle: 'Aldığın mobilya ve çiçekleri eve yerleştirebilir, tişörtleri hemen giyebilirsin.',
+    mallShops: {
+      florist: { label: 'Çiçekçi', subtitle: 'Salon Bitkileri & Çiçekler' },
+      tech: { label: 'Teknoloji', subtitle: 'TV, PC & Ses Sistemleri' },
+      clothing: { label: 'Kıyafet', subtitle: 'Tişörtler & Yatak Odası' },
+    },
+    mallInHomeCount: (n) => `Sende: ×${n}`,
+    mallBoughtFurnitureToast: (name) => `🛍️ ${name} alındı! Evde "Düzenle" ile yerleştirebilirsin.`,
+    mallBoughtTshirtToast: (name) => `👕 ${name} alındı ve üstüne giyildi!`,
 
     ordersHudBtn: 'Siparişler',
     newOrderToast: (tableNum, icon, dishName, customerName, diffLabel) =>
@@ -398,6 +508,7 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
       dudu: { name: 'Dudu', tagline: 'Sıcak Ayıcık' },
       cat: { name: 'Kedi', tagline: 'Tatlı Tekir' },
       dog: { name: 'Köpek', tagline: 'Neşeli Golden' },
+      chick: { name: 'Civciv', tagline: 'Pofuduk Sarı' },
     },
 
     ingredients: {
@@ -509,6 +620,7 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
     namePlaceholder: 'Dein Name (z.B. Anna)...',
     nameAriaLabel: 'Spielername',
     chooseCharacter: 'Charakter wählen',
+    chooseTshirtLabel: 'T-Shirt wählen',
     inGameBadge: 'Im Spiel',
     takenBadge: 'Belegt',
     allSlotsOccupiedError:
@@ -544,14 +656,71 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
     fullscreenExit: 'Vollbild aus',
     enabledLabel: 'An',
     disabledLabel: 'Aus',
+    locationRecordingLabel: 'Standort-Link (Google Maps DB)',
+    locationRecordingHint: 'Nur in Datenbank speichern; nicht im HUD sichtbar',
     signOutBtn: 'Abmelden / Profil wechseln',
 
+    tshirtUpdatedToast: (name) => `👕 T-Shirt gewechselt: ${name}`,
+    ownedBadge: 'Im Besitz',
+    wornBadge: 'Angezogen',
+    wearBtn: 'Anziehen',
+
+    doors: {
+      home: 'Unser Zuhause',
+      street: 'Auf die Straße',
+      mall: 'Einkaufszentrum',
+      restaurant: 'Unser Laden',
+      kitchen: 'Küche',
+      market: 'Markt',
+    },
     goToMarketDoor: 'Zum Markt',
     goToRestaurantDoor: 'Zum Restaurant',
     backToKitchenDoor: 'Zur Küche',
+    enteredHomeToast: '🏡 Willkommen zu Hause!',
+    enteredStreetToast: '🌳 Auf der Nachbarschaftsstraße!',
+    enteredMallToast: '🛍️ Im Einkaufszentrum!',
     enteredMarketToast: '🛒 Willkommen im Nachbarschaftsmarkt!',
     enteredRestaurantToast: '🍽️ Im Restaurant-Gastraum!',
-    enteredKitchenToast: '🏠 Zurück in der Küche!',
+    enteredKitchenToast: '🍳 Zurück in der Küche!',
+    decorativeShopClosedToast: (shopName) => `🔒 ${shopName} ist derzeit geschlossen.`,
+
+    lieInBedBtn: 'Hinlegen',
+    wakeUpBtn: 'Aufstehen',
+    wentToSleepToast: '💤 Du hast dich ins Doppelbett gelegt...',
+    wokeUpToast: '☀️ Du bist aufgestanden!',
+    decorBtn: 'Einrichten',
+    decorToolbarTitle: 'Wohnung einrichten',
+    decorPlaceHint: 'Tippe auf den Boden zum Platzieren oder wähle ein Möbelstück',
+    decorRotateBtn: 'Drehen (90°)',
+    decorRemoveBtn: 'Einlagern',
+    decorDoneBtn: 'Fertig',
+    decorInventoryHeading: 'Deine Möbel im Lager',
+    decorNoUnplacedItems: 'Keine Möbel im Lager — schau in den AVM-Läden vorbei!',
+    decorPlacedToast: (name) => `🏡 ${name} zu Hause platziert!`,
+    decorMovedToast: (name) => `✨ ${name} verschoben!`,
+    decorRemovedToast: (name) => `📦 ${name} eingelagert.`,
+    decorBlockedToast: 'Hier steht bereits das Bett, eine Tür oder ein anderes Möbelstück!',
+
+    chatHudBtn: 'Chat',
+    chatTitle: 'Live-Chat',
+    chatSubtitle: 'Chattet in Echtzeit und seht euren Verlauf.',
+    chatPlaceholder: 'Nachricht schreiben...',
+    chatSendBtn: 'Senden',
+    chatEmptyHint: 'Noch keine Nachrichten — schreib die erste liebe Nachricht!',
+    tapToOpenChatHint: 'Chat',
+    chatPartnerToast: (senderName, body) => `💬 ${senderName}: ${body}`,
+
+    mallAllTab: '🛍️ Alle',
+    mallTitle: 'Einkaufszentrum (AVM)',
+    mallSubtitle: 'Kaufe Pflanzen, Technik & Möbel für euer Zuhause oder neue T-Shirts.',
+    mallShops: {
+      florist: { label: 'Blumenladen', subtitle: 'Zimmerpflanzen & Blumen' },
+      tech: { label: 'Technik-Shop', subtitle: 'TV, PC & Audio' },
+      clothing: { label: 'Mode & Möbel', subtitle: 'T-Shirts & Schlafzimmer' },
+    },
+    mallInHomeCount: (n) => `Besitz: ×${n}`,
+    mallBoughtFurnitureToast: (name) => `🛍️ ${name} gekauft! Zu Hause über „Einrichten“ platzieren.`,
+    mallBoughtTshirtToast: (name) => `👕 ${name} gekauft und direkt angezogen!`,
 
     ordersHudBtn: 'Bestellungen',
     newOrderToast: (tableNum, icon, dishName, customerName, diffLabel) =>
@@ -690,6 +859,7 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
       dudu: { name: 'Dudu', tagline: 'Kleiner Bär' },
       cat: { name: 'Katze', tagline: 'Tigerkatze' },
       dog: { name: 'Hund', tagline: 'Golden Welpe' },
+      chick: { name: 'Küken', tagline: 'Flauschig Gelb' },
     },
 
     ingredients: {

@@ -2,8 +2,13 @@ import { create } from 'zustand';
 import { PROFILES, type ProfileId } from '../config/profiles';
 import type { RecipeId } from '../config/recipes';
 import type { RoomId, StationId } from '../config/kitchenLayout';
+import type { MallShopId } from '../config/mallCatalog';
 import type { MarketStallId } from '../config/marketLayout';
+import { appendChatToastBounded, dedupeChatMessages } from '../domain/chatRules';
+import type { RotationDeg } from '../domain/homePlacement';
 import type {
+  ChatMessageRow,
+  HomePlacementRow,
   HomeSnapshot,
   ProfileRow,
   RecipeProgressRow,
@@ -15,6 +20,8 @@ export type ActiveOverlay =
   | null
   | 'fridge'
   | 'market_stall'
+  | 'mall_shop'
+  | 'chat'
   | 'recipe_book'
   | 'cutting_board'
   | 'stove'
@@ -24,7 +31,7 @@ export type ActiveOverlay =
 export interface ToastItem {
   id: number;
   message: string;
-  tone: 'info' | 'success' | 'warn' | 'order';
+  tone: 'info' | 'success' | 'warn' | 'order' | 'chat';
   actionOverlay?: ActiveOverlay;
 }
 
@@ -43,12 +50,14 @@ function createInitialSnapshot(): HomeSnapshot {
         displayName: PROFILES.p1.defaultName,
         avatarColor: PROFILES.p1.avatarColor,
         characterId: PROFILES.p1.defaultCharacter,
+        tshirtId: 'white_ugurcan',
       },
       p2: {
         id: 'p2',
         displayName: PROFILES.p2.defaultName,
         avatarColor: PROFILES.p2.avatarColor,
         characterId: PROFILES.p2.defaultCharacter,
+        tshirtId: 'white_ugurcan',
       },
     },
     inventory: {
@@ -118,6 +127,9 @@ function createInitialSnapshot(): HomeSnapshot {
       },
     },
     orders: [],
+    chatMessages: [],
+    ownedItems: {},
+    placements: [],
   };
 }
 
@@ -125,6 +137,7 @@ interface GameState {
   loaded: boolean;
   currentRoom: RoomId;
   activeMarketStall: MarketStallId | 'all';
+  activeMallShop: MallShopId;
   coins: number;
   restaurantOpen: boolean;
   servedOrdersCount: number;
@@ -136,11 +149,23 @@ interface GameState {
   stations: Record<StationId, StationStateRow>;
   recipes: Record<RecipeId, RecipeProgressRow>;
   orders: RestaurantOrderRow[];
+  chatMessages: ChatMessageRow[];
+  unreadChatCount: number;
+  ownedItems: Record<string, number>;
+  placements: HomePlacementRow[];
+  decorMode: boolean;
+  selectedDecorItemId: string | null;
+  selectedPlacementId: string | null;
+  decorRotation: RotationDeg;
+  decorPreviewPos: { x: number; z: number } | null;
+  isLocalSleeping: boolean;
   activeOverlay: ActiveOverlay;
   heldLockStation: StationId | null;
   toasts: ToastItem[];
   setCurrentRoom: (room: RoomId) => void;
+  setLocalSleepingUi: (sleeping: boolean) => void;
   openMarketStall: (stall: MarketStallId | 'all') => void;
+  openMallShop: (shop: MallShopId) => void;
   applySnapshot: (snapshot: HomeSnapshot) => void;
   setCoins: (coins: number) => void;
   patchRestaurantMeta: (patch: {
@@ -156,6 +181,16 @@ interface GameState {
   patchRecipe: (recipe: RecipeProgressRow) => void;
   upsertOrder: (order: RestaurantOrderRow) => void;
   setOrders: (orders: RestaurantOrderRow[]) => void;
+  addChatMessage: (msg: ChatMessageRow, myProfileId?: ProfileId | null) => boolean;
+  markChatRead: () => void;
+  patchOwnedItem: (itemId: string, quantity: number) => void;
+  upsertPlacement: (placement: HomePlacementRow) => void;
+  removePlacement: (placementId: string) => void;
+  setDecorMode: (enabled: boolean) => void;
+  setSelectedDecorItemId: (itemId: string | null) => void;
+  setSelectedPlacementId: (placementId: string | null) => void;
+  setDecorRotation: (rot: RotationDeg) => void;
+  setDecorPreviewPos: (pos: { x: number; z: number } | null) => void;
   setActiveOverlay: (overlay: ActiveOverlay) => void;
   setHeldLockStation: (station: StationId | null) => void;
   pushToast: (
@@ -170,20 +205,52 @@ const initial = createInitialSnapshot();
 
 export const useGameStore = create<GameState>((set) => ({
   loaded: false,
-  currentRoom: 'kitchen',
+  currentRoom: 'home',
   activeMarketStall: 'all',
+  activeMallShop: 'florist',
   ...initial,
   clockOffsetMs: 0,
+  unreadChatCount: 0,
+  decorMode: false,
+  selectedDecorItemId: null,
+  selectedPlacementId: null,
+  decorRotation: 0,
+  decorPreviewPos: null,
+  isLocalSleeping: false,
   activeOverlay: null,
   heldLockStation: null,
   toasts: [],
 
-  setCurrentRoom: (currentRoom) => set({ currentRoom }),
+  setCurrentRoom: (currentRoom) =>
+    set((state) => ({
+      currentRoom,
+      ...(currentRoom !== 'home'
+        ? {
+            isLocalSleeping: false,
+            ...(state.decorMode
+              ? {
+                  decorMode: false,
+                  selectedDecorItemId: null,
+                  selectedPlacementId: null,
+                  decorPreviewPos: null,
+                }
+              : {}),
+          }
+        : {}),
+    })),
+
+  setLocalSleepingUi: (isLocalSleeping) => set({ isLocalSleeping }),
 
   openMarketStall: (stall) =>
     set({
       activeMarketStall: stall,
       activeOverlay: 'market_stall',
+    }),
+
+  openMallShop: (shop) =>
+    set({
+      activeMallShop: shop,
+      activeOverlay: 'mall_shop',
     }),
 
   applySnapshot: (snapshot) =>
@@ -199,6 +266,9 @@ export const useGameStore = create<GameState>((set) => ({
       stations: snapshot.stations,
       recipes: snapshot.recipes,
       orders: snapshot.orders,
+      chatMessages: snapshot.chatMessages,
+      ownedItems: snapshot.ownedItems,
+      placements: snapshot.placements,
     }),
 
   setCoins: (coins) => set({ coins }),
@@ -242,7 +312,6 @@ export const useGameStore = create<GameState>((set) => ({
         if (!state.orders.some((o) => o.id === order.id)) return state;
         return { orders: state.orders.filter((o) => o.id !== order.id) };
       }
-      // Enforce at most 1 active order per tableId and unique order.id
       const withoutDupes = state.orders.filter(
         (o) => o.id !== order.id && o.tableId !== order.tableId,
       );
@@ -265,7 +334,76 @@ export const useGameStore = create<GameState>((set) => ({
       return { orders: deduped };
     }),
 
-  setActiveOverlay: (activeOverlay) => set({ activeOverlay }),
+  addChatMessage: (msg, myProfileId = null) => {
+    let inserted = false;
+    set((state) => {
+      const res = dedupeChatMessages(state.chatMessages, msg);
+      if (!res.inserted) return state;
+      inserted = true;
+      const shouldIncrementUnread =
+        state.activeOverlay !== 'chat' &&
+        myProfileId !== null &&
+        msg.senderId !== myProfileId;
+      return {
+        chatMessages: res.messages,
+        unreadChatCount: shouldIncrementUnread
+          ? state.unreadChatCount + 1
+          : state.unreadChatCount,
+      };
+    });
+    return inserted;
+  },
+
+  markChatRead: () => set({ unreadChatCount: 0 }),
+
+  patchOwnedItem: (itemId, quantity) =>
+    set((state) => ({
+      ownedItems: { ...state.ownedItems, [itemId]: Math.max(0, quantity) },
+    })),
+
+  upsertPlacement: (placement) =>
+    set((state) => {
+      const filtered = state.placements.filter((p) => p.id !== placement.id);
+      return { placements: [...filtered, placement] };
+    }),
+
+  removePlacement: (placementId) =>
+    set((state) => ({
+      placements: state.placements.filter((p) => p.id !== placementId),
+      selectedPlacementId:
+        state.selectedPlacementId === placementId ? null : state.selectedPlacementId,
+    })),
+
+  setDecorMode: (decorMode) =>
+    set({
+      decorMode,
+      selectedDecorItemId: null,
+      selectedPlacementId: null,
+      decorPreviewPos: null,
+    }),
+
+  setSelectedDecorItemId: (selectedDecorItemId) =>
+    set({
+      selectedDecorItemId,
+      selectedPlacementId: null,
+      decorPreviewPos: null,
+    }),
+
+  setSelectedPlacementId: (selectedPlacementId) =>
+    set({
+      selectedPlacementId,
+      selectedDecorItemId: null,
+    }),
+
+  setDecorRotation: (decorRotation) => set({ decorRotation }),
+
+  setDecorPreviewPos: (decorPreviewPos) => set({ decorPreviewPos }),
+
+  setActiveOverlay: (activeOverlay) =>
+    set((state) => ({
+      activeOverlay,
+      unreadChatCount: activeOverlay === 'chat' ? 0 : state.unreadChatCount,
+    })),
 
   setHeldLockStation: (heldLockStation) => set({ heldLockStation }),
 
@@ -273,9 +411,9 @@ export const useGameStore = create<GameState>((set) => ({
     toastIdCounter += 1;
     const id = toastIdCounter;
     set((state) => ({
-      toasts: [...state.toasts.slice(-2), { id, message, tone, actionOverlay }],
+      toasts: appendChatToastBounded(state.toasts, { id, message, tone, actionOverlay }),
     }));
-    const durationMs = tone === 'order' ? 5200 : 3200;
+    const durationMs = tone === 'chat' ? 6000 : tone === 'order' ? 5200 : 3200;
     window.setTimeout(() => {
       set((state) => ({
         toasts: state.toasts.filter((t) => t.id !== id),

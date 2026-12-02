@@ -11,6 +11,7 @@ import { useFrame } from '@react-three/fiber';
 import { useAnimations, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { TSHIRTS, type TshirtId } from '../../config/tshirts';
 import type { AnimState } from '../../services/supabase/types';
 import {
   ASSET_MANIFEST,
@@ -18,6 +19,7 @@ import {
   resolveModelUrl,
   type AssetId,
 } from './assetManifest';
+import { getTshirtFrontTexture } from './tshirtTextures';
 
 interface ModelErrorBoundaryProps {
   fallback: ReactNode;
@@ -48,9 +50,10 @@ interface GlbInstanceProps {
   skinned: boolean;
   scale: number;
   animRef?: MutableRefObject<AnimState>;
+  tshirtId?: TshirtId;
 }
 
-function GlbInstance({ url, skinned, scale, animRef }: GlbInstanceProps) {
+function GlbInstance({ url, skinned, scale, animRef, tshirtId }: GlbInstanceProps) {
   // Load Draco-compressed GLB via self-hosted public/draco/ decoder
   const gltf = useGLTF(url, DRACO_DECODER_PATH);
   const groupRef = useRef<THREE.Group>(null);
@@ -61,12 +64,41 @@ function GlbInstance({ url, skinned, scale, animRef }: GlbInstanceProps) {
     const instance = skinned ? cloneSkinned(gltf.scene) : gltf.scene.clone(true);
     instance.traverse((obj) => {
       if ((obj as THREE.Mesh).isMesh) {
-        obj.castShadow = true;
-        obj.receiveShadow = true;
+        const mesh = obj as THREE.Mesh;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        const mat = mesh.material;
+        if (
+          mat &&
+          !Array.isArray(mat) &&
+          (mat.name === 'CharacterTshirtBase' || mat.name === 'CharacterTshirtFront')
+        ) {
+          mesh.material = mat.clone();
+        }
       }
     });
     return instance;
   }, [gltf.scene, skinned]);
+
+  useEffect(() => {
+    if (!tshirtId) return;
+    const def = TSHIRTS[tshirtId] ?? TSHIRTS.white_ugurcan;
+    const frontTex = getTshirtFrontTexture(tshirtId);
+    clonedScene.traverse((obj) => {
+      if (!(obj as THREE.Mesh).isMesh) return;
+      const mat = (obj as THREE.Mesh).material;
+      if (!mat || Array.isArray(mat)) return;
+      const std = mat as THREE.MeshStandardMaterial;
+      if (std.name === 'CharacterTshirtBase') {
+        std.color.set(def.baseColor);
+        std.needsUpdate = true;
+      } else if (std.name === 'CharacterTshirtFront') {
+        std.color.set('#ffffff');
+        std.map = frontTex;
+        std.needsUpdate = true;
+      }
+    });
+  }, [clonedScene, tshirtId]);
 
   const { actions } = useAnimations(gltf.animations, groupRef);
 
@@ -83,7 +115,7 @@ function GlbInstance({ url, skinned, scale, animRef }: GlbInstanceProps) {
     };
   }, [actions, animRef]);
 
-  // Switch Idle / Walk / Interact clips cleanly in useFrame without React state updates
+  // Switch Idle / Walk / Interact / Sleep clips cleanly in useFrame without React state updates
   useFrame(() => {
     if (!animRef) return;
     const next = animRef.current;
@@ -110,13 +142,14 @@ interface ModelSlotProps {
   assetId: AssetId;
   placeholder: ReactNode;
   animRef?: MutableRefObject<AnimState>;
+  tshirtId?: TshirtId;
 }
 
 /**
  * Abstraction layer decoupling 3D gameplay from placeholder vs. Draco .glb models.
  * Automatically falls back to the placeholder if a GLB is missing or loading.
  */
-export function ModelSlot({ assetId, placeholder, animRef }: ModelSlotProps) {
+export function ModelSlot({ assetId, placeholder, animRef, tshirtId }: ModelSlotProps) {
   const entry = ASSET_MANIFEST[assetId];
   if (entry.mode === 'placeholder') {
     return <>{placeholder}</>;
@@ -132,6 +165,7 @@ export function ModelSlot({ assetId, placeholder, animRef }: ModelSlotProps) {
           skinned={entry.skinned}
           scale={entry.scale}
           animRef={animRef}
+          tshirtId={tshirtId}
         />
       </Suspense>
     </ModelErrorBoundary>

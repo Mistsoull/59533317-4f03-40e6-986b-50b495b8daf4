@@ -35,6 +35,14 @@ describe('lobbyOccupancy', () => {
     expect(pickAvailableCharacter('cat', occ)).toBe('cat');
   });
 
+  it('supports chick character in occupancy checks', () => {
+    const occ = buildLobbyOccupancy([
+      { profileId: 'p1', displayName: 'Civciv Şef', characterId: 'chick' },
+    ]);
+    expect(isCharacterOccupied(occ, 'chick')).toBe(true);
+    expect(pickAvailableCharacter('chick', occ)).toBe('bubu');
+  });
+
   it('blocks entry when selected profile or character is occupied or when room is full', () => {
     const oneTaken = buildLobbyOccupancy([
       { profileId: 'p1', displayName: 'Uğur', characterId: 'cat' },

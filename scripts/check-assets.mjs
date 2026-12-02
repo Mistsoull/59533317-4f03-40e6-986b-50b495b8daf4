@@ -13,7 +13,8 @@ import draco3d from 'draco3dgltf';
 
 const MODELS_DIR = path.resolve('public/models');
 const MAX_TOTAL_BYTES = 15 * 1024 * 1024;
-const REQUIRED_CHAR_CLIPS = ['Idle', 'Walk', 'Interact'];
+const REQUIRED_NPC_CLIPS = ['Idle', 'Walk', 'Interact'];
+const REQUIRED_PLAYER_CLIPS = ['Idle', 'Walk', 'Interact', 'Sleep'];
 
 async function main() {
   if (!fs.existsSync(MODELS_DIR)) {
@@ -68,7 +69,8 @@ async function main() {
 
     if (file.startsWith('char_') || file.startsWith('cust_') || file === 'waiter.glb') {
       if (skins === 0) issues.push('missing skin for SkeletonUtils.clone');
-      for (const reqClip of REQUIRED_CHAR_CLIPS) {
+      const requiredClips = file.startsWith('char_') ? REQUIRED_PLAYER_CLIPS : REQUIRED_NPC_CLIPS;
+      for (const reqClip of requiredClips) {
         if (!clips.includes(reqClip)) issues.push(`missing clip "${reqClip}"`);
       }
     }

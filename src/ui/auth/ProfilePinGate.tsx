@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Cloud, HardDrive, Lock, Moon, Settings2, Sun, User } from 'lucide-react';
 import { CHARACTER_LIST, type CharacterId } from '../../config/characters';
+import { STARTER_TSHIRTS, isValidTshirtId, type TshirtId } from '../../config/tshirts';
 import {
   DEFAULT_LOCAL_PIN,
   PROFILES,
@@ -37,6 +38,7 @@ interface ProfilePinGateProps {
 
 const LAST_NAME_PREFIX = 'cozy_kitchen_custom_name_';
 const LAST_CHAR_PREFIX = 'cozy_kitchen_custom_char_';
+const LAST_TSHIRT_PREFIX = 'cozy_kitchen_custom_tshirt_';
 
 function readSavedName(pid: ProfileId): string {
   try {
@@ -49,17 +51,28 @@ function readSavedName(pid: ProfileId): string {
 function readSavedChar(pid: ProfileId): CharacterId {
   try {
     const c = localStorage.getItem(LAST_CHAR_PREFIX + pid);
-    if (c === 'cat' || c === 'dog' || c === 'bubu' || c === 'dudu') return c;
+    if (c === 'cat' || c === 'dog' || c === 'bubu' || c === 'dudu' || c === 'chick') return c;
   } catch {
     // ignore
   }
   return PROFILES[pid].defaultCharacter;
 }
 
+function readSavedTshirt(pid: ProfileId): TshirtId {
+  try {
+    const t = localStorage.getItem(LAST_TSHIRT_PREFIX + pid);
+    if (isValidTshirtId(t)) return t;
+  } catch {
+    // ignore
+  }
+  return 'white_ugurcan';
+}
+
 export function ProfilePinGate({ onSignedIn }: ProfilePinGateProps) {
   const [selectedProfile, setSelectedProfile] = useState<ProfileId>('p1');
   const [customName, setCustomName] = useState<string>(() => readSavedName('p1'));
   const [selectedChar, setSelectedChar] = useState<CharacterId>(() => readSavedChar('p1'));
+  const [selectedTshirt, setSelectedTshirt] = useState<TshirtId>(() => readSavedTshirt('p1'));
   const [occupancy, setOccupancy] = useState<LobbyOccupancy>(EMPTY_LOBBY_OCCUPANCY);
   const [pin, setPin] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -119,6 +132,7 @@ export function ProfilePinGate({ onSignedIn }: ProfilePinGateProps) {
     setSelectedProfile(pid);
     nameDirtyRef.current = false;
     setCustomName(readSavedName(pid));
+    setSelectedTshirt(readSavedTshirt(pid));
     const nextChar = pickAvailableCharacter(readSavedChar(pid), occupancy);
     if (nextChar) {
       setSelectedChar(nextChar);
@@ -173,11 +187,12 @@ export function ProfilePinGate({ onSignedIn }: ProfilePinGateProps) {
     try {
       localStorage.setItem(LAST_NAME_PREFIX + res.profileId, finalName);
       localStorage.setItem(LAST_CHAR_PREFIX + res.profileId, selectedChar);
+      localStorage.setItem(LAST_TSHIRT_PREFIX + res.profileId, selectedTshirt);
     } catch {
       // ignore
     }
 
-    await updateMyProfile(res.profileId, finalName, selectedChar);
+    await updateMyProfile(res.profileId, finalName, selectedChar, selectedTshirt);
     await kitchenRealtime.stopLobbyObserver();
     setSubmitting(false);
     kitchenAudio.playSuccess();
@@ -355,7 +370,7 @@ export function ProfilePinGate({ onSignedIn }: ProfilePinGateProps) {
               {t.chooseCharacter}
             </p>
             <div
-              className="grid grid-cols-4 gap-2"
+              className="grid grid-cols-5 gap-1.5"
               role="radiogroup"
               aria-label={t.chooseCharacter}
             >
@@ -374,7 +389,7 @@ export function ProfilePinGate({ onSignedIn }: ProfilePinGateProps) {
                     aria-checked={active}
                     title={taken ? `${occupant?.displayName} — ${t.takenBadge}` : undefined}
                     onClick={() => handleSelectChar(ch.id)}
-                    className={`flex flex-col items-center gap-1 rounded-2xl border-2 p-2 transition ${
+                    className={`flex flex-col items-center gap-0.5 rounded-2xl border-2 p-1.5 transition ${
                       taken
                         ? 'ui-surface cursor-not-allowed opacity-40 grayscale'
                         : active
@@ -391,19 +406,60 @@ export function ProfilePinGate({ onSignedIn }: ProfilePinGateProps) {
                         : undefined
                     }
                   >
-                    <span className="text-2xl leading-none" aria-hidden="true">
+                    <span className="text-xl leading-none" aria-hidden="true">
                       {ch.emoji}
                     </span>
-                    <span className="text-xs font-extrabold">{localized.name}</span>
+                    <span className="text-[11px] font-extrabold">{localized.name}</span>
                     {taken ? (
-                      <span className="max-w-full truncate rounded-full bg-black/10 px-1.5 py-0.5 text-[10px] font-bold leading-tight dark:bg-white/15">
+                      <span className="max-w-full truncate rounded-full bg-black/10 px-1 py-0.5 text-[9px] font-bold leading-tight dark:bg-white/15">
                         🔒 {occupant?.displayName || t.takenBadge}
                       </span>
                     ) : (
-                      <span className="text-[10px] ui-muted leading-tight">
+                      <span className="text-[9px] ui-muted leading-tight line-clamp-1">
                         {localized.tagline}
                       </span>
                     )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <p className="mb-1 text-[11px] font-bold uppercase tracking-wider ui-muted">
+              {t.chooseTshirtLabel}
+            </p>
+            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t.chooseTshirtLabel}>
+              {STARTER_TSHIRTS.map((shirt) => {
+                const active = selectedTshirt === shirt.id;
+                const label = lang === 'de' ? shirt.nameDe : shirt.nameTr;
+                return (
+                  <button
+                    key={shirt.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => {
+                      kitchenAudio.unlockSync();
+                      kitchenAudio.playTap();
+                      setSelectedTshirt(shirt.id);
+                    }}
+                    className={`flex cursor-pointer items-center gap-2 rounded-xl border-2 px-2.5 py-1.5 text-left transition active:scale-95 ${
+                      active
+                        ? 'border-indigo-500 bg-indigo-500/12 shadow-sm'
+                        : 'ui-surface opacity-85 hover:opacity-100'
+                    }`}
+                  >
+                    <span
+                      className="flex h-6 min-w-10 items-center justify-center rounded-md border border-black/15 px-1.5 text-[9px] font-black shadow-2xs"
+                      style={{
+                        backgroundColor: shirt.baseColor,
+                        color: shirt.textColor ?? '#fafaf9',
+                      }}
+                    >
+                      {shirt.text ?? '●'}
+                    </span>
+                    <span className="truncate text-xs font-extrabold">{label}</span>
                   </button>
                 );
               })}

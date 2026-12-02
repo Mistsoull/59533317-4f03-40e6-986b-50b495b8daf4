@@ -1,8 +1,9 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Html } from '@react-three/drei';
+import { Html } from '../SafeHtml';
 import type * as THREE from 'three';
 import { CHARACTERS } from '../../config/characters';
+import { HOME_DOUBLE_BED } from '../../config/homeLayout';
 import type { RoomId } from '../../config/kitchenLayout';
 import { PROFILES, type ProfileId } from '../../config/profiles';
 import type { AnimState } from '../../services/supabase/types';
@@ -35,7 +36,7 @@ export function RemotePlayer({
   const partnerProfile = useGameStore((s) => s.profiles[partnerId]);
 
   const isOnline = Boolean(partnerPresence);
-  const partnerRoom = partnerPresence?.room ?? playerMotionStore.remote.room ?? 'kitchen';
+  const partnerRoom = partnerPresence?.room ?? playerMotionStore.remote.room ?? 'home';
   const inSameRoom = isOnline && partnerRoom === room;
 
   const displayName =
@@ -46,11 +47,16 @@ export function RemotePlayer({
     partnerProfile?.characterId ??
     partnerPresence?.characterId ??
     PROFILES[partnerId].defaultCharacter;
+  const tshirtId =
+    partnerProfile?.tshirtId ??
+    partnerPresence?.tshirtId ??
+    'white_ugurcan';
   const charDef = CHARACTERS[characterId] ?? CHARACTERS.dudu;
   const assetId = `char_${charDef.id}` as AssetId;
 
   const groupRef = useRef<THREE.Group>(null);
   const animRef = useRef<AnimState>('Idle');
+  const sleepBadgeRef = useRef<HTMLSpanElement>(null);
 
   useFrame((_, delta) => {
     const group = groupRef.current;
@@ -75,7 +81,12 @@ export function RemotePlayer({
     const dt = Math.min(delta, 0.05);
     const smooth = 1 - Math.exp(-12 * dt);
 
-    if (!Number.isFinite(rem.x) || !Number.isFinite(rem.z) || !Number.isFinite(rem.targetX) || !Number.isFinite(rem.targetZ)) {
+    if (
+      !Number.isFinite(rem.x) ||
+      !Number.isFinite(rem.z) ||
+      !Number.isFinite(rem.targetX) ||
+      !Number.isFinite(rem.targetZ)
+    ) {
       return;
     }
 
@@ -88,8 +99,21 @@ export function RemotePlayer({
     );
     animRef.current = rem.anim;
 
-    group.position.set(rem.x, 0, rem.z);
+    const isSleeping = rem.anim === 'Sleep' && rem.bedSlot !== null && room === 'home';
+    const yPos = isSleeping && rem.bedSlot ? HOME_DOUBLE_BED.slots[rem.bedSlot].sleepPos[1] - 0.14 : 0;
+
+    group.position.set(rem.x, yPos, rem.z);
     group.rotation.y = rem.rotY;
+
+    if (sleepBadgeRef.current) {
+      if (isSleeping) {
+        const bothSleeping = playerMotionStore.local.anim === 'Sleep';
+        sleepBadgeRef.current.textContent = bothSleeping ? '💤❤️' : '💤';
+        sleepBadgeRef.current.className = 'ml-1 animate-pulse';
+      } else {
+        sleepBadgeRef.current.className = 'hidden';
+      }
+    }
   });
 
   const initX =
@@ -106,6 +130,7 @@ export function RemotePlayer({
       <ModelSlot
         key={assetId}
         assetId={assetId}
+        tshirtId={tshirtId}
         animRef={animRef}
         placeholder={<ChefPlaceholder color={charDef.accentColor} animRef={animRef} />}
       />
@@ -129,6 +154,9 @@ export function RemotePlayer({
           style={{ backgroundColor: `${charDef.accentColor}eb` }}
         >
           {charDef.emoji} {displayName}
+          <span ref={sleepBadgeRef} className="hidden">
+            💤
+          </span>
         </div>
       </Html>
     </group>

@@ -47,18 +47,19 @@ Bu kurallar proje boyunca bağlayıcıdır. Hiçbir fazda kullanıcı onayı olm
   - Ölçek: **1 birim = 1 metre**
   - Pivot: **Alt taban merkezinde** (`y = 0`, `x = 0`, `z = 0`)
   - Sıkıştırma: **Draco** (çözücü dosyaları `public/draco/` altında yerel barındırılır)
-  - Animasyon klip adları (birebir): `Idle`, `Walk`, `Interact`
+  - Animasyon klip adları (birebir): `Idle`, `Walk`, `Interact` (oyuncu karakterleri `char_*.glb` için ek olarak `Sleep`)
   - Karakter klonlama: İskeletli (skinned) karakterler **kesinlikle `SkeletonUtils.clone`** ile klonlanır.
   - Boyut bütçesi: Sahnedeki tüm modellerin toplamı **< 15 MB** olmalıdır.
 - **GitHub Pages Yol Güvenliği:** `public/` altındaki tüm model, Draco ve ikon yolları `import.meta.env.BASE_URL` ile çözülür; kök-bağıl `/models/...` sabit dizgesi kullanılmaz.
 
-## 6. İlk Sürüm (v1) Kapsam Sınırı
-- **Sims Kapsamına Yayılma YASAK:** Açlık/enerji/ruh hali barları, oda inşa/dekorasyon modu, mobilya mağazası, çoklu oda, karakter editörü, XP/görev ağacı ekleme.
-- **v1 Sabit İçerik:**
-  - Tek mutfak
-  - 3 istasyon: **Buzdolabı**, **Kesme Tahtası**, **Ocak**
-  - **Market** ekranı
-  - **3 tarif** (hızlı dokunmatik pişirme mini-oyunları + Tarif Defteri'nde gerçek hayat tarifi ve "Gerçekte Yaptık" onayı)
+## 6. v2 Kapsam Tanımı (Kullanıcı Onaylı)
+- **Açlık/enerji/ruh hali/XP barları EKLEME:** Oyun rahat (Cozy) tempoda kalır.
+- **v2 Sabit İçerik:**
+  - Yürünebilir **6 alan**: **Evimiz (`home`)**, **Mahalle Sokağı (`street`)**, **Bizim Dükkan / Restoran (`restaurant`)**, **Mutfak (`kitchen`)**, **Mahalle Marketi (`market`)** ve **AVM (`mall`)** (sokaktaki dekoratif yan dükkanlara girilmez).
+  - Evde başlangıçta yalnızca **1 adet iki kişilik yatak** (`Sleep` animasyonu); AVM'de 3 dükkan (**Çiçekçi**, **Teknoloji**, **Kıyafet**), satın alınan eşyaları eve 2D AABB ızgara üzerinde yerleştirme/döndürme/kaldırma.
+  - **5 oyuncu karakteri** (`bubu`, `dudu`, `cat`, `dog`, `chick` Civciv) ve giriş ekranında / Kıyafet dükkanında seçilebilen **3D Tişörtler** (`white_ugurcan`, `plain_black` + mağaza tişörtleri).
+  - **Canlı Mesajlaşma:** Alt bildirim (en fazla 2 eşzamanlı sohbet bildirimi) + üst HUD `💬 Sohbet` butonu + `ChatModal` geçmişi.
+  - **Konum Kaydı:** İsteğe bağlı açılan Google Maps URL'sini `profile_locations` tablosuna kaydetme (ilk etapta arayüzde harita/konum butonu gösterilmez).
 
 ## 7. Kod Kalitesi, Modülerlik ve Dokümantasyon
 - Domain mantığı (`src/domain/`) React, Three.js ve Supabase'den bağımsız saf TypeScript olmalı ve birim testleriyle (`Vitest`) kapsanmalıdır.

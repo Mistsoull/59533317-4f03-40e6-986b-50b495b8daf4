@@ -1,6 +1,6 @@
 import { useRef, type ReactNode } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
-import { Html } from '@react-three/drei';
+import { Html } from '../SafeHtml';
 import { KITCHEN_STATIONS, type StationId } from '../../config/kitchenLayout';
 import { PROFILES, type ProfileId } from '../../config/profiles';
 import { isStationLockedByOther } from '../../domain/stationRules';

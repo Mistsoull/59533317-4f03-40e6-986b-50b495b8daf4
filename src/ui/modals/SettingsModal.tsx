@@ -3,13 +3,16 @@ import {
   BookOpen,
   Languages,
   LogOut,
+  MapPin,
   Maximize2,
   Minimize2,
   Moon,
+  Shirt,
   Sun,
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { TSHIRT_LIST, type TshirtId } from '../../config/tshirts';
 import { kitchenAudio } from '../../domain/audio';
 import {
   isFullscreenActive,
@@ -17,7 +20,11 @@ import {
   toggleFullscreen,
 } from '../../domain/fullscreen';
 import { getTranslations } from '../../i18n/translations';
+import { updateMyTshirt } from '../../services/supabase/homeRepository';
+import { kitchenRealtime } from '../../services/supabase/realtimeSync';
+import { useGameStore } from '../../store/useGameStore';
 import { useLanguageStore } from '../../store/useLanguageStore';
+import { useSessionStore } from '../../store/useSessionStore';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import { useThemeStore } from '../../store/useThemeStore';
 import { ModalDialog } from '../common/ModalDialog';
@@ -39,11 +46,40 @@ export function SettingsModal({ open, onClose, onSignOut }: SettingsModalProps) 
   const setTheme = useThemeStore((s) => s.setTheme);
   const showRealLifeRecipes = useSettingsStore((s) => s.showRealLifeRecipes);
   const toggleRealLifeRecipes = useSettingsStore((s) => s.toggleRealLifeRecipes);
+  const locationSharingEnabled = useSettingsStore((s) => s.locationSharingEnabled);
+  const toggleLocationSharing = useSettingsStore((s) => s.toggleLocationSharing);
+  const profileId = useSessionStore((s) => s.profileId);
+  const profiles = useGameStore((s) => s.profiles);
+  const ownedItems = useGameStore((s) => s.ownedItems);
+  const pushToast = useGameStore((s) => s.pushToast);
   const [muted, setMuted] = useState(() => kitchenAudio.isMuted());
+  const [tshirtBusy, setTshirtBusy] = useState(false);
   const [fullscreen, setFullscreen] = useState(() => isFullscreenActive());
   const canFullscreen = isFullscreenSupported();
 
   const t = getTranslations(lang);
+  const myProfile = profileId ? profiles[profileId] : undefined;
+  const availableTshirts = TSHIRT_LIST.filter(
+    (shirt) => shirt.starter || (shirt.mallItemId ? (ownedItems[shirt.mallItemId] ?? 0) > 0 : false),
+  );
+
+  const handleChangeTshirt = async (tshirtId: TshirtId) => {
+    if (!profileId || tshirtBusy || myProfile?.tshirtId === tshirtId) return;
+    kitchenAudio.unlockSync();
+    kitchenAudio.playTap();
+    setTshirtBusy(true);
+    try {
+      const ok = await updateMyTshirt(profileId, tshirtId);
+      if (ok) {
+        kitchenRealtime.updatePresenceTshirt(tshirtId);
+        const def = TSHIRT_LIST.find((s) => s.id === tshirtId);
+        const label = def ? (lang === 'de' ? def.nameDe : def.nameTr) : tshirtId;
+        pushToast(t.tshirtUpdatedToast(label), 'success');
+      }
+    } finally {
+      setTshirtBusy(false);
+    }
+  };
 
   useEffect(() => {
     const syncFs = () => setFullscreen(isFullscreenActive());
@@ -231,6 +267,75 @@ export function SettingsModal({ open, onClose, onSignOut }: SettingsModalProps) 
             }`}
           >
             {showRealLifeRecipes ? t.enabledLabel : t.disabledLabel}
+          </button>
+        </section>
+
+        {/* T-Shirt Quick Switcher */}
+        {profileId && (
+          <section className="ui-surface flex flex-col gap-2 rounded-2xl p-3">
+            <div className="flex items-center gap-2 text-xs font-extrabold">
+              <Shirt className="h-4 w-4 text-indigo-600 dark:text-indigo-300" aria-hidden="true" />
+              <span>{t.chooseTshirtLabel}</span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {availableTshirts.map((shirt) => {
+                const active = myProfile?.tshirtId === shirt.id;
+                const label = lang === 'de' ? shirt.nameDe : shirt.nameTr;
+                return (
+                  <button
+                    key={shirt.id}
+                    type="button"
+                    disabled={tshirtBusy || active}
+                    onClick={() => void handleChangeTshirt(shirt.id)}
+                    className={`flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-extrabold transition active:scale-95 ${
+                      active
+                        ? 'border-indigo-500 bg-indigo-600 text-white shadow-sm'
+                        : 'ui-card hover:opacity-90'
+                    }`}
+                  >
+                    <span
+                      className="inline-block h-3.5 w-3.5 rounded-full border border-black/20"
+                      style={{ backgroundColor: shirt.baseColor }}
+                      aria-hidden="true"
+                    />
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* Discreet Location DB Recording Toggle (not visible on HUD) */}
+        <section className="ui-surface flex items-center justify-between gap-3 rounded-2xl p-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 text-xs font-extrabold">
+              <MapPin
+                className={`h-4 w-4 shrink-0 ${locationSharingEnabled ? 'text-sky-600 dark:text-sky-300' : 'ui-muted'}`}
+                aria-hidden="true"
+              />
+              <span>{t.locationRecordingLabel}</span>
+            </div>
+            <p className="mt-0.5 text-[10px] ui-muted leading-tight">
+              {t.locationRecordingHint}
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={locationSharingEnabled}
+            onClick={() => {
+              kitchenAudio.unlockSync();
+              kitchenAudio.playTap();
+              toggleLocationSharing();
+            }}
+            className={`shrink-0 rounded-xl px-4 py-2 text-xs font-extrabold transition active:scale-95 ${
+              locationSharingEnabled
+                ? 'bg-sky-600 text-white shadow-sm'
+                : 'ui-subtle ui-muted'
+            }`}
+          >
+            {locationSharingEnabled ? t.enabledLabel : t.disabledLabel}
           </button>
         </section>
 

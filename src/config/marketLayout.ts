@@ -91,10 +91,20 @@ export const MARKET_STALL_LIST: readonly MarketStallDef[] = [
 export const MARKET_TO_KITCHEN_DOOR: RoomDoorDef = {
   targetRoom: 'kitchen',
   label: 'Mutfağa Dön',
-  icon: '🏠',
+  icon: '🍳',
   position: [-3.28, 0, -3.02],
   interactionPoint: [-3.22, -2.0],
   facingAngle: Math.PI,
+};
+
+/** Side storefront exit leading directly out to Neighborhood Street */
+export const MARKET_TO_STREET_DOOR: RoomDoorDef = {
+  targetRoom: 'street',
+  label: 'Sokağa Çık',
+  icon: '🌳',
+  position: [-3.95, 0, 2.22],
+  interactionPoint: [-3.05, 2.22],
+  facingAngle: -Math.PI / 2,
 };
 
 export const MARKET_SPAWN: Record<ProfileId, readonly [number, number]> = {

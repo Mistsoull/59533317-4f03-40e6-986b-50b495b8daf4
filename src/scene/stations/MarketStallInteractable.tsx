@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
-import { Html } from '@react-three/drei';
+import { Html } from '../SafeHtml';
 import { MARKET_STALLS, type MarketStallId } from '../../config/marketLayout';
 import { getTranslations } from '../../i18n/translations';
 import { useLanguageStore } from '../../store/useLanguageStore';

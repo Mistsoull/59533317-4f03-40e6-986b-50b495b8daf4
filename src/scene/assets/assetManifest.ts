@@ -3,6 +3,7 @@ export type AssetId =
   | 'char_dog'
   | 'char_bubu'
   | 'char_dudu'
+  | 'char_chick'
   | 'station_fridge'
   | 'station_cutting_board'
   | 'station_stove'
@@ -25,7 +26,19 @@ export type AssetId =
   | 'restaurant_table'
   | 'dish_menemen'
   | 'dish_mantarli_makarna'
-  | 'dish_pankek';
+  | 'dish_pankek'
+  | 'home_double_bed'
+  | 'item_monstera'
+  | 'item_rose_vase'
+  | 'item_ficus_tree'
+  | 'item_orchid'
+  | 'item_smart_tv'
+  | 'item_gaming_pc'
+  | 'item_record_player'
+  | 'item_floor_lamp'
+  | 'item_clothes_rack'
+  | 'item_full_mirror'
+  | 'item_dresser';
 
 export interface AssetManifestEntry {
   id: AssetId;
@@ -33,7 +46,7 @@ export interface AssetManifestEntry {
   glbFile: string;
   skinned: boolean;
   scale: number;
-  clips?: readonly ['Idle', 'Walk', 'Interact'];
+  clips?: readonly ('Idle' | 'Walk' | 'Interact' | 'Sleep')[];
 }
 
 export const DRACO_DECODER_PATH = `${import.meta.env.BASE_URL}draco/`;
@@ -43,10 +56,11 @@ export function resolveModelUrl(glbFile: string): string {
 }
 
 export const ASSET_MANIFEST: Record<AssetId, AssetManifestEntry> = {
-  char_cat: { id: 'char_cat', mode: 'glb', glbFile: 'char_cat.glb', skinned: true, scale: 1, clips: ['Idle', 'Walk', 'Interact'] },
-  char_dog: { id: 'char_dog', mode: 'glb', glbFile: 'char_dog.glb', skinned: true, scale: 1, clips: ['Idle', 'Walk', 'Interact'] },
-  char_bubu: { id: 'char_bubu', mode: 'glb', glbFile: 'char_bubu.glb', skinned: true, scale: 1, clips: ['Idle', 'Walk', 'Interact'] },
-  char_dudu: { id: 'char_dudu', mode: 'glb', glbFile: 'char_dudu.glb', skinned: true, scale: 1, clips: ['Idle', 'Walk', 'Interact'] },
+  char_cat: { id: 'char_cat', mode: 'glb', glbFile: 'char_cat.glb', skinned: true, scale: 1, clips: ['Idle', 'Walk', 'Interact', 'Sleep'] },
+  char_dog: { id: 'char_dog', mode: 'glb', glbFile: 'char_dog.glb', skinned: true, scale: 1, clips: ['Idle', 'Walk', 'Interact', 'Sleep'] },
+  char_bubu: { id: 'char_bubu', mode: 'glb', glbFile: 'char_bubu.glb', skinned: true, scale: 1, clips: ['Idle', 'Walk', 'Interact', 'Sleep'] },
+  char_dudu: { id: 'char_dudu', mode: 'glb', glbFile: 'char_dudu.glb', skinned: true, scale: 1, clips: ['Idle', 'Walk', 'Interact', 'Sleep'] },
+  char_chick: { id: 'char_chick', mode: 'glb', glbFile: 'char_chick.glb', skinned: true, scale: 1, clips: ['Idle', 'Walk', 'Interact', 'Sleep'] },
 
   station_fridge: { id: 'station_fridge', mode: 'glb', glbFile: 'station_fridge.glb', skinned: false, scale: 1 },
   station_cutting_board: { id: 'station_cutting_board', mode: 'glb', glbFile: 'station_cutting_board.glb', skinned: false, scale: 1 },
@@ -74,4 +88,17 @@ export const ASSET_MANIFEST: Record<AssetId, AssetManifestEntry> = {
   dish_menemen: { id: 'dish_menemen', mode: 'glb', glbFile: 'dish_menemen.glb', skinned: false, scale: 1 },
   dish_mantarli_makarna: { id: 'dish_mantarli_makarna', mode: 'glb', glbFile: 'dish_mantarli_makarna.glb', skinned: false, scale: 1 },
   dish_pankek: { id: 'dish_pankek', mode: 'glb', glbFile: 'dish_pankek.glb', skinned: false, scale: 1 },
+
+  home_double_bed: { id: 'home_double_bed', mode: 'glb', glbFile: 'home_double_bed.glb', skinned: false, scale: 1 },
+  item_monstera: { id: 'item_monstera', mode: 'glb', glbFile: 'item_monstera.glb', skinned: false, scale: 1 },
+  item_rose_vase: { id: 'item_rose_vase', mode: 'glb', glbFile: 'item_rose_vase.glb', skinned: false, scale: 1 },
+  item_ficus_tree: { id: 'item_ficus_tree', mode: 'glb', glbFile: 'item_ficus_tree.glb', skinned: false, scale: 1 },
+  item_orchid: { id: 'item_orchid', mode: 'glb', glbFile: 'item_orchid.glb', skinned: false, scale: 1 },
+  item_smart_tv: { id: 'item_smart_tv', mode: 'glb', glbFile: 'item_smart_tv.glb', skinned: false, scale: 1 },
+  item_gaming_pc: { id: 'item_gaming_pc', mode: 'glb', glbFile: 'item_gaming_pc.glb', skinned: false, scale: 1 },
+  item_record_player: { id: 'item_record_player', mode: 'glb', glbFile: 'item_record_player.glb', skinned: false, scale: 1 },
+  item_floor_lamp: { id: 'item_floor_lamp', mode: 'glb', glbFile: 'item_floor_lamp.glb', skinned: false, scale: 1 },
+  item_clothes_rack: { id: 'item_clothes_rack', mode: 'glb', glbFile: 'item_clothes_rack.glb', skinned: false, scale: 1 },
+  item_full_mirror: { id: 'item_full_mirror', mode: 'glb', glbFile: 'item_full_mirror.glb', skinned: false, scale: 1 },
+  item_dresser: { id: 'item_dresser', mode: 'glb', glbFile: 'item_dresser.glb', skinned: false, scale: 1 },
 };

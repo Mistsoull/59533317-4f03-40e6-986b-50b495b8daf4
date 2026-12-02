@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Html } from '@react-three/drei';
+import { Html } from '../SafeHtml';
 import type * as THREE from 'three';
 import { PLAYER_HALF_EXTENT } from '../../config/kitchenLayout';
 import type { RecipeId } from '../../config/recipes';

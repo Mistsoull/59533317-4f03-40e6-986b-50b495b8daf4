@@ -1,4 +1,4 @@
-import { KITCHEN_BOUNDS, type Aabb2D, type RoomDoorDef } from './kitchenLayout';
+import type { Aabb2D, RoomBounds, RoomDoorDef } from './kitchenLayout';
 import type { MallShopId } from './mallCatalog';
 import type { ProfileId } from './profiles';
 
@@ -12,22 +12,34 @@ export interface MallShopStallDef {
   accentColor: string;
 }
 
-export const MALL_BOUNDS = KITCHEN_BOUNDS;
+export const MALL_BOUNDS: RoomBounds = {
+  minX: -6.5,
+  maxX: 6.5,
+  minZ: -3.2,
+  maxZ: 3.4,
+};
 
 export const MALL_OBSTACLES: readonly Aabb2D[] = [
   {
-    id: 'mall_back_shops',
-    minX: -2.4,
-    maxX: 4.0,
-    minZ: -3.0,
-    maxZ: -1.78,
+    id: 'mall_boutique_row',
+    minX: -6.4,
+    maxX: 6.4,
+    minZ: -3.2,
+    maxZ: -1.35,
   },
   {
-    id: 'mall_atrium_planter',
-    minX: -0.9,
-    maxX: 0.9,
-    minZ: 0.65,
-    maxZ: 1.5,
+    id: 'mall_atrium_fountain_lounge',
+    minX: -1.45,
+    maxX: 1.45,
+    minZ: 0.75,
+    maxZ: 2.15,
+  },
+  {
+    id: 'mall_east_escalator',
+    minX: 5.55,
+    maxX: 6.5,
+    minZ: 0.25,
+    maxZ: 3.25,
   },
 ];
 
@@ -35,29 +47,29 @@ export const MALL_SHOPS: Record<MallShopId, MallShopStallDef> = {
   florist: {
     id: 'florist',
     icon: '🌸',
-    position: [-1.25, 0, -2.35],
-    interactionPoint: [-1.25, -1.25],
+    position: [-4.2, 0, -2.2],
+    interactionPoint: [-4.2, -0.75],
     facingAngle: Math.PI,
-    hitboxSize: [2.15, 2.05, 1.1],
-    accentColor: '#40916c',
+    hitboxSize: [3.6, 3.1, 2.2],
+    accentColor: '#2d6a4f',
   },
   tech: {
     id: 'tech',
     icon: '💻',
-    position: [1.02, 0, -2.35],
-    interactionPoint: [1.02, -1.25],
+    position: [0.0, 0, -2.2],
+    interactionPoint: [0.0, -0.75],
     facingAngle: Math.PI,
-    hitboxSize: [1.62, 2.05, 1.05],
-    accentColor: '#3b82f6',
+    hitboxSize: [3.6, 3.1, 2.2],
+    accentColor: '#1d4ed8',
   },
   clothing: {
     id: 'clothing',
     icon: '👕',
-    position: [2.98, 0, -2.35],
-    interactionPoint: [2.98, -1.25],
+    position: [4.2, 0, -2.2],
+    interactionPoint: [4.2, -0.75],
     facingAngle: Math.PI,
-    hitboxSize: [1.45, 2.0, 0.95],
-    accentColor: '#e07a5f',
+    hitboxSize: [3.6, 3.1, 2.2],
+    accentColor: '#be185d',
   },
 };
 
@@ -71,12 +83,12 @@ export const MALL_TO_STREET_DOOR: RoomDoorDef = {
   targetRoom: 'street',
   label: 'Sokağa Çık',
   icon: '🌳',
-  position: [-3.28, 0, -3.02],
-  interactionPoint: [-3.22, -2.0],
-  facingAngle: Math.PI,
+  position: [-6.45, 0, 1.8],
+  interactionPoint: [-5.5, 1.8],
+  facingAngle: -Math.PI / 2,
 };
 
 export const MALL_SPAWN: Record<ProfileId, readonly [number, number]> = {
-  p1: [-2.45, -0.85],
-  p2: [-1.85, -0.5],
+  p1: [-4.4, 1.4],
+  p2: [-4.4, 2.1],
 };

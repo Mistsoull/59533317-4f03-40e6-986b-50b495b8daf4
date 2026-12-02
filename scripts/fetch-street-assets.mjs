@@ -1,6 +1,7 @@
 /**
- * Fetches CC0 Quaternius .glb buildings/props and CC0 Poly Haven 1K PBR textures,
+ * Fetches CC0 Quaternius .glb buildings/props/furniture and CC0 Poly Haven 1K PBR textures,
  * bakes node world transforms into vertex buffers, scales to real-world meter units,
+ * applies bright realistic architectural color palettes (eliminating Quaternius dark green),
  * aligns bottom-center pivot to y = 0, and compresses .glb files with Draco.
  */
 import fs from 'node:fs';
@@ -17,21 +18,220 @@ fs.mkdirSync(TEXTURES_DIR, { recursive: true });
 const QUATERNIUS_BASE =
   'https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/';
 
-/** @type {Array<{ out: string; src: string; targetWidth?: number; maxHeight?: number; targetHeight?: number; rotateY?: number }>} */
+/** @type {Array<{ out: string; src: string; targetWidth?: number; maxHeight?: number; targetHeight?: number; rotateY?: number; palette?: Record<string, string>; roughness?: number; brightenGreen?: boolean }>} */
 const MODEL_JOBS = [
-  // 8 Unique Street Buildings (zero duplicates)
-  { out: 'ext_bldg_home.glb', src: 'buildings_pack_2/House1.glb', targetWidth: 3.6, maxHeight: 4.1 },
-  { out: 'ext_bldg_bookstore.glb', src: 'buildings_pack_3/2Story_Balcony_Mat.glb', targetWidth: 2.7, maxHeight: 4.7 },
-  { out: 'ext_bldg_cafe.glb', src: 'buildings_pack_3/1Story_RoundRoof_Mat.glb', targetWidth: 2.8, maxHeight: 3.3 },
-  { out: 'ext_bldg_restaurant.glb', src: 'buildings_pack_3/2Story_Columns_Mat.glb', targetWidth: 3.9, maxHeight: 5.0 },
-  { out: 'ext_bldg_bakery.glb', src: 'buildings_pack_3/1Story_GableRoof_Mat.glb', targetWidth: 2.7, maxHeight: 3.5 },
-  { out: 'ext_bldg_market.glb', src: 'buildings_pack_3/2Story_Wide_Mat.glb', targetWidth: 4.0, maxHeight: 4.6 },
-  { out: 'ext_bldg_mall.glb', src: 'buildings_pack_3/4Story_Wide_2Doors_Roof_Mat.glb', targetWidth: 6.4, maxHeight: 7.8 },
-  { out: 'ext_bldg_pharmacy.glb', src: 'buildings_pack_3/1Story_Sign_Mat.glb', targetWidth: 2.4, maxHeight: 3.0 },
+  // 8 Unique Street Buildings (bright sunlit palettes, zero dark green, zero duplicates)
+  {
+    out: 'ext_bldg_home.glb',
+    src: 'buildings_pack_2/House1.glb',
+    targetWidth: 3.6,
+    maxHeight: 4.1,
+    palette: {
+      white: '#fffbf2',
+      grey: '#d96b4c',
+      darkgrey: '#a3462d',
+      brown: '#b57c4b',
+    },
+    brightenGreen: true,
+  },
+  {
+    out: 'ext_bldg_bookstore.glb',
+    src: 'buildings_pack_3/2Story_Balcony_Mat.glb',
+    targetWidth: 2.7,
+    maxHeight: 4.6,
+    palette: {
+      main: '#f8e6da',
+      bricks: '#e2b5a8',
+      dark: '#7c2d3b',
+      white: '#ffffff',
+      light: '#fff8f0',
+      glass: '#a8d8f0',
+      wood: '#a46940',
+      darkwood: '#6b4024',
+    },
+    brightenGreen: true,
+  },
+  {
+    out: 'ext_bldg_cafe.glb',
+    src: 'buildings_pack_3/1Story_RoundRoof_Mat.glb',
+    targetWidth: 2.8,
+    maxHeight: 3.2,
+    palette: {
+      main: '#fff4df',
+      bricks: '#eccca5',
+      dark: '#8c5a34',
+      white: '#ffffff',
+      light: '#fff9ed',
+      glass: '#bae6fd',
+      darkwood: '#7a4b2a',
+    },
+    brightenGreen: true,
+  },
+  // TRUE 1-STORY BISTRO RESTAURANT (user requested 1-story restaurant!)
+  {
+    out: 'ext_bldg_restaurant.glb',
+    src: 'buildings_pack_3/1Story_Mat.glb',
+    targetWidth: 4.2,
+    maxHeight: 3.2,
+    palette: {
+      main: '#fff7eb',
+      bricks: '#e78769',
+      dark: '#a63d29',
+      light: '#ffe9c6',
+      wood: '#b07d4f',
+      darkwood: '#7a4b2a',
+      white: '#ffffff',
+      glass: '#fef08a',
+      black: '#3f2e24',
+    },
+    brightenGreen: true,
+  },
+  {
+    out: 'ext_bldg_bakery.glb',
+    src: 'buildings_pack_3/1Story_GableRoof_Mat.glb',
+    targetWidth: 2.7,
+    maxHeight: 3.3,
+    palette: {
+      main: '#fef5d4',
+      bricks: '#f0c078',
+      dark: '#c26919',
+      white: '#ffffff',
+      light: '#fffbeb',
+      glass: '#fef08a',
+    },
+    brightenGreen: true,
+  },
+  {
+    out: 'ext_bldg_market.glb',
+    src: 'buildings_pack_3/2Story_Wide_Mat.glb',
+    targetWidth: 4.0,
+    maxHeight: 4.4,
+    palette: {
+      main: '#f2fcf5',
+      bricks: '#c5f0d3',
+      dark: '#1f8a4c',
+      white: '#ffffff',
+      light: '#f0fdf4',
+      glass: '#bae6fd',
+    },
+    brightenGreen: true,
+  },
+  {
+    out: 'ext_bldg_mall.glb',
+    src: 'buildings_pack_3/4Story_Wide_2Doors_Roof_Mat.glb',
+    targetWidth: 6.6,
+    maxHeight: 7.2,
+    palette: {
+      main: '#f8fafc',
+      bricks: '#e2e8f0',
+      dark: '#3b82f6',
+      windows: '#bae6fd',
+      glass: '#7dd3fc',
+      white: '#ffffff',
+      light: '#ffffff',
+    },
+    brightenGreen: true,
+  },
+  {
+    out: 'ext_bldg_pharmacy.glb',
+    src: 'buildings_pack_3/1Story_Sign_Mat.glb',
+    targetWidth: 2.4,
+    maxHeight: 2.8,
+    palette: {
+      main: '#ffffff',
+      bricks: '#f1f5f9',
+      dark: '#dc2626',
+      light: '#ecfeff',
+      white: '#ffffff',
+      glass: '#cffafe',
+      black: '#475569',
+      darkwood: '#64748b',
+      darkbrown: '#94a3b8',
+    },
+    brightenGreen: true,
+  },
 
   // 2 End-Cap Neighborhood Buildings
-  { out: 'ext_bldg_end_house.glb', src: 'buildings_pack_2/House2.glb', targetWidth: 3.6, maxHeight: 4.1 },
-  { out: 'ext_bldg_end_apt.glb', src: 'buildings_pack_3/3Story_Balcony_Mat.glb', targetWidth: 3.4, maxHeight: 5.8 },
+  {
+    out: 'ext_bldg_end_house.glb',
+    src: 'buildings_pack_2/House2.glb',
+    targetWidth: 3.6,
+    maxHeight: 4.1,
+    palette: {
+      white: '#fff9ed',
+      grey: '#6b8eb5',
+      darkgrey: '#4b688a',
+      brown: '#a97142',
+    },
+    brightenGreen: true,
+  },
+  {
+    out: 'ext_bldg_end_apt.glb',
+    src: 'buildings_pack_3/3Story_Balcony_Mat.glb',
+    targetWidth: 3.5,
+    maxHeight: 5.6,
+    palette: {
+      main: '#fef2e4',
+      bricks: '#f0cdb0',
+      dark: '#b07d56',
+      white: '#ffffff',
+      light: '#fffaf3',
+      glass: '#bae6fd',
+    },
+    brightenGreen: true,
+  },
+
+  // 3 Bright Surrounding City Skyline Buildings
+  {
+    out: 'ext_city_tower_a.glb',
+    src: 'buildings_pack_3/4Story_Center_Mat.glb',
+    targetWidth: 4.6,
+    maxHeight: 7.6,
+    palette: {
+      main: '#f7f3eb',
+      bricks: '#e7dfd3',
+      dark: '#64748b',
+      glass: '#93c5fd',
+      windows: '#dbeafe',
+      white: '#ffffff',
+      light: '#f8fafc',
+    },
+    brightenGreen: true,
+  },
+  {
+    out: 'ext_city_tower_b.glb',
+    src: 'buildings_pack_3/6Story_Stack_Mat.glb',
+    targetWidth: 5.2,
+    maxHeight: 10.5,
+    palette: {
+      main: '#f1f5f9',
+      bricks: '#dbeafe',
+      dark: '#475569',
+      glass: '#7dd3fc',
+      windows: '#bae6fd',
+      white: '#ffffff',
+      light: '#f8fafc',
+    },
+    brightenGreen: true,
+  },
+  {
+    out: 'ext_city_block.glb',
+    src: 'buildings_pack_2/Building2_Large.glb',
+    targetWidth: 5.0,
+    maxHeight: 6.8,
+    palette: {
+      main: '#f9e4d4',
+      bricks: '#e8bfa4',
+      white: '#ffffff',
+      light: '#fff5eb',
+      grey: '#cbd5e1',
+      darkgrey: '#64748b',
+      brown: '#b07d4f',
+      dark: '#9c6644',
+      glass: '#93c5fd',
+    },
+    brightenGreen: true,
+  },
 
   // 6 Real CC0 Street & Nature Props
   { out: 'ext_prop_tree_common.glb', src: 'nature_pack/CommonTree_1.glb', targetHeight: 3.5 },
@@ -40,6 +240,40 @@ const MODEL_JOBS = [
   { out: 'ext_prop_flowers.glb', src: 'nature_pack/Flowers.glb', targetHeight: 0.38 },
   { out: 'ext_prop_streetlight.glb', src: 'street_pack/Streetlight_Single.glb', targetHeight: 3.5 },
   { out: 'ext_prop_traffic_light.glb', src: 'street_pack/TrafficLight.glb', targetHeight: 3.6 },
+
+  // Upgraded General Furniture / Product Assets from CC0 Quaternius house_interior_pack
+  {
+    out: 'home_double_bed.glb',
+    src: 'house_interior_pack/Bed_King.glb',
+    targetWidth: 2.08,
+    maxHeight: 1.15,
+    palette: {
+      white: '#fffdf7',
+      red: '#e07a5f',
+      darkred: '#b5563e',
+      wood: '#8f5d38',
+      grey: '#d6ccc2',
+    },
+  },
+  {
+    out: 'station_fridge.glb',
+    src: 'house_interior_pack/Kitchen_Fridge.glb',
+    targetHeight: 1.92,
+    palette: {
+      white: '#ffffff',
+      black: '#334155',
+    },
+  },
+  { out: 'item_monstera.glb', src: 'house_interior_pack/Houseplant_7.glb', targetWidth: 0.72, maxHeight: 0.95 },
+  { out: 'item_ficus_tree.glb', src: 'house_interior_pack/Houseplant_4.glb', targetHeight: 1.55 },
+  { out: 'item_rose_vase.glb', src: 'house_interior_pack/Houseplant_2.glb', targetHeight: 0.72 },
+  { out: 'item_orchid.glb', src: 'house_interior_pack/Houseplant_6.glb', targetHeight: 0.85 },
+  { out: 'item_floor_lamp.glb', src: 'house_interior_pack/Light_Floor1.glb', targetHeight: 1.72 },
+  { out: 'item_dresser.glb', src: 'house_interior_pack/Drawer_4.glb', targetWidth: 1.15, maxHeight: 0.92 },
+  { out: 'item_full_mirror.glb', src: 'house_interior_pack/Bathroom_Mirror1.glb', targetHeight: 1.65 },
+  { out: 'ext_prop_chair.glb', src: 'house_interior_pack/Chair_2.glb', targetHeight: 0.86 },
+  { out: 'ext_prop_table_round.glb', src: 'house_interior_pack/Table_RoundSmall.glb', targetHeight: 0.74 },
+  { out: 'ext_prop_couch.glb', src: 'house_interior_pack/Couch_Medium1.glb', targetWidth: 1.65, maxHeight: 0.88 },
 ];
 
 const TEXTURE_JOBS = [
@@ -47,6 +281,54 @@ const TEXTURE_JOBS = [
   { polyId: 'pavement_02', maps: [['Diffuse', 'pavement_diff.jpg'], ['nor_gl', 'pavement_nor.jpg'], ['Rough', 'pavement_rough.jpg']] },
   { polyId: 'aerial_grass_rock', maps: [['Diffuse', 'grass_diff.jpg'], ['nor_gl', 'grass_nor.jpg']] },
 ];
+
+function hexToLinearRgb(hex) {
+  const clean = hex.replace('#', '');
+  const n = parseInt(clean, 16);
+  return [
+    Math.pow(((n >> 16) & 255) / 255, 2.2),
+    Math.pow(((n >> 8) & 255) / 255, 2.2),
+    Math.pow((n & 255) / 255, 2.2),
+  ];
+}
+
+function recolorDocumentMaterials(doc, job) {
+  if (!job.palette && !job.brightenGreen) return;
+  const palette = job.palette ?? {};
+
+  for (const mat of doc.getRoot().listMaterials()) {
+    const rawName = (mat.getName() || '').trim();
+    const key = rawName.toLowerCase();
+    const factor = [...mat.getBaseColorFactor()];
+    let matchedHex = palette[key];
+
+    if (!matchedHex) {
+      for (const [pk, pv] of Object.entries(palette)) {
+        if (key.startsWith(pk) || key.includes(pk)) {
+          matchedHex = pv;
+          break;
+        }
+      }
+    }
+
+    if (matchedHex) {
+      const [r, g, b] = hexToLinearRgb(matchedHex);
+      mat.setBaseColorFactor([r, g, b, factor[3] ?? 1]);
+    } else if (job.brightenGreen) {
+      // Eliminate Quaternius default dark-greenish / dim colors
+      const [r, g, b, a] = factor;
+      if (g > r * 1.15 && g < 0.45) {
+        mat.setBaseColorFactor([0.85, 0.72, 0.56, a]);
+      } else if (r < 0.16 && g < 0.16 && b < 0.16) {
+        mat.setBaseColorFactor([0.42, 0.36, 0.32, a]);
+      }
+    }
+
+    if (job.roughness !== undefined) {
+      mat.setRoughnessFactor(job.roughness);
+    }
+  }
+}
 
 function applyMat4ToPos(arr, m) {
   for (let i = 0; i < arr.length; i += 3) {
@@ -74,7 +356,6 @@ async function normalizeModel(io, rawBytes, job) {
   const doc = await io.readBinary(new Uint8Array(rawBytes));
   const root = doc.getRoot();
 
-  // If any mesh is instanced by multiple nodes, clone it so each node bakes independently
   const seenMeshes = new Set();
   for (const node of root.listNodes()) {
     const mesh = node.getMesh();
@@ -86,7 +367,6 @@ async function normalizeModel(io, rawBytes, job) {
     }
   }
 
-  // Bake each node's world transform directly into its mesh attributes, then clear node TRS
   for (const node of root.listNodes()) {
     const mesh = node.getMesh();
     if (!mesh) continue;
@@ -113,7 +393,6 @@ async function normalizeModel(io, rawBytes, job) {
     node.setScale([1, 1, 1]);
   }
 
-  // Measure baked bounds
   let minX = Infinity, maxX = -Infinity;
   let minY = Infinity, maxY = -Infinity;
   let minZ = Infinity, maxZ = -Infinity;
@@ -181,7 +460,8 @@ async function normalizeModel(io, rawBytes, job) {
     }
   }
 
-  // Re-measure final baked bounds
+  recolorDocumentMaterials(doc, job);
+
   let fMinX = Infinity, fMaxX = -Infinity, fMinY = Infinity, fMaxY = -Infinity, fMinZ = Infinity, fMaxZ = -Infinity;
   for (const mesh of root.listMeshes()) {
     for (const prim of mesh.listPrimitives()) {
@@ -222,12 +502,16 @@ async function fetchTextures() {
     if (!res.ok) throw new Error(`Poly Haven API failed for ${texJob.polyId}: ${res.status}`);
     const data = await res.json();
     for (const [mapKey, outName] of texJob.maps) {
+      const outPath = path.join(TEXTURES_DIR, outName);
+      if (fs.existsSync(outPath) && fs.statSync(outPath).size > 50_000) {
+        console.log(`Cached texture ${outName}`);
+        continue;
+      }
       const url = data?.[mapKey]?.['1k']?.jpg?.url;
       if (!url) throw new Error(`Missing 1k jpg URL for ${texJob.polyId}.${mapKey}`);
       const imgRes = await fetch(url);
       if (!imgRes.ok) throw new Error(`Failed texture download ${url}: ${imgRes.status}`);
       const buf = Buffer.from(await imgRes.arrayBuffer());
-      const outPath = path.join(TEXTURES_DIR, outName);
       fs.writeFileSync(outPath, buf);
       console.log(`Texture ${outName} (${(buf.length / 1024).toFixed(1)} KB)`);
     }

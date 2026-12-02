@@ -10,6 +10,7 @@ import {
   getUnplacedQuantity,
   nextRotationDeg,
   pickAvailableBedSlot,
+  pickPreferredBedSlot,
   snapToHomeGrid,
 } from '../domain/homePlacement';
 
@@ -123,5 +124,9 @@ describe('homePlacement', () => {
     expect(pickAvailableBedSlot(null)).toBe('bed_left');
     expect(pickAvailableBedSlot('bed_left')).toBe('bed_right');
     expect(pickAvailableBedSlot('bed_right')).toBe('bed_left');
+    expect(pickPreferredBedSlot('bed_right', null)).toBe('bed_right');
+    expect(pickPreferredBedSlot('bed_left', null)).toBe('bed_left');
+    expect(pickPreferredBedSlot('bed_right', 'bed_right')).toBe('bed_left');
+    expect(pickPreferredBedSlot('bed_left', 'bed_left')).toBe('bed_right');
   });
 });

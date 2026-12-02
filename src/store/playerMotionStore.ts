@@ -10,7 +10,7 @@ export type PendingDestination =
   | { type: 'station'; stationId: StationId }
   | { type: 'market_stall'; stallId: MarketStallId }
   | { type: 'mall_shop'; shopId: MallShopId }
-  | { type: 'home_bed' }
+  | { type: 'home_bed'; slot: 'bed_left' | 'bed_right' }
   | { type: 'home_wardrobe' }
   | { type: 'service_pass' }
   | { type: 'door'; targetRoom: RoomId };

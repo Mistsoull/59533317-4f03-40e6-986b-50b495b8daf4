@@ -1965,8 +1965,7 @@ async function main() {
     { file: 'char_bubu.glb', build: () => buildRiggedCharacter('bubu') },
     { file: 'char_dudu.glb', build: () => buildRiggedCharacter('dudu') },
     { file: 'char_chick.glb', build: () => buildRiggedCharacter('chick') },
-    // 3 Kitchen Stations
-    { file: 'station_fridge.glb', build: buildFridgeDocument },
+    // 2 Kitchen Stations (station_fridge.glb now comes from CC0 house_interior_pack)
     { file: 'station_cutting_board.glb', build: buildCuttingBoardDocument },
     { file: 'station_stove.glb', build: buildStoveDocument },
     // 9 Sculpted Food Ingredients
@@ -1992,23 +1991,16 @@ async function main() {
     { file: 'dish_menemen.glb', build: () => buildCookedDishDocument('menemen') },
     { file: 'dish_mantarli_makarna.glb', build: () => buildCookedDishDocument('mantarli_makarna') },
     { file: 'dish_pankek.glb', build: () => buildCookedDishDocument('pankek') },
-    // Couple Home Double Bed, Wardrobe, Street Vehicles/Bench & 11 Realistic 3D Mall Items
-    { file: 'home_double_bed.glb', build: buildHomeDoubleBedDocument },
+    // Couple Home Wardrobe, Street Vehicles/Bench & Procedural Mall Items
+    // (home_double_bed, monstera, rose_vase, ficus_tree, orchid, floor_lamp, full_mirror, dresser now use CC0 house_interior_pack)
     { file: 'home_wardrobe.glb', build: buildHomeWardrobeDocument },
     { file: 'ext_prop_car_sedan.glb', build: () => buildStreetCarDocument('sedan') },
     { file: 'ext_prop_car_suv.glb', build: () => buildStreetCarDocument('suv') },
     { file: 'ext_prop_bench.glb', build: buildStreetBenchDocument },
-    { file: 'item_monstera.glb', build: () => buildMallItemDocument('item_monstera') },
-    { file: 'item_rose_vase.glb', build: () => buildMallItemDocument('item_rose_vase') },
-    { file: 'item_ficus_tree.glb', build: () => buildMallItemDocument('item_ficus_tree') },
-    { file: 'item_orchid.glb', build: () => buildMallItemDocument('item_orchid') },
     { file: 'item_smart_tv.glb', build: () => buildMallItemDocument('item_smart_tv') },
     { file: 'item_gaming_pc.glb', build: () => buildMallItemDocument('item_gaming_pc') },
     { file: 'item_record_player.glb', build: () => buildMallItemDocument('item_record_player') },
-    { file: 'item_floor_lamp.glb', build: () => buildMallItemDocument('item_floor_lamp') },
     { file: 'item_clothes_rack.glb', build: () => buildMallItemDocument('item_clothes_rack') },
-    { file: 'item_full_mirror.glb', build: () => buildMallItemDocument('item_full_mirror') },
-    { file: 'item_dresser.glb', build: () => buildMallItemDocument('item_dresser') },
   ];
 
   for (const job of jobs) {

@@ -50,7 +50,10 @@ import {
   STREET_OBSTACLES,
 } from '../config/streetLayout';
 import { kitchenAudio } from '../domain/audio';
-import { buildHomeNavObstacles } from '../domain/homePlacement';
+import {
+  buildHomeNavObstacles,
+  pickPreferredBedSlot,
+} from '../domain/homePlacement';
 import { buildNavGrid, findPath2D } from '../domain/pathfinding';
 import { getTranslations } from '../i18n/translations';
 import { playerMotionStore, type PendingDestination } from '../store/playerMotionStore';
@@ -75,6 +78,7 @@ import {
 import { LocalPlayer } from './entities/LocalPlayer';
 import { RemotePlayer } from './entities/RemotePlayer';
 import { RestaurantGuests } from './entities/RestaurantGuests';
+import { StreetNpcs } from './entities/StreetNpcs';
 import { WaiterNpc } from './entities/WaiterNpc';
 import { MallShopInteractable } from './stations/MallShopInteractable';
 import { MarketStallInteractable } from './stations/MarketStallInteractable';
@@ -87,7 +91,7 @@ interface KitchenCanvasProps {
   onArriveAtStation: (stationId: StationId) => void;
   onArriveAtMarketStall: (stallId: MarketStallId) => void;
   onArriveAtMallShop: (shopId: MallShopId) => void;
-  onArriveAtBed: () => void;
+  onArriveAtBed: (slot: 'bed_left' | 'bed_right') => void;
   onArriveAtWardrobe: () => void;
   onArriveAtServicePass: () => void;
   onEnterRoom: (targetRoom: RoomId) => void;
@@ -276,7 +280,7 @@ export function KitchenCanvas({
     } else if (dest.type === 'mall_shop') {
       onArriveAtMallShop(dest.shopId);
     } else if (dest.type === 'home_bed') {
-      onArriveAtBed();
+      onArriveAtBed(dest.slot);
     } else if (dest.type === 'home_wardrobe') {
       onArriveAtWardrobe();
     } else if (dest.type === 'service_pass') {
@@ -286,33 +290,48 @@ export function KitchenCanvas({
     }
   };
 
-  const handleTapBed = () => {
+  const handleTapBed = (preferredSlot: 'bed_left' | 'bed_right' = 'bed_left') => {
     if (playerMotionStore.local.anim === 'Sleep') {
       kitchenAudio.playTap();
-      onArriveAtBed();
+      onArriveAtBed(preferredSlot);
       return;
     }
     const partnerSlot = playerMotionStore.remote.bedSlot;
-    const slotKey = partnerSlot === 'bed_left' ? 'bed_right' : 'bed_left';
+    const slotKey = pickPreferredBedSlot(preferredSlot, partnerSlot);
     const [ax, az] = HOME_DOUBLE_BED.slots[slotKey].approachPoint;
-    walkTo(ax, az, { type: 'home_bed' }, HOME_DOUBLE_BED.slots[slotKey].facingAngle);
+    walkTo(
+      ax,
+      az,
+      { type: 'home_bed', slot: slotKey },
+      HOME_DOUBLE_BED.slots[slotKey].facingAngle,
+    );
   };
 
   const bgHex =
     theme === 'light'
       ? currentRoom === 'street'
-        ? '#bfe3ff'
+        ? '#cce9ff'
         : currentRoom === 'market'
           ? '#e8f4ec'
           : currentRoom === 'mall'
-            ? '#eef2f6'
+            ? '#f5f7fa'
             : '#f7efe3'
       : currentRoom === 'street'
         ? '#18223a'
         : '#1e1b18';
 
-  const hemiIntensity = theme === 'light' ? 1.15 : 0.85;
-  const sunIntensity = theme === 'light' ? 1.45 : 1.25;
+  const hemiIntensity =
+    theme === 'light'
+      ? currentRoom === 'street' || currentRoom === 'mall'
+        ? 1.65
+        : 1.25
+      : 0.9;
+  const sunIntensity =
+    theme === 'light'
+      ? currentRoom === 'street'
+        ? 2.15
+        : 1.55
+      : 1.25;
 
   return (
     <Canvas
@@ -351,6 +370,11 @@ export function KitchenCanvas({
         shadow-bias={-0.0005}
       />
       <directionalLight position={[-6, 6, -4]} intensity={0.4} color="#d6ecff" />
+      <directionalLight
+        position={[0, 7, 14]}
+        intensity={theme === 'light' && currentRoom === 'street' ? 0.8 : 0.25}
+        color="#fffaf0"
+      />
 
       <TargetMarker />
 
@@ -407,6 +431,7 @@ export function KitchenCanvas({
             pushToast(t.decorativeShopClosedToast(shopName), 'info');
           }}
         />
+        <StreetNpcs active={currentRoom === 'street'} />
       </group>
 
       {/* 3. SHOPPING MALL (AVM) */}
@@ -435,7 +460,7 @@ export function KitchenCanvas({
         <RoomDoor
           door={MALL_TO_STREET_DOOR}
           accentColor="#0284c7"
-          wall="back"
+          wall="left"
           active={currentRoom === 'mall'}
           onSelectDoor={() =>
             walkTo(

@@ -11,7 +11,10 @@ export type StreetSignId =
   | 'cafe'
   | 'bakery'
   | 'bookstore'
-  | 'home';
+  | 'home'
+  | 'mall_florist'
+  | 'mall_tech'
+  | 'mall_clothing';
 
 interface SignSpec {
   trTitle: string;
@@ -118,6 +121,39 @@ const SIGN_SPECS: Record<StreetSignId, SignSpec> = {
     bg: '#fff8ed',
     border: '#9c6644',
     fg: '#4a2c18',
+  },
+  mall_florist: {
+    trTitle: '🌸 BOTANİK ÇİÇEKÇİ',
+    deTitle: '🌸 BLUMEN-ATELIER',
+    trSub: 'SALON BİTKİLERİ & ORKİDE',
+    deSub: 'ZIMMERPFLANZEN & ROSEN',
+    bg: '#14532d',
+    bgBottom: '#166534',
+    border: '#86efac',
+    fg: '#ffffff',
+    subFg: '#dcfce7',
+  },
+  mall_tech: {
+    trTitle: '💻 TECH ZONE',
+    deTitle: '💻 TECH ZONE',
+    trSub: 'SMART TV · PC · Hİ-Fİ',
+    deSub: 'SMART TV · PC · AUDIO',
+    bg: '#0f172a',
+    bgBottom: '#1e3a8a',
+    border: '#60a5fa',
+    fg: '#f0f9ff',
+    subFg: '#93c5fd',
+  },
+  mall_clothing: {
+    trTitle: '👕 MODA BUTİK',
+    deTitle: '👕 MODE-BOUTIQUE',
+    trSub: 'TİŞÖRT · AYNA · MOBİLYA',
+    deSub: 'SHIRTS · SPIEGEL · MÖBEL',
+    bg: '#831843',
+    bgBottom: '#9d174d',
+    border: '#fbcfe8',
+    fg: '#fff1f2',
+    subFg: '#fce7f3',
   },
 };
 

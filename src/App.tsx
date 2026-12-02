@@ -13,7 +13,7 @@ import {
 } from './config/restaurantLayout';
 import { getStreetSpawnForSource } from './config/streetLayout';
 import { kitchenAudio } from './domain/audio';
-import { pickAvailableBedSlot } from './domain/homePlacement';
+import { pickPreferredBedSlot } from './domain/homePlacement';
 import {
   DELIVERING_FINALIZE_SECONDS,
   SERVER_SPAWN_COOLDOWN_SECONDS,
@@ -416,20 +416,23 @@ export default function App() {
     pushToast(curT.wokeUpToast, 'info');
   }, [pushToast, setLocalSleepingUi]);
 
-  const handleArriveAtBed = useCallback(() => {
-    if (playerMotionStore.local.anim === 'Sleep') {
-      handleWakeUp();
-      return;
-    }
-    const slot = pickAvailableBedSlot(playerMotionStore.remote.bedSlot);
-    const slotDef = HOME_DOUBLE_BED.slots[slot];
-    playerMotionStore.setLocalSleeping(slot, slotDef.sleepPos);
-    setLocalSleepingUi(true);
-    kitchenAudio.playSuccess();
-    kitchenRealtime.sendImmediateState();
-    const curT = getTranslations(useLanguageStore.getState().lang);
-    pushToast(curT.wentToSleepToast, 'info');
-  }, [handleWakeUp, pushToast, setLocalSleepingUi]);
+  const handleArriveAtBed = useCallback(
+    (preferredSlot: 'bed_left' | 'bed_right') => {
+      if (playerMotionStore.local.anim === 'Sleep') {
+        handleWakeUp();
+        return;
+      }
+      const slot = pickPreferredBedSlot(preferredSlot, playerMotionStore.remote.bedSlot);
+      const slotDef = HOME_DOUBLE_BED.slots[slot];
+      playerMotionStore.setLocalSleeping(slot, slotDef.sleepPos);
+      setLocalSleepingUi(true);
+      kitchenAudio.playSuccess();
+      kitchenRealtime.sendImmediateState();
+      const curT = getTranslations(useLanguageStore.getState().lang);
+      pushToast(curT.wentToSleepToast, 'info');
+    },
+    [handleWakeUp, pushToast, setLocalSleepingUi],
+  );
 
   const handleArriveAtWardrobe = useCallback(() => {
     kitchenAudio.playTap();

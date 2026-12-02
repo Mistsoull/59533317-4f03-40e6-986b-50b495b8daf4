@@ -50,6 +50,9 @@ export type AssetId =
   | 'ext_bldg_pharmacy'
   | 'ext_bldg_end_house'
   | 'ext_bldg_end_apt'
+  | 'ext_city_tower_a'
+  | 'ext_city_tower_b'
+  | 'ext_city_block'
   | 'ext_prop_tree_common'
   | 'ext_prop_tree_birch'
   | 'ext_prop_bush'
@@ -58,7 +61,10 @@ export type AssetId =
   | 'ext_prop_traffic_light'
   | 'ext_prop_car_sedan'
   | 'ext_prop_car_suv'
-  | 'ext_prop_bench';
+  | 'ext_prop_bench'
+  | 'ext_prop_chair'
+  | 'ext_prop_table_round'
+  | 'ext_prop_couch';
 
 export interface AssetManifestEntry {
   id: AssetId;
@@ -133,6 +139,9 @@ export const ASSET_MANIFEST: Record<AssetId, AssetManifestEntry> = {
   ext_bldg_pharmacy: { id: 'ext_bldg_pharmacy', mode: 'glb', glbFile: 'ext_bldg_pharmacy.glb', skinned: false, scale: 1 },
   ext_bldg_end_house: { id: 'ext_bldg_end_house', mode: 'glb', glbFile: 'ext_bldg_end_house.glb', skinned: false, scale: 1 },
   ext_bldg_end_apt: { id: 'ext_bldg_end_apt', mode: 'glb', glbFile: 'ext_bldg_end_apt.glb', skinned: false, scale: 1 },
+  ext_city_tower_a: { id: 'ext_city_tower_a', mode: 'glb', glbFile: 'ext_city_tower_a.glb', skinned: false, scale: 1 },
+  ext_city_tower_b: { id: 'ext_city_tower_b', mode: 'glb', glbFile: 'ext_city_tower_b.glb', skinned: false, scale: 1 },
+  ext_city_block: { id: 'ext_city_block', mode: 'glb', glbFile: 'ext_city_block.glb', skinned: false, scale: 1 },
   ext_prop_tree_common: { id: 'ext_prop_tree_common', mode: 'glb', glbFile: 'ext_prop_tree_common.glb', skinned: false, scale: 1 },
   ext_prop_tree_birch: { id: 'ext_prop_tree_birch', mode: 'glb', glbFile: 'ext_prop_tree_birch.glb', skinned: false, scale: 1 },
   ext_prop_bush: { id: 'ext_prop_bush', mode: 'glb', glbFile: 'ext_prop_bush.glb', skinned: false, scale: 1 },
@@ -142,4 +151,7 @@ export const ASSET_MANIFEST: Record<AssetId, AssetManifestEntry> = {
   ext_prop_car_sedan: { id: 'ext_prop_car_sedan', mode: 'glb', glbFile: 'ext_prop_car_sedan.glb', skinned: false, scale: 1 },
   ext_prop_car_suv: { id: 'ext_prop_car_suv', mode: 'glb', glbFile: 'ext_prop_car_suv.glb', skinned: false, scale: 1 },
   ext_prop_bench: { id: 'ext_prop_bench', mode: 'glb', glbFile: 'ext_prop_bench.glb', skinned: false, scale: 1 },
+  ext_prop_chair: { id: 'ext_prop_chair', mode: 'glb', glbFile: 'ext_prop_chair.glb', skinned: false, scale: 1 },
+  ext_prop_table_round: { id: 'ext_prop_table_round', mode: 'glb', glbFile: 'ext_prop_table_round.glb', skinned: false, scale: 1 },
+  ext_prop_couch: { id: 'ext_prop_couch', mode: 'glb', glbFile: 'ext_prop_couch.glb', skinned: false, scale: 1 },
 };

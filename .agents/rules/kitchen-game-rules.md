@@ -24,7 +24,7 @@ Bu kurallar proje boyunca bağlayıcıdır. Hiçbir fazda kullanıcı onayı olm
 ## 3. Fizik Motoru Yasağı ve Hareket Mimarisi
 - **FİZİK MOTORU YASAK:** Rapier (`@react-three/rapier`), Cannon (`cannon-es`), Ammo.js, Oimo veya herhangi bir WASM fizik kütüphanesi ekleme.
 - **Sabit Izgara + 2D AABB:** Mutfak sabit bir XZ ızgarasıdır (`1 birim = 1 metre`). Çarpışma ve duvar kaydırması saf TypeScript hafif 2D AABB (`src/domain/collision2d.ts`) ile, Tap-to-Move yön bulma saf TypeScript 2D ızgara A* (`src/domain/pathfinding.ts`) ile çözülür.
-- **Kontrol Şeması:** Yalnızca **Tap-to-Move** (zemine dokun → yürü; istasyona dokun → istasyonun `interactionPoint` noktasına yürü, istasyona dön ve etkileş). Sanal joystick veya karmaşık serbest kamera ekleme.
+- **Kontrol Şeması:** Yalnızca **Tap-to-Move** (zemine dokun → yürü; istasyona dokun → istasyonun `interactionPoint` noktasına yürü, istasyona dön ve etkileş). Sanal joystick ekleme. Kamera bakış açısı kullanıcı onaylı **iki parmakla dokunup çevirme/yakınlaştırma** (ve masaüstünde sağ tuş sürükleme / tekerlek) ile sınırlı güvenli aralıkta ayarlanabilir.
 
 ## 4. Supabase Ağ, Kalıcılık ve Güvenlik Sözleşmesi
 - **Pozisyon/Yön/Animasyon -> Sadece Realtime Broadcast:**

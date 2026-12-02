@@ -132,3 +132,13 @@ export function pickAvailableBedSlot(
 ): 'bed_left' | 'bed_right' {
   return partnerBedSlot === 'bed_left' ? 'bed_right' : 'bed_left';
 }
+
+export function pickPreferredBedSlot(
+  preferred: 'bed_left' | 'bed_right',
+  partnerBedSlot: 'bed_left' | 'bed_right' | null | undefined,
+): 'bed_left' | 'bed_right' {
+  if (partnerBedSlot === preferred) {
+    return preferred === 'bed_left' ? 'bed_right' : 'bed_left';
+  }
+  return preferred;
+}

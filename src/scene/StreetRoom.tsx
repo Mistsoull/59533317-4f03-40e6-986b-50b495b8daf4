@@ -86,15 +86,15 @@ function StreetPbrSurfaces({
     [rawMaps],
   );
 
-  const grassTint = theme === 'light' ? '#a6cf98' : '#4a6b48';
-  const roadTint = theme === 'light' ? '#9aa0a8' : '#585c66';
-  const sideTint = theme === 'light' ? '#efe5d6' : '#6c655c';
+  const grassTint = theme === 'light' ? '#b5e48c' : '#4a6b48';
+  const roadTint = theme === 'light' ? '#c8cdd4' : '#585c66';
+  const sideTint = theme === 'light' ? '#faf6f0' : '#6c655c';
 
   return (
     <group>
-      {/* Full ground grass lawn under the whole neighborhood */}
-      <mesh position={[0, -0.14, 1.8]} receiveShadow>
-        <boxGeometry args={[76, 0.08, 36]} />
+      {/* Full ground grass lawn under the whole surrounding city */}
+      <mesh position={[0, -0.14, 0]} receiveShadow>
+        <boxGeometry args={[96, 0.08, 60]} />
         <meshStandardMaterial
           map={maps.grassDiff}
           normalMap={maps.grassNor}
@@ -105,7 +105,7 @@ function StreetPbrSurfaces({
 
       {/* Main cobblestone / stone-tile Sidewalk */}
       <mesh position={[0, -0.05, -1.6]} receiveShadow {...handlers}>
-        <boxGeometry args={[66, 0.1, 6.2]} />
+        <boxGeometry args={[76, 0.1, 6.2]} />
         <meshStandardMaterial
           map={maps.pavementDiff}
           normalMap={maps.pavementNor}
@@ -117,7 +117,7 @@ function StreetPbrSurfaces({
 
       {/* Asphalt Boulevard */}
       <mesh position={[0, -0.07, 4.4]} receiveShadow {...handlers}>
-        <boxGeometry args={[66, 0.1, 6.0]} />
+        <boxGeometry args={[76, 0.1, 6.0]} />
         <meshStandardMaterial
           map={maps.asphaltDiff}
           normalMap={maps.asphaltNor}
@@ -127,15 +127,38 @@ function StreetPbrSurfaces({
         />
       </mesh>
 
-      {/* Southern park grass strip across the street */}
-      <mesh position={[0, -0.06, 9.6]} receiveShadow>
-        <boxGeometry args={[66, 0.1, 4.8]} />
+      {/* Opposite South Sidewalk + Park Strip across the street */}
+      <mesh position={[0, -0.05, 8.6]} receiveShadow>
+        <boxGeometry args={[76, 0.1, 2.4]} />
+        <meshStandardMaterial
+          map={maps.pavementDiff}
+          normalMap={maps.pavementNor}
+          color={sideTint}
+          roughness={0.88}
+        />
+      </mesh>
+      <mesh position={[0, -0.06, 13.8]} receiveShadow>
+        <boxGeometry args={[76, 0.1, 8.2]} />
         <meshStandardMaterial
           map={maps.grassDiff}
           normalMap={maps.grassNor}
           color={grassTint}
           roughness={0.92}
         />
+      </mesh>
+
+      {/* Secondary Parallel Back Avenue + East/West Cross Streets */}
+      <mesh position={[0, -0.09, -8.2]} receiveShadow>
+        <boxGeometry args={[80, 0.06, 3.6]} />
+        <meshStandardMaterial map={maps.asphaltDiff} color={roadTint} roughness={0.9} />
+      </mesh>
+      <mesh position={[-25.5, -0.08, 0]} receiveShadow>
+        <boxGeometry args={[3.8, 0.07, 44]} />
+        <meshStandardMaterial map={maps.asphaltDiff} color={roadTint} roughness={0.9} />
+      </mesh>
+      <mesh position={[27.2, -0.08, 0]} receiveShadow>
+        <boxGeometry args={[3.8, 0.07, 44]} />
+        <meshStandardMaterial map={maps.asphaltDiff} color={roadTint} roughness={0.9} />
       </mesh>
     </group>
   );
@@ -148,21 +171,22 @@ function StreetFallbackSurfaces({
   theme: 'light' | 'dark';
   handlers: GroundHandlers;
 }) {
-  const sidewalkColor = theme === 'light' ? '#e7dcc8' : '#3a3532';
-  const grassColor = theme === 'light' ? '#7eb77f' : '#27402b';
+  const sidewalkColor = theme === 'light' ? '#f8f3eb' : '#3a3532';
+  const grassColor = theme === 'light' ? '#a7d889' : '#27402b';
+  const roadColor = theme === 'light' ? '#b8bec7' : '#4a4e59';
   return (
     <group>
-      <mesh position={[0, -0.14, 1.8]} receiveShadow>
-        <boxGeometry args={[76, 0.08, 36]} />
+      <mesh position={[0, -0.14, 0]} receiveShadow>
+        <boxGeometry args={[96, 0.08, 60]} />
         <meshStandardMaterial color={grassColor} roughness={0.92} />
       </mesh>
       <mesh position={[0, -0.05, -1.6]} receiveShadow {...handlers}>
-        <boxGeometry args={[66, 0.1, 6.2]} />
+        <boxGeometry args={[76, 0.1, 6.2]} />
         <meshStandardMaterial color={sidewalkColor} roughness={0.88} />
       </mesh>
       <mesh position={[0, -0.07, 4.4]} receiveShadow {...handlers}>
-        <boxGeometry args={[66, 0.1, 6.0]} />
-        <meshStandardMaterial color="#4a4e59" roughness={0.92} />
+        <boxGeometry args={[76, 0.1, 6.0]} />
+        <meshStandardMaterial color={roadColor} roughness={0.92} />
       </mesh>
     </group>
   );
@@ -178,7 +202,7 @@ function BuildingPlacementAndZ(target: RoomDoorDef['targetRoom']): {
     case 'home':
       return { assetId: 'ext_bldg_home', z: -4.8, badgeY: 3.65, clickSize: [3.6, 4.1, 4.9] };
     case 'restaurant':
-      return { assetId: 'ext_bldg_restaurant', z: -4.6, badgeY: 3.55, clickSize: [3.9, 5.0, 4.5] };
+      return { assetId: 'ext_bldg_restaurant', z: -4.35, badgeY: 3.45, clickSize: [4.2, 3.2, 4.1] };
     case 'market':
       return { assetId: 'ext_bldg_market', z: -3.6, badgeY: 3.15, clickSize: [4.0, 3.0, 2.5] };
     default:
@@ -231,6 +255,7 @@ export function StreetRoom({
   );
 
   const cafeAwningTex = getStripedAwningTexture('#7f4f24', '#fff8ee');
+  const bistroAwningTex = getStripedAwningTexture('#c1121f', '#fff8ee');
   const bakeryAwningTex = getStripedAwningTexture('#d97706', '#fef3c7');
   const marketAwningTex = getStripedAwningTexture('#2d6a4f', '#f8fafc');
   const bookAwningTex = getStripedAwningTexture('#6b2135', '#f5ebe0');
@@ -260,22 +285,26 @@ export function StreetRoom({
     onPointerUp: handleFloorUp,
   };
 
-  const hedgeColor = theme === 'light' ? '#3d7a47' : '#234229';
-  const alleyWallColor = theme === 'light' ? '#dfd3c3' : '#35302c';
+  const hedgeColor = theme === 'light' ? '#529b5b' : '#234229';
+  const alleyWallColor = theme === 'light' ? '#f5ede2' : '#35302c';
 
   return (
     <group>
-      {/* Atmospheric Sky Horizon Dome/Walls */}
-      <mesh position={[0, 8.0, -9.2]}>
-        <planeGeometry args={[92, 22]} />
+      {/* 360° Atmospheric Sky Horizon Walls (never clips even with 2-finger orbit) */}
+      <mesh position={[0, 10.0, -27.5]}>
+        <planeGeometry args={[124, 30]} />
         <meshBasicMaterial map={skyTex} />
       </mesh>
-      <mesh position={[-36, 7.5, 2]} rotation={[0, Math.PI / 2, 0]}>
-        <planeGeometry args={[36, 20]} />
+      <mesh position={[0, 10.0, 27.5]} rotation={[0, Math.PI, 0]}>
+        <planeGeometry args={[124, 30]} />
         <meshBasicMaterial map={skyTex} />
       </mesh>
-      <mesh position={[36, 7.5, 2]} rotation={[0, -Math.PI / 2, 0]}>
-        <planeGeometry args={[36, 20]} />
+      <mesh position={[-46, 10.0, 0]} rotation={[0, Math.PI / 2, 0]}>
+        <planeGeometry args={[60, 30]} />
+        <meshBasicMaterial map={skyTex} />
+      </mesh>
+      <mesh position={[46, 10.0, 0]} rotation={[0, -Math.PI / 2, 0]}>
+        <planeGeometry args={[60, 30]} />
         <meshBasicMaterial map={skyTex} />
       </mesh>
 
@@ -284,23 +313,27 @@ export function StreetRoom({
         <StreetPbrSurfaces theme={theme} handlers={groundHandlers} />
       </Suspense>
 
-      {/* Raised Granite Curbstone along the Boulevard */}
+      {/* Raised Granite Curbstones (north & south sides of boulevard) */}
       <mesh position={[0, 0.03, 1.4]} receiveShadow>
-        <boxGeometry args={[66, 0.1, 0.22]} />
-        <meshStandardMaterial color="#c4bfb6" roughness={0.82} />
+        <boxGeometry args={[76, 0.1, 0.22]} />
+        <meshStandardMaterial color="#dfd8ce" roughness={0.82} />
+      </mesh>
+      <mesh position={[0, 0.03, 7.4]} receiveShadow>
+        <boxGeometry args={[76, 0.1, 0.22]} />
+        <meshStandardMaterial color="#dfd8ce" roughness={0.82} />
       </mesh>
 
       {/* Continuous Courtyard Fence & Hedge sealing alleys behind buildings */}
-      <mesh position={[0, 1.15, -5.85]} receiveShadow>
-        <boxGeometry args={[62, 2.3, 0.35]} />
+      <mesh position={[0, 1.05, -6.15]} receiveShadow>
+        <boxGeometry args={[52, 2.1, 0.3]} />
         <meshStandardMaterial color={alleyWallColor} roughness={0.88} />
       </mesh>
-      <mesh position={[0, 2.35, -5.85]} castShadow>
-        <boxGeometry args={[62, 0.12, 0.44]} />
-        <meshStandardMaterial color="#9c6644" roughness={0.75} />
+      <mesh position={[0, 2.15, -6.15]} castShadow>
+        <boxGeometry args={[52, 0.1, 0.38]} />
+        <meshStandardMaterial color="#c9936c" roughness={0.75} />
       </mesh>
-      <mesh position={[0, 0.48, -4.65]} receiveShadow>
-        <boxGeometry args={[56, 0.92, 0.32]} />
+      <mesh position={[0, 0.45, -4.75]} receiveShadow>
+        <boxGeometry args={[48, 0.88, 0.32]} />
         <meshStandardMaterial color={hedgeColor} roughness={0.92} />
       </mesh>
 
@@ -430,36 +463,58 @@ export function StreetRoom({
         </mesh>
       </group>
 
-      {/* 2. BİZİM DÜKKAN / RESTAURANT (-2.2): Walnut-brass bistro marquee, menu stand & planters */}
+      {/* 2. BİZİM DÜKKAN / 1-STORY BISTRO RESTAURANT (-2.2): Striped bistro awning, fairy bulbs & outdoor dining tables */}
       <group position={[-2.2, 0, 0]}>
-        <mesh position={[0, 2.55, -2.28]} castShadow>
-          <boxGeometry args={[2.7, 0.68, 0.1]} />
-          <meshStandardMaterial color="#2b180d" roughness={0.6} />
+        <mesh position={[0, 2.68, -2.28]} castShadow>
+          <boxGeometry args={[2.85, 0.68, 0.1]} />
+          <meshStandardMaterial color="#7f1d1d" roughness={0.55} />
         </mesh>
-        <mesh position={[0, 2.55, -2.22]}>
-          <planeGeometry args={[2.58, 0.6]} />
+        <mesh position={[0, 2.68, -2.22]}>
+          <planeGeometry args={[2.72, 0.6]} />
           <meshBasicMaterial map={signs.restaurant} />
         </mesh>
-        {/* Outdoor Menu Podium Stand */}
-        <mesh position={[1.1, 0.55, -1.82]} castShadow>
-          <cylinderGeometry args={[0.04, 0.06, 1.1, 8]} />
-          <meshStandardMaterial color="#2b2d42" roughness={0.4} metalness={0.6} />
+        {/* Classic Red-and-Cream Striped Bistro Awning + Warm Bulb String */}
+        <mesh position={[0, 2.02, -2.02]} rotation={[0.28, 0, 0]} castShadow>
+          <boxGeometry args={[3.75, 0.09, 0.85]} />
+          <meshStandardMaterial map={bistroAwningTex} roughness={0.62} />
         </mesh>
-        <mesh position={[1.1, 1.12, -1.8]} rotation={[-0.45, 0, 0]} castShadow>
-          <boxGeometry args={[0.42, 0.34, 0.04]} />
-          <meshStandardMaterial color="#432818" roughness={0.65} />
-        </mesh>
-        {[-1.55, 1.55].map((px) => (
-          <group key={px} position={[px, 0, -1.9]}>
-            <mesh position={[0, 0.24, 0]} castShadow>
-              <boxGeometry args={[0.42, 0.48, 0.42]} />
-              <meshStandardMaterial color="#b5653e" roughness={0.75} />
+        {[-1.5, -0.9, -0.3, 0.3, 0.9, 1.5].map((bx) => (
+          <mesh key={bx} position={[bx, 1.88, -1.62]}>
+            <sphereGeometry args={[0.045, 8, 8]} />
+            <meshStandardMaterial color="#fef08a" emissive="#fde047" emissiveIntensity={1.1} />
+          </mesh>
+        ))}
+        {/* Two Sidewalk Bistro Dining Tables flanking clear center doorway */}
+        {[-1.38, 1.38].map((tx) => (
+          <group key={tx} position={[tx, 0, -1.78]}>
+            <group scale={0.55}>
+              <ModelSlot assetId="ext_prop_table_round" placeholder={null} />
+            </group>
+            <mesh position={[0, 0.43, 0]}>
+              <cylinderGeometry args={[0.32, 0.34, 0.03, 12]} />
+              <meshStandardMaterial color="#fff8ee" roughness={0.55} />
             </mesh>
-            <group position={[0, 0.45, 0]}>
-              <ModelSlot assetId="ext_prop_flowers" placeholder={null} />
+            <mesh position={[0, 0.48, 0]}>
+              <cylinderGeometry args={[0.035, 0.04, 0.09, 8]} />
+              <meshStandardMaterial color="#fde047" emissive="#facc15" emissiveIntensity={0.9} />
+            </mesh>
+            <group position={[-0.46, 0, 0.04]} rotation={[0, Math.PI / 2, 0]}>
+              <ModelSlot assetId="ext_prop_chair" placeholder={null} />
+            </group>
+            <group position={[0.46, 0, 0.04]} rotation={[0, -Math.PI / 2, 0]}>
+              <ModelSlot assetId="ext_prop_chair" placeholder={null} />
             </group>
           </group>
         ))}
+        {/* Outdoor Menu Stand + Flower Planters */}
+        <mesh position={[0.68, 0.55, -1.76]} castShadow>
+          <cylinderGeometry args={[0.035, 0.055, 1.1, 8]} />
+          <meshStandardMaterial color="#2b2d42" roughness={0.4} metalness={0.6} />
+        </mesh>
+        <mesh position={[0.68, 1.1, -1.73]} rotation={[-0.45, 0, 0]} castShadow>
+          <boxGeometry args={[0.42, 0.34, 0.04]} />
+          <meshStandardMaterial color="#7f1d1d" roughness={0.65} />
+        </mesh>
       </group>
 
       {/* 3. MAHALLE MARKETİ (5.9): Green striped canopy, grocery fascia & outdoor fruit crates */}
@@ -596,17 +651,18 @@ export function StreetRoom({
                   <boxGeometry args={[2.4, 0.09, 0.6]} />
                   <meshStandardMaterial map={cafeAwningTex} roughness={0.65} />
                 </mesh>
-                {/* Outdoor Bistro Tables + Parasol Umbrella + Menu Board */}
-                {[-0.65, 0.65].map((tx, ti) => (
+                {/* Real CC0 Outdoor Cafe Tables, Chairs + Parasol Umbrella + Menu Board */}
+                {[-0.68, 0.68].map((tx, ti) => (
                   <group key={tx} position={[tx, 0, -1.2]}>
-                    <mesh position={[0, 0.36, 0]} castShadow>
-                      <cylinderGeometry args={[0.04, 0.06, 0.72, 8]} />
-                      <meshStandardMaterial color="#1f2937" roughness={0.4} />
-                    </mesh>
-                    <mesh position={[0, 0.72, 0]} castShadow>
-                      <cylinderGeometry args={[0.38, 0.38, 0.05, 14]} />
-                      <meshStandardMaterial color="#f5ebe0" roughness={0.45} />
-                    </mesh>
+                    <group scale={0.56}>
+                      <ModelSlot assetId="ext_prop_table_round" placeholder={null} />
+                    </group>
+                    <group position={[-0.44, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+                      <ModelSlot assetId="ext_prop_chair" placeholder={null} />
+                    </group>
+                    <group position={[0.44, 0, 0]} rotation={[0, -Math.PI / 2, 0]}>
+                      <ModelSlot assetId="ext_prop_chair" placeholder={null} />
+                    </group>
                     {ti === 0 && (
                       <group>
                         <mesh position={[0, 1.35, 0]} castShadow>
@@ -750,6 +806,76 @@ export function StreetRoom({
       </group>
       <group position={[8.6, 0, 4.35]} rotation={[0, Math.PI, 0]}>
         <ModelSlot assetId="ext_prop_car_suv" placeholder={null} />
+      </group>
+
+      {/* ==================== FULL SURROUNDING 3D CITY SKYLINE & SOUTH NEIGHBORHOOD ==================== */}
+      {/* North 2nd-Row City Buildings behind Main Street */}
+      {[
+        { x: -20.5, z: -12.0, id: 'ext_city_block' as const },
+        { x: -13.5, z: -12.4, id: 'ext_city_tower_a' as const },
+        { x: -6.2, z: -12.2, id: 'ext_city_block' as const },
+        { x: 1.5, z: -12.6, id: 'ext_city_tower_b' as const },
+        { x: 8.8, z: -12.2, id: 'ext_city_tower_a' as const },
+        { x: 16.0, z: -12.0, id: 'ext_city_block' as const },
+        { x: 23.0, z: -12.4, id: 'ext_bldg_end_apt' as const },
+      ].map((b, i) => (
+        <group key={`n2_${i}`} position={[b.x, 0, b.z]}>
+          <ModelSlot assetId={b.id} placeholder={null} />
+        </group>
+      ))}
+
+      {/* North 3rd-Row High-Rise Horizon Skyline */}
+      {[
+        { x: -17.0, z: -19.5, id: 'ext_city_tower_b' as const },
+        { x: -7.5, z: -19.8, id: 'ext_city_tower_a' as const },
+        { x: 2.8, z: -19.4, id: 'ext_city_block' as const },
+        { x: 12.5, z: -20.0, id: 'ext_city_tower_b' as const },
+        { x: 21.5, z: -19.5, id: 'ext_city_tower_a' as const },
+      ].map((b, i) => (
+        <group key={`n3_${i}`} position={[b.x, 0, b.z]}>
+          <ModelSlot assetId={b.id} placeholder={null} />
+        </group>
+      ))}
+
+      {/* South Sidewalk Park Strip + Neighborhood Blocks Across the Boulevard */}
+      {[-14.5, -5.5, 4.5, 13.5, 21.0].map((tx, i) => (
+        <group key={`st_${i}`} position={[tx, 0, 8.6]}>
+          <ModelSlot
+            assetId={i % 2 === 0 ? 'ext_prop_tree_common' : 'ext_prop_tree_birch'}
+            placeholder={null}
+          />
+        </group>
+      ))}
+      {[-10.0, 0.5, 9.5].map((bx, i) => (
+        <group key={`sb_${i}`} position={[bx, 0, 8.4]} rotation={[0, Math.PI, 0]}>
+          <ModelSlot assetId="ext_prop_bench" placeholder={null} />
+        </group>
+      ))}
+      {[
+        { x: -18.5, z: 13.8, id: 'ext_bldg_end_house' as const },
+        { x: -11.5, z: 14.0, id: 'ext_city_block' as const },
+        { x: -3.5, z: 14.2, id: 'ext_bldg_end_apt' as const },
+        { x: 4.5, z: 13.8, id: 'ext_bldg_end_house' as const },
+        { x: 12.5, z: 14.2, id: 'ext_city_tower_a' as const },
+        { x: 20.5, z: 14.0, id: 'ext_city_block' as const },
+      ].map((b, i) => (
+        <group key={`south_${i}`} position={[b.x, 0, b.z]} rotation={[0, Math.PI, 0]}>
+          <ModelSlot assetId={b.id} placeholder={null} />
+        </group>
+      ))}
+
+      {/* Outer West & East City Blocks */}
+      <group position={[-30.5, 0, -4.2]}>
+        <ModelSlot assetId="ext_city_block" placeholder={null} />
+      </group>
+      <group position={[-30.5, 0, 12.5]} rotation={[0, Math.PI, 0]}>
+        <ModelSlot assetId="ext_city_tower_a" placeholder={null} />
+      </group>
+      <group position={[32.0, 0, -4.2]}>
+        <ModelSlot assetId="ext_city_tower_b" placeholder={null} />
+      </group>
+      <group position={[32.0, 0, 12.5]} rotation={[0, Math.PI, 0]}>
+        <ModelSlot assetId="ext_city_block" placeholder={null} />
       </group>
     </group>
   );

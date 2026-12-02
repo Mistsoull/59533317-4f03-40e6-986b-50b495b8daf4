@@ -19,7 +19,7 @@ import { ModelSlot } from './assets/ModelSlot';
 interface HomeRoomProps {
   active: boolean;
   onTapFloor: (x: number, z: number) => void;
-  onSelectBed: () => void;
+  onSelectBed: (preferredSlot: 'bed_left' | 'bed_right') => void;
   onSelectWardrobe: () => void;
 }
 
@@ -104,7 +104,9 @@ export function HomeRoom({ active, onTapFloor, onSelectBed, onSelectWardrobe }: 
     const moved = Math.hypot(e.clientX - downPosRef.current.x, e.clientY - downPosRef.current.y);
     downPosRef.current = null;
     if (moved > 14) return;
-    onSelectBed();
+    const preferred: 'bed_left' | 'bed_right' =
+      e.point.x >= HOME_DOUBLE_BED.position[0] ? 'bed_right' : 'bed_left';
+    onSelectBed(preferred);
   };
 
   const handleWardrobeDown = (e: ThreeEvent<PointerEvent>) => {

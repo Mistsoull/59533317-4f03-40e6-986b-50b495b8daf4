@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Lock } from 'lucide-react';
 import type { ProfileId } from '../../config/profiles';
 import { TSHIRT_LIST, type TshirtDef } from '../../config/tshirts';
 import { kitchenAudio } from '../../domain/audio';
@@ -27,16 +26,10 @@ export function WardrobeModal({ profileId }: WardrobeModalProps) {
 
   const open = activeOverlay === 'wardrobe';
 
-  const unlockedShirts: TshirtDef[] = [];
-  const lockedShirts: TshirtDef[] = [];
-  for (const shirt of TSHIRT_LIST) {
-    const owned = shirt.starter || (shirt.mallItemId ? (ownedItems[shirt.mallItemId] ?? 0) > 0 : false);
-    if (owned) {
-      unlockedShirts.push(shirt);
-    } else {
-      lockedShirts.push(shirt);
-    }
-  }
+  const ownedShirts = TSHIRT_LIST.filter(
+    (shirt) =>
+      shirt.starter || (shirt.mallItemId ? (ownedItems[shirt.mallItemId] ?? 0) > 0 : false),
+  );
 
   const localizedName = (shirt: TshirtDef) => (lang === 'de' ? shirt.nameDe : shirt.nameTr);
 
@@ -67,13 +60,13 @@ export function WardrobeModal({ profileId }: WardrobeModalProps) {
       icon="🧥"
       onClose={() => setActiveOverlay(null)}
     >
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3">
         <section className="space-y-2">
           <h3 className="text-[11px] font-bold uppercase tracking-wider ui-muted">
             {t.wardrobeUnlockedHeading}
           </h3>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {unlockedShirts.map((shirt) => {
+            {ownedShirts.map((shirt) => {
               const wearing = myProfile?.tshirtId === shirt.id;
               const isBusy = busyId === shirt.id;
               const label = localizedName(shirt);
@@ -116,42 +109,6 @@ export function WardrobeModal({ profileId }: WardrobeModalProps) {
             })}
           </div>
         </section>
-
-        {lockedShirts.length > 0 && (
-          <section className="space-y-2">
-            <h3 className="text-[11px] font-bold uppercase tracking-wider ui-muted">
-              {t.wardrobeLockedHeading}
-            </h3>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {lockedShirts.map((shirt) => (
-                <div
-                  key={shirt.id}
-                  className="ui-surface flex items-center justify-between gap-2.5 rounded-2xl p-3 opacity-75"
-                >
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <span
-                      className="flex h-9 min-w-12 shrink-0 items-center justify-center rounded-xl border border-black/15 px-2 text-[10px] font-black"
-                      style={{
-                        backgroundColor: shirt.baseColor,
-                        color: shirt.textColor ?? '#fafaf9',
-                      }}
-                    >
-                      {shirt.text ?? shirt.swatchText}
-                    </span>
-                    <div className="min-w-0">
-                      <div className="truncate text-xs font-extrabold">{localizedName(shirt)}</div>
-                      <div className="text-[10px] ui-muted">🪙 {shirt.price}</div>
-                    </div>
-                  </div>
-                  <span className="flex shrink-0 items-center gap-1 rounded-full bg-stone-200/80 px-2.5 py-1 text-[10px] font-bold text-stone-700 dark:bg-stone-800 dark:text-stone-300">
-                    <Lock className="h-3 w-3" aria-hidden="true" />
-                    <span>{t.wardrobeLockedMallHint}</span>
-                  </span>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
       </div>
     </ModalDialog>
   );

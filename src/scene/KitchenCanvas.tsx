@@ -47,7 +47,6 @@ import {
 } from '../config/restaurantLayout';
 import {
   STREET_BOUNDS,
-  STREET_DOORS,
   STREET_OBSTACLES,
 } from '../config/streetLayout';
 import { kitchenAudio } from '../domain/audio';
@@ -395,36 +394,19 @@ export function KitchenCanvas({
           onTapFloor={(x, z) => {
             if (currentRoom === 'street') walkTo(x, z, null);
           }}
+          onSelectDoor={(door) =>
+            walkTo(
+              door.interactionPoint[0],
+              door.interactionPoint[1],
+              { type: 'door', targetRoom: door.targetRoom },
+              door.facingAngle,
+            )
+          }
           onTapLockedShop={(shopName) => {
             kitchenAudio.playTap();
             pushToast(t.decorativeShopClosedToast(shopName), 'info');
           }}
         />
-        {STREET_DOORS.map((door) => (
-          <RoomDoor
-            key={door.targetRoom}
-            door={door}
-            accentColor={
-              door.targetRoom === 'home'
-                ? '#e07a5f'
-                : door.targetRoom === 'restaurant'
-                  ? '#d97706'
-                  : door.targetRoom === 'market'
-                    ? '#40916c'
-                    : '#4f46e5'
-            }
-            wall="back"
-            active={currentRoom === 'street'}
-            onSelectDoor={() =>
-              walkTo(
-                door.interactionPoint[0],
-                door.interactionPoint[1],
-                { type: 'door', targetRoom: door.targetRoom },
-                door.facingAngle,
-              )
-            }
-          />
-        ))}
       </group>
 
       {/* 3. SHOPPING MALL (AVM) */}

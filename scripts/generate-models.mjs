@@ -1564,6 +1564,128 @@ function buildHomeWardrobeDocument() {
   return doc;
 }
 
+function buildStreetCarDocument(variant) {
+  const doc = new Document();
+  const buffer = doc.createBuffer();
+  const scene = doc.createScene('Scene');
+  const mesh = doc.createMesh(`StreetCar_${variant}`);
+
+  const isSuv = variant === 'suv';
+  const bodyHex = isSuv ? '#c44536' : '#2a6f97';
+  const bodyMat = createMat(doc, `CarBody_${variant}`, bodyHex, 0.28, 0.35);
+  const darkTrimMat = createMat(doc, `CarTrim_${variant}`, '#2b2d42', 0.65, 0.15);
+  const glassMat = createMat(doc, `CarGlass_${variant}`, '#1e293b', 0.12, 0.25);
+  const tireMat = createMat(doc, `CarTire_${variant}`, '#171717', 0.88, 0.05);
+  const rimMat = createMat(doc, `CarRim_${variant}`, '#d4d4d8', 0.22, 0.85);
+  const headMat = createMat(doc, `CarHead_${variant}`, '#fff9db', 0.2, 0.1, [0.95, 0.9, 0.65]);
+  const tailMat = createMat(doc, `CarTail_${variant}`, '#e63946', 0.3, 0.1, [0.7, 0.1, 0.12]);
+  const chromeMat = createMat(doc, `CarChrome_${variant}`, '#e5e7eb', 0.2, 0.9);
+
+  const lengthX = isSuv ? 3.8 : 3.9;
+  const widthZ = isSuv ? 1.64 : 1.55;
+  const wheelY = 0.32;
+  const wheelR = 0.32;
+  const wheelX = isSuv ? 1.18 : 1.24;
+  const wheelZ = widthZ / 2 - 0.06;
+
+  // Main painted body & cabin roof (facing +X)
+  addPrimitive(doc, buffer, mesh, mergeGeoms([
+    buildBox(lengthX - 0.14, isSuv ? 0.62 : 0.52, widthZ, 0, isSuv ? 0.58 : 0.5, 0),
+    buildBox(isSuv ? 2.15 : 1.75, isSuv ? 0.56 : 0.46, widthZ - 0.22, isSuv ? -0.18 : -0.1, isSuv ? 1.14 : 0.96, 0),
+  ]), bodyMat);
+
+  // Tinted windshield, rear glass & side windows
+  addPrimitive(doc, buffer, mesh, mergeGeoms([
+    transformGeom(buildBox(0.06, isSuv ? 0.5 : 0.44, widthZ - 0.28, 0, 0, 0), 0, 0, isSuv ? 0.38 : 0.52, isSuv ? 0.92 : 0.82, isSuv ? 1.08 : 0.94, 0),
+    transformGeom(buildBox(0.06, isSuv ? 0.46 : 0.42, widthZ - 0.28, 0, 0, 0), 0, 0, isSuv ? -0.25 : -0.48, isSuv ? -1.25 : -1.04, isSuv ? 1.08 : 0.94, 0),
+    buildBox(isSuv ? 1.85 : 1.45, isSuv ? 0.38 : 0.32, widthZ - 0.18, isSuv ? -0.18 : -0.1, isSuv ? 1.12 : 0.95, 0),
+  ]), glassMat);
+
+  // Front/rear bumpers, grille, side skirts & SUV roof rails
+  const trimParts = [
+    buildBox(lengthX, 0.16, widthZ + 0.04, 0, 0.32, 0),
+    buildBox(0.08, 0.2, 0.82, lengthX / 2 - 0.02, 0.48, 0),
+    buildBox(0.1, 0.09, 0.18, 0.55, isSuv ? 0.88 : 0.78, widthZ / 2 + 0.05),
+    buildBox(0.1, 0.09, 0.18, 0.55, isSuv ? 0.88 : 0.78, -widthZ / 2 - 0.05),
+  ];
+  if (isSuv) {
+    trimParts.push(
+      buildBox(1.8, 0.06, 0.06, -0.2, 1.46, 0.56),
+      buildBox(1.8, 0.06, 0.06, -0.2, 1.46, -0.56),
+    );
+  }
+  addPrimitive(doc, buffer, mesh, mergeGeoms(trimParts), darkTrimMat);
+
+  // Chrome door handles & grille trim
+  addPrimitive(doc, buffer, mesh, mergeGeoms([
+    buildBox(0.18, 0.035, 0.04, 0.15, 0.68, widthZ / 2 + 0.015),
+    buildBox(0.18, 0.035, 0.04, -0.45, 0.68, widthZ / 2 + 0.015),
+    buildBox(0.18, 0.035, 0.04, 0.15, 0.68, -widthZ / 2 - 0.015),
+    buildBox(0.18, 0.035, 0.04, -0.45, 0.68, -widthZ / 2 - 0.015),
+    buildBox(0.05, 0.04, 0.86, lengthX / 2 - 0.01, 0.58, 0),
+  ]), chromeMat);
+
+  // Headlights & Taillights
+  addPrimitive(doc, buffer, mesh, mergeGeoms([
+    buildBox(0.06, 0.14, 0.28, lengthX / 2 - 0.04, 0.56, widthZ / 2 - 0.24),
+    buildBox(0.06, 0.14, 0.28, lengthX / 2 - 0.04, 0.56, -widthZ / 2 + 0.24),
+  ]), headMat);
+  addPrimitive(doc, buffer, mesh, mergeGeoms([
+    buildBox(0.06, 0.14, 0.3, -lengthX / 2 + 0.04, 0.58, widthZ / 2 - 0.24),
+    buildBox(0.06, 0.14, 0.3, -lengthX / 2 + 0.04, 0.58, -widthZ / 2 + 0.24),
+  ]), tailMat);
+
+  // 4 Tires & Alloy Rims (bottom touches y = 0 cleanly)
+  const tireGeoms = [];
+  const rimGeoms = [];
+  for (const sx of [-wheelX, wheelX]) {
+    for (const sz of [-wheelZ, wheelZ]) {
+      tireGeoms.push(transformGeom(buildCylinder(wheelR, wheelR, 0.22, 14, 0, 0, 0), Math.PI / 2, 0, 0, sx, wheelY, sz));
+      rimGeoms.push(transformGeom(buildCylinder(wheelR * 0.58, wheelR * 0.58, 0.235, 10, 0, 0, 0), Math.PI / 2, 0, 0, sx, wheelY, sz));
+    }
+  }
+  addPrimitive(doc, buffer, mesh, mergeGeoms(tireGeoms), tireMat);
+  addPrimitive(doc, buffer, mesh, mergeGeoms(rimGeoms), rimMat);
+
+  scene.addChild(doc.createNode(`StreetCar_${variant}`).setMesh(mesh));
+  return doc;
+}
+
+function buildStreetBenchDocument() {
+  const doc = new Document();
+  const buffer = doc.createBuffer();
+  const scene = doc.createScene('Scene');
+  const mesh = doc.createMesh('StreetBench');
+
+  const woodMat = createMat(doc, 'BenchWood', '#9c6644', 0.68, 0.04);
+  const ironMat = createMat(doc, 'BenchIron', '#2b2d42', 0.45, 0.72);
+
+  // Slatted seat & backrest planks
+  addPrimitive(doc, buffer, mesh, mergeGeoms([
+    buildBox(1.52, 0.04, 0.12, 0, 0.42, 0.16),
+    buildBox(1.52, 0.04, 0.12, 0, 0.42, 0.01),
+    buildBox(1.52, 0.04, 0.12, 0, 0.42, -0.14),
+    transformGeom(buildBox(1.52, 0.09, 0.035, 0, 0, 0), -0.15, 0, 0, 0, 0.62, -0.22),
+    transformGeom(buildBox(1.52, 0.09, 0.035, 0, 0, 0), -0.15, 0, 0, 0, 0.75, -0.24),
+  ]), woodMat);
+
+  // Cast-iron legs, armrests & back supports (bottom y = 0)
+  const ironParts = [];
+  for (const lx of [-0.66, 0.66]) {
+    ironParts.push(
+      buildBox(0.06, 0.42, 0.06, lx, 0.21, 0.18),
+      buildBox(0.06, 0.42, 0.06, lx, 0.21, -0.18),
+      buildBox(0.055, 0.05, 0.46, lx, 0.39, 0),
+      transformGeom(buildBox(0.05, 0.42, 0.05, 0, 0, 0), -0.15, 0, 0, lx, 0.62, -0.23),
+      buildBox(0.05, 0.16, 0.42, lx, 0.52, 0),
+    );
+  }
+  addPrimitive(doc, buffer, mesh, mergeGeoms(ironParts), ironMat);
+
+  scene.addChild(doc.createNode('StreetBenchNode').setMesh(mesh));
+  return doc;
+}
+
 function buildMallItemDocument(itemId) {
   const doc = new Document();
   const buffer = doc.createBuffer();
@@ -1870,9 +1992,12 @@ async function main() {
     { file: 'dish_menemen.glb', build: () => buildCookedDishDocument('menemen') },
     { file: 'dish_mantarli_makarna.glb', build: () => buildCookedDishDocument('mantarli_makarna') },
     { file: 'dish_pankek.glb', build: () => buildCookedDishDocument('pankek') },
-    // Couple Home Double Bed, Wardrobe & 11 Realistic 3D Mall Items
+    // Couple Home Double Bed, Wardrobe, Street Vehicles/Bench & 11 Realistic 3D Mall Items
     { file: 'home_double_bed.glb', build: buildHomeDoubleBedDocument },
     { file: 'home_wardrobe.glb', build: buildHomeWardrobeDocument },
+    { file: 'ext_prop_car_sedan.glb', build: () => buildStreetCarDocument('sedan') },
+    { file: 'ext_prop_car_suv.glb', build: () => buildStreetCarDocument('suv') },
+    { file: 'ext_prop_bench.glb', build: buildStreetBenchDocument },
     { file: 'item_monstera.glb', build: () => buildMallItemDocument('item_monstera') },
     { file: 'item_rose_vase.glb', build: () => buildMallItemDocument('item_rose_vase') },
     { file: 'item_ficus_tree.glb', build: () => buildMallItemDocument('item_ficus_tree') },

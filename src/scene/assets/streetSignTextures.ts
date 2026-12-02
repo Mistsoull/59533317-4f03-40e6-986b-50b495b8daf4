@@ -1,0 +1,259 @@
+import * as THREE from 'three';
+import type { Language } from '../../store/useLanguageStore';
+import type { ThemeMode } from '../../store/useThemeStore';
+
+export type StreetSignId =
+  | 'mall'
+  | 'pharmacy'
+  | 'pharmacy_cross'
+  | 'restaurant'
+  | 'market'
+  | 'cafe'
+  | 'bakery'
+  | 'bookstore'
+  | 'home';
+
+interface SignSpec {
+  trTitle: string;
+  deTitle: string;
+  trSub?: string;
+  deSub?: string;
+  bg: string;
+  bgBottom?: string;
+  border: string;
+  fg: string;
+  subFg?: string;
+  badge?: string;
+}
+
+const SIGN_SPECS: Record<StreetSignId, SignSpec> = {
+  mall: {
+    trTitle: 'BİZİM AVM',
+    deTitle: 'EINKAUFSZENTRUM',
+    trSub: 'ÇİÇEK · TEKNOLOJİ · MODA',
+    deSub: 'BLUMEN · TECHNIK · MODE',
+    bg: '#102247',
+    bgBottom: '#1c3b73',
+    border: '#eab308',
+    fg: '#fef9c3',
+    subFg: '#bae6fd',
+  },
+  pharmacy: {
+    trTitle: 'ECZANE',
+    deTitle: 'APOTHEKE',
+    trSub: 'SAĞLIK & BAKIM',
+    deSub: 'GESUNDHEIT',
+    bg: '#ffffff',
+    bgBottom: '#f8fafc',
+    border: '#dc2626',
+    fg: '#dc2626',
+    subFg: '#334155',
+    badge: 'E',
+  },
+  pharmacy_cross: {
+    trTitle: 'E',
+    deTitle: 'A',
+    bg: '#ffffff',
+    border: '#dc2626',
+    fg: '#dc2626',
+  },
+  restaurant: {
+    trTitle: 'BİZİM DÜKKAN',
+    deTitle: 'UNSER LADEN',
+    trSub: 'EV YAPIMI BİSTRO',
+    deSub: 'HAUSGEMACHTES BISTRO',
+    bg: '#3f2314',
+    bgBottom: '#29160c',
+    border: '#d97706',
+    fg: '#fef3c7',
+    subFg: '#fcd34d',
+  },
+  market: {
+    trTitle: 'MAHALLE MARKETİ',
+    deTitle: 'NACHBARSCHAFTSMARKT',
+    trSub: 'TAZE MANAV & ŞARKÜTERİ',
+    deSub: 'FRISCHES OBST & MEHR',
+    bg: '#14532d',
+    bgBottom: '#166534',
+    border: '#86efac',
+    fg: '#ffffff',
+    subFg: '#bbf7d0',
+  },
+  cafe: {
+    trTitle: 'KÖŞE KAFE',
+    deTitle: 'ECKEN-CAFÉ',
+    trSub: 'ESPRESSO · TATLI',
+    deSub: 'ESPRESSO · KUCHEN',
+    bg: '#432818',
+    bgBottom: '#2c180e',
+    border: '#ddb892',
+    fg: '#fff8ee',
+    subFg: '#e6ccb2',
+  },
+  bakery: {
+    trTitle: 'MAHALLE FIRINI',
+    deTitle: 'BÄCKEREI',
+    trSub: 'SICAK EKMEK & POĞAÇA',
+    deSub: 'FRISCHES BROT',
+    bg: '#78350f',
+    bgBottom: '#92400e',
+    border: '#fde68a',
+    fg: '#fffbeb',
+    subFg: '#fde68a',
+  },
+  bookstore: {
+    trTitle: 'KİTAPÇI',
+    deTitle: 'BUCHLADEN',
+    trSub: 'ROMAN · DERGİ · KAHVE',
+    deSub: 'BÜCHER & MEHR',
+    bg: '#581c2e',
+    bgBottom: '#3e1220',
+    border: '#f2cc8f',
+    fg: '#fff7ed',
+    subFg: '#f2cc8f',
+  },
+  home: {
+    trTitle: 'EVİMİZ · No: 12',
+    deTitle: 'ZUHAUSE · Nr. 12',
+    bg: '#fff8ed',
+    border: '#9c6644',
+    fg: '#4a2c18',
+  },
+};
+
+const signCache = new Map<string, THREE.CanvasTexture>();
+const skyCache = new Map<string, THREE.CanvasTexture>();
+const awningCache = new Map<string, THREE.CanvasTexture>();
+
+export function getStreetSignTexture(id: StreetSignId, lang: Language): THREE.CanvasTexture {
+  const key = `${id}:${lang}`;
+  const existing = signCache.get(key);
+  if (existing) return existing;
+
+  const spec = SIGN_SPECS[id];
+  const isSquare = id === 'pharmacy_cross';
+  const width = isSquare ? 256 : 640;
+  const height = isSquare ? 256 : spec.trSub ? 192 : 144;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d')!;
+
+  const grad = ctx.createLinearGradient(0, 0, 0, height);
+  grad.addColorStop(0, spec.bg);
+  grad.addColorStop(1, spec.bgBottom ?? spec.bg);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.strokeStyle = spec.border;
+  ctx.lineWidth = isSquare ? 20 : 12;
+  ctx.strokeRect(isSquare ? 14 : 10, isSquare ? 14 : 10, width - (isSquare ? 28 : 20), height - (isSquare ? 28 : 20));
+
+  const title = lang === 'de' ? spec.deTitle : spec.trTitle;
+  const sub = lang === 'de' ? spec.deSub : spec.trSub;
+
+  if (isSquare) {
+    ctx.fillStyle = spec.fg;
+    ctx.font = '900 176px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(title, width / 2, height / 2 + 6);
+  } else {
+    ctx.fillStyle = spec.fg;
+    const fontSize = title.length > 16 ? 48 : title.length > 11 ? 56 : 66;
+    ctx.font = `900 ${fontSize}px "Segoe UI", system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(title, width / 2, sub ? height * 0.41 : height * 0.52);
+
+    if (sub) {
+      ctx.fillStyle = spec.subFg ?? spec.fg;
+      ctx.font = '700 26px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText(sub, width / 2, height * 0.74);
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  signCache.set(key, tex);
+  return tex;
+}
+
+export function getSkyGradientTexture(theme: ThemeMode): THREE.CanvasTexture {
+  const existing = skyCache.get(theme);
+  if (existing) return existing;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d')!;
+
+  const grad = ctx.createLinearGradient(0, 0, 0, 512);
+  if (theme === 'light') {
+    grad.addColorStop(0, '#5ea8ea');
+    grad.addColorStop(0.55, '#a8d5f7');
+    grad.addColorStop(1, '#e6f3fc');
+  } else {
+    grad.addColorStop(0, '#0b1021');
+    grad.addColorStop(0.6, '#182442');
+    grad.addColorStop(1, '#2a3759');
+  }
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 512);
+
+  if (theme === 'light') {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+    for (const [cx, cy, rx, ry] of [
+      [54, 145, 42, 16],
+      [184, 115, 50, 18],
+      [124, 210, 38, 14],
+    ]) {
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else {
+    ctx.fillStyle = 'rgba(255, 248, 220, 0.7)';
+    for (let i = 0; i < 28; i += 1) {
+      const sx = (i * 53 + 17) % 256;
+      const sy = (i * 37 + 11) % 300;
+      ctx.fillRect(sx, sy, 2, 2);
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  skyCache.set(theme, tex);
+  return tex;
+}
+
+export function getStripedAwningTexture(colorA: string, colorB: string): THREE.CanvasTexture {
+  const key = `${colorA}:${colorB}`;
+  const existing = awningCache.get(key);
+  if (existing) return existing;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d')!;
+  const stripeW = 32;
+  for (let x = 0; x < 256; x += stripeW) {
+    ctx.fillStyle = (x / stripeW) % 2 === 0 ? colorA : colorB;
+    ctx.fillRect(x, 0, stripeW, 128);
+  }
+  ctx.fillStyle = 'rgba(0,0,0,0.14)';
+  ctx.fillRect(0, 110, 256, 18);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.repeat.set(3, 1);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  awningCache.set(key, tex);
+  return tex;
+}

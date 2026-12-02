@@ -39,7 +39,26 @@ export type AssetId =
   | 'item_floor_lamp'
   | 'item_clothes_rack'
   | 'item_full_mirror'
-  | 'item_dresser';
+  | 'item_dresser'
+  | 'ext_bldg_home'
+  | 'ext_bldg_bookstore'
+  | 'ext_bldg_cafe'
+  | 'ext_bldg_restaurant'
+  | 'ext_bldg_bakery'
+  | 'ext_bldg_market'
+  | 'ext_bldg_mall'
+  | 'ext_bldg_pharmacy'
+  | 'ext_bldg_end_house'
+  | 'ext_bldg_end_apt'
+  | 'ext_prop_tree_common'
+  | 'ext_prop_tree_birch'
+  | 'ext_prop_bush'
+  | 'ext_prop_flowers'
+  | 'ext_prop_streetlight'
+  | 'ext_prop_traffic_light'
+  | 'ext_prop_car_sedan'
+  | 'ext_prop_car_suv'
+  | 'ext_prop_bench';
 
 export interface AssetManifestEntry {
   id: AssetId;
@@ -103,4 +122,24 @@ export const ASSET_MANIFEST: Record<AssetId, AssetManifestEntry> = {
   item_clothes_rack: { id: 'item_clothes_rack', mode: 'glb', glbFile: 'item_clothes_rack.glb', skinned: false, scale: 1 },
   item_full_mirror: { id: 'item_full_mirror', mode: 'glb', glbFile: 'item_full_mirror.glb', skinned: false, scale: 1 },
   item_dresser: { id: 'item_dresser', mode: 'glb', glbFile: 'item_dresser.glb', skinned: false, scale: 1 },
+
+  ext_bldg_home: { id: 'ext_bldg_home', mode: 'glb', glbFile: 'ext_bldg_home.glb', skinned: false, scale: 1 },
+  ext_bldg_bookstore: { id: 'ext_bldg_bookstore', mode: 'glb', glbFile: 'ext_bldg_bookstore.glb', skinned: false, scale: 1 },
+  ext_bldg_cafe: { id: 'ext_bldg_cafe', mode: 'glb', glbFile: 'ext_bldg_cafe.glb', skinned: false, scale: 1 },
+  ext_bldg_restaurant: { id: 'ext_bldg_restaurant', mode: 'glb', glbFile: 'ext_bldg_restaurant.glb', skinned: false, scale: 1 },
+  ext_bldg_bakery: { id: 'ext_bldg_bakery', mode: 'glb', glbFile: 'ext_bldg_bakery.glb', skinned: false, scale: 1 },
+  ext_bldg_market: { id: 'ext_bldg_market', mode: 'glb', glbFile: 'ext_bldg_market.glb', skinned: false, scale: 1 },
+  ext_bldg_mall: { id: 'ext_bldg_mall', mode: 'glb', glbFile: 'ext_bldg_mall.glb', skinned: false, scale: 1 },
+  ext_bldg_pharmacy: { id: 'ext_bldg_pharmacy', mode: 'glb', glbFile: 'ext_bldg_pharmacy.glb', skinned: false, scale: 1 },
+  ext_bldg_end_house: { id: 'ext_bldg_end_house', mode: 'glb', glbFile: 'ext_bldg_end_house.glb', skinned: false, scale: 1 },
+  ext_bldg_end_apt: { id: 'ext_bldg_end_apt', mode: 'glb', glbFile: 'ext_bldg_end_apt.glb', skinned: false, scale: 1 },
+  ext_prop_tree_common: { id: 'ext_prop_tree_common', mode: 'glb', glbFile: 'ext_prop_tree_common.glb', skinned: false, scale: 1 },
+  ext_prop_tree_birch: { id: 'ext_prop_tree_birch', mode: 'glb', glbFile: 'ext_prop_tree_birch.glb', skinned: false, scale: 1 },
+  ext_prop_bush: { id: 'ext_prop_bush', mode: 'glb', glbFile: 'ext_prop_bush.glb', skinned: false, scale: 1 },
+  ext_prop_flowers: { id: 'ext_prop_flowers', mode: 'glb', glbFile: 'ext_prop_flowers.glb', skinned: false, scale: 1 },
+  ext_prop_streetlight: { id: 'ext_prop_streetlight', mode: 'glb', glbFile: 'ext_prop_streetlight.glb', skinned: false, scale: 1 },
+  ext_prop_traffic_light: { id: 'ext_prop_traffic_light', mode: 'glb', glbFile: 'ext_prop_traffic_light.glb', skinned: false, scale: 1 },
+  ext_prop_car_sedan: { id: 'ext_prop_car_sedan', mode: 'glb', glbFile: 'ext_prop_car_sedan.glb', skinned: false, scale: 1 },
+  ext_prop_car_suv: { id: 'ext_prop_car_suv', mode: 'glb', glbFile: 'ext_prop_car_suv.glb', skinned: false, scale: 1 },
+  ext_prop_bench: { id: 'ext_prop_bench', mode: 'glb', glbFile: 'ext_prop_bench.glb', skinned: false, scale: 1 },
 };

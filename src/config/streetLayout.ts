@@ -1,18 +1,19 @@
+import type { AssetId } from '../scene/assets/assetManifest';
 import type { Aabb2D, RoomBounds, RoomDoorDef, RoomId } from './kitchenLayout';
 
 export const STREET_BOUNDS: RoomBounds = {
-  minX: -9.5,
-  maxX: 9.5,
+  minX: -16.5,
+  maxX: 18.0,
   minZ: -2.2,
-  maxZ: 3.0,
+  maxZ: 3.3,
 };
 
 export const STREET_TO_HOME_DOOR: RoomDoorDef = {
   targetRoom: 'home',
   label: 'Evimiz',
   icon: '🏠',
-  position: [-6.8, 0, -2.28],
-  interactionPoint: [-6.8, -1.42],
+  position: [-10.4, 0, -2.28],
+  interactionPoint: [-10.4, -1.35],
   facingAngle: Math.PI,
 };
 
@@ -20,8 +21,8 @@ export const STREET_TO_RESTAURANT_DOOR: RoomDoorDef = {
   targetRoom: 'restaurant',
   label: 'Bizim Dükkan',
   icon: '🍽️',
-  position: [-1.6, 0, -2.28],
-  interactionPoint: [-1.6, -1.42],
+  position: [-2.2, 0, -2.28],
+  interactionPoint: [-2.2, -1.35],
   facingAngle: Math.PI,
 };
 
@@ -29,8 +30,8 @@ export const STREET_TO_MARKET_DOOR: RoomDoorDef = {
   targetRoom: 'market',
   label: 'Mahalle Marketi',
   icon: '🛒',
-  position: [3.5, 0, -2.28],
-  interactionPoint: [3.5, -1.42],
+  position: [5.9, 0, -2.28],
+  interactionPoint: [5.9, -1.35],
   facingAngle: Math.PI,
 };
 
@@ -38,8 +39,8 @@ export const STREET_TO_MALL_DOOR: RoomDoorDef = {
   targetRoom: 'mall',
   label: 'AVM',
   icon: '🏬',
-  position: [6.8, 0, -2.28],
-  interactionPoint: [6.8, -1.42],
+  position: [11.8, 0, -2.28],
+  interactionPoint: [11.8, -1.35],
   facingAngle: Math.PI,
 };
 
@@ -52,6 +53,7 @@ export const STREET_DOORS: readonly RoomDoorDef[] = [
 
 export interface DecorativeShopDef {
   id: 'cafe' | 'bakery' | 'bookstore' | 'pharmacy';
+  assetId: AssetId;
   x: number;
   width: number;
   wallColor: string;
@@ -64,8 +66,9 @@ export interface DecorativeShopDef {
 export const DECORATIVE_STREET_SHOPS: readonly DecorativeShopDef[] = [
   {
     id: 'bookstore',
-    x: -9.2,
-    width: 2.1,
+    assetId: 'ext_bldg_bookstore',
+    x: -14.2,
+    width: 2.7,
     wallColor: '#eadbc8',
     awningColor: '#6d597a',
     icon: '📚',
@@ -74,8 +77,9 @@ export const DECORATIVE_STREET_SHOPS: readonly DecorativeShopDef[] = [
   },
   {
     id: 'cafe',
-    x: -4.2,
-    width: 2.2,
+    assetId: 'ext_bldg_cafe',
+    x: -6.4,
+    width: 2.8,
     wallColor: '#f3e2cf',
     awningColor: '#bc6c25',
     icon: '☕',
@@ -84,8 +88,9 @@ export const DECORATIVE_STREET_SHOPS: readonly DecorativeShopDef[] = [
   },
   {
     id: 'bakery',
-    x: 1.0,
-    width: 2.2,
+    assetId: 'ext_bldg_bakery',
+    x: 1.9,
+    width: 2.7,
     wallColor: '#fff1db',
     awningColor: '#d97706',
     icon: '🥖',
@@ -94,8 +99,9 @@ export const DECORATIVE_STREET_SHOPS: readonly DecorativeShopDef[] = [
   },
   {
     id: 'pharmacy',
-    x: 9.2,
-    width: 2.1,
+    assetId: 'ext_bldg_pharmacy',
+    x: 16.9,
+    width: 2.4,
     wallColor: '#e8f5ee',
     awningColor: '#2a9d8f',
     icon: '💊',
@@ -105,23 +111,26 @@ export const DECORATIVE_STREET_SHOPS: readonly DecorativeShopDef[] = [
 ];
 
 export const STREET_OBSTACLES: readonly Aabb2D[] = [
-  { id: 'street_bench_left', minX: -4.65, maxX: -3.45, minZ: 0.15, maxZ: 0.78 },
-  { id: 'street_bench_right', minX: 0.45, maxX: 1.65, minZ: 0.15, maxZ: 0.78 },
-  { id: 'street_tree_left', minX: -8.35, maxX: -7.65, minZ: 0.15, maxZ: 0.85 },
-  { id: 'street_tree_right', minX: 4.95, maxX: 5.65, minZ: 0.15, maxZ: 0.85 },
+  { id: 'street_cafe_tables', minX: -7.5, maxX: -5.3, minZ: -1.65, maxZ: -0.75 },
+  { id: 'street_bench_west', minX: -12.6, maxX: -11.0, minZ: 0.25, maxZ: 0.95 },
+  { id: 'street_bench_center', minX: -0.4, maxX: 1.2, minZ: 0.25, maxZ: 0.95 },
+  { id: 'street_bench_mall', minX: 8.6, maxX: 10.2, minZ: 0.25, maxZ: 0.95 },
+  { id: 'street_tree_left', minX: -16.0, maxX: -15.2, minZ: 0.2, maxZ: 0.9 },
+  { id: 'street_tree_mid', minX: 3.9, maxX: 4.7, minZ: 0.2, maxZ: 0.9 },
+  { id: 'street_tree_right', minX: 18.4, maxX: 19.2, minZ: 0.2, maxZ: 0.9 },
 ];
 
 export function getStreetSpawnForSource(fromRoom: RoomId): readonly [number, number] {
   switch (fromRoom) {
     case 'home':
-      return [-6.8, -0.95];
+      return [-10.4, -0.95];
     case 'restaurant':
     case 'kitchen':
-      return [-1.6, -0.95];
+      return [-2.2, -0.95];
     case 'market':
-      return [3.5, -0.95];
+      return [5.9, -0.95];
     case 'mall':
-      return [6.8, -0.95];
+      return [11.8, -0.95];
     default:
       return [0, -0.95];
   }

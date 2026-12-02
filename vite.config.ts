@@ -24,6 +24,7 @@ export default defineConfig({
         'draco/draco_wasm_wrapper.js',
         'draco/draco_decoder.js',
         'models/*.glb',
+        'textures/*.jpg',
       ],
       manifest: {
         name: 'Bizim Mutfak — 2 Kişilik 3D Mutfak',
@@ -57,7 +58,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,wasm,glb}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,jpg,svg,wasm,glb}'],
         maximumFileSizeToCacheInBytes: 16 * 1024 * 1024,
         runtimeCaching: [
           {

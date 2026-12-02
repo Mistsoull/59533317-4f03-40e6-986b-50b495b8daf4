@@ -56,6 +56,7 @@ class LocationSyncController {
 
   public stop(): void {
     this.active = false;
+    this.lastPersisted = null;
     if (this.watchId !== null && typeof navigator !== 'undefined' && 'geolocation' in navigator) {
       navigator.geolocation.clearWatch(this.watchId);
     }

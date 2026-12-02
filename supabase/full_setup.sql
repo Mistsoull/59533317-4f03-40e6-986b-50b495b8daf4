@@ -1168,11 +1168,11 @@ BEGIN
   WHERE id = p_order_id;
 
   UPDATE public.home_state
-  SET coins = coins + v_reward + v_tip,
-      served_orders_count = served_orders_count + 1,
-      service_streak = service_streak + 1,
+  SET coins = public.home_state.coins + v_reward + v_tip,
+      served_orders_count = public.home_state.served_orders_count + 1,
+      service_streak = public.home_state.service_streak + 1,
       updated_at = now()
-  WHERE id = 'home'
+  WHERE public.home_state.id = 'home'
   RETURNING public.home_state.coins, public.home_state.service_streak
   INTO v_coins, v_streak;
 
@@ -1434,10 +1434,14 @@ DROP POLICY IF EXISTS "authenticated_read_home_owned_items" ON public.home_owned
 CREATE POLICY "authenticated_read_home_owned_items" ON public.home_owned_items
   FOR SELECT TO authenticated USING (true);
 
+DROP FUNCTION IF EXISTS public.buy_mall_item(text, text, integer);
+DROP FUNCTION IF EXISTS public.buy_mall_item(text, text, integer, integer);
+
 CREATE OR REPLACE FUNCTION public.buy_mall_item(
   p_item_id text,
   p_category text,
-  p_unit_price integer
+  p_unit_price integer,
+  p_qty integer DEFAULT 1
 )
 RETURNS TABLE(ok boolean, new_coins integer, new_quantity integer, error_code text)
 LANGUAGE plpgsql
@@ -1446,6 +1450,8 @@ SET search_path = public
 AS $$
 DECLARE
   v_profile text := public.current_profile_id();
+  v_req_qty integer := COALESCE(p_qty, 1);
+  v_total integer;
   v_coins integer;
   v_qty integer;
 BEGIN
@@ -1454,9 +1460,13 @@ BEGIN
     RETURN;
   END IF;
 
-  IF p_unit_price <= 0 OR p_category NOT IN ('florist', 'tech', 'clothing', 'tshirt') THEN
+  IF p_unit_price <= 0 OR v_req_qty < 1 OR v_req_qty > 99 OR p_category NOT IN ('florist', 'tech', 'clothing', 'tshirt') THEN
     RETURN QUERY SELECT false, 0, 0, 'INVALID_ARGS';
     RETURN;
+  END IF;
+
+  IF p_category = 'tshirt' THEN
+    v_req_qty := 1;
   END IF;
 
   SELECT coins INTO v_coins FROM public.home_state WHERE id = 'home' FOR UPDATE;
@@ -1473,21 +1483,23 @@ BEGIN
     END IF;
   END IF;
 
-  IF v_coins < p_unit_price THEN
+  v_total := p_unit_price * v_req_qty;
+
+  IF v_coins < v_total THEN
     RETURN QUERY SELECT false, v_coins, 0, 'INSUFFICIENT_COINS';
     RETURN;
   END IF;
 
   UPDATE public.home_state
-  SET coins = coins - p_unit_price,
+  SET coins = public.home_state.coins - v_total,
       updated_at = now()
   WHERE id = 'home'
   RETURNING coins INTO v_coins;
 
   INSERT INTO public.home_owned_items (item_id, category, quantity)
-  VALUES (p_item_id, p_category, 1)
+  VALUES (p_item_id, p_category, v_req_qty)
   ON CONFLICT (item_id) DO UPDATE
-  SET quantity = public.home_owned_items.quantity + 1,
+  SET quantity = public.home_owned_items.quantity + EXCLUDED.quantity,
       updated_at = now()
   RETURNING quantity INTO v_qty;
 
@@ -1704,7 +1716,7 @@ END $$;
 GRANT EXECUTE ON FUNCTION public.update_my_profile(text, text, text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.update_my_tshirt(text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.send_chat_message(text) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.buy_mall_item(text, text, integer) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.buy_mall_item(text, text, integer, integer) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.place_home_item(text, double precision, double precision, integer) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.move_home_item(uuid, double precision, double precision, integer) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.remove_home_item(uuid) TO authenticated;

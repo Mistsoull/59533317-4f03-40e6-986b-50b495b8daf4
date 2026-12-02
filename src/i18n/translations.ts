@@ -129,7 +129,7 @@ interface TranslationBundle {
   mallSubtitle: string;
   mallShops: Record<MallShopId, { label: string; subtitle: string }>;
   mallInHomeCount: (n: number) => string;
-  mallBoughtFurnitureToast: (name: string) => string;
+  mallBoughtFurnitureToast: (name: string, qty?: number) => string;
   mallBoughtTshirtToast: (name: string) => string;
 
   // Restaurant, Orders, Waiter & Service Pass
@@ -161,6 +161,8 @@ interface TranslationBundle {
   orderDispatchedToast: (tableNum: number, dishName: string, totalCoins: number, tipCoins: number) => string;
   orderExpiredToast: string;
   orderAlreadyHandledToast: string;
+  missingCookedDishToast: string;
+  orderServeFailedToast: string;
   noActiveOrdersHint: string;
   restaurantClosedHint: string;
   waitingOrdersHeading: string;
@@ -186,8 +188,11 @@ interface TranslationBundle {
   inFridgeCount: (n: number) => string;
   buying: string;
   buyOne: (price: number) => string;
+  buyQty: (qty: number, totalPrice: number) => string;
+  decreaseQtyAria: string;
+  increaseQtyAria: string;
   notEnoughCoins: string;
-  boughtToast: (name: string) => string;
+  boughtToast: (name: string, qty?: number) => string;
   buyFailedToast: string;
   pantrySupportText: string;
   pantrySupportBtn: string;
@@ -385,7 +390,10 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
       clothing: { label: 'Kıyafet', subtitle: 'Tişörtler & Yatak Odası' },
     },
     mallInHomeCount: (n) => `Sende: ×${n}`,
-    mallBoughtFurnitureToast: (name) => `🛍️ ${name} alındı! Evde "Düzenle" ile yerleştirebilirsin.`,
+    mallBoughtFurnitureToast: (name, qty = 1) =>
+      qty > 1
+        ? `🛍️ ${qty}× ${name} alındı! Evde "Düzenle" ile yerleştirebilirsin.`
+        : `🛍️ ${name} alındı! Evde "Düzenle" ile yerleştirebilirsin.`,
     mallBoughtTshirtToast: (name) => `👕 ${name} alındı ve üstüne giyildi!`,
 
     ordersHudBtn: 'Siparişler',
@@ -418,6 +426,8 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
         : `🤵 Garson Masa ${tableNum} için ${dishName} götürüyor! +${totalCoins} 🪙`,
     orderExpiredToast: '😔 Bir müşteri beklemekten yorulup masadan kalktı.',
     orderAlreadyHandledToast: 'Bu sipariş az önce teslim edildi veya süresi doldu.',
+    missingCookedDishToast: 'Bu yemekten hazır tabak kalmadı.',
+    orderServeFailedToast: 'Sipariş şu an gönderilemedi, lütfen tekrar dene.',
     noActiveOrdersHint: 'Şu an bekleyen müşteri yok — yeni misafir kapıda!',
     restaurantClosedHint: 'Müşteri kabul etmek için "Servisi Aç" butonuna dokun.',
     waitingOrdersHeading: 'Bekleyen Müşteri Siparişleri',
@@ -450,8 +460,14 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
     inFridgeCount: (n) => `Dolapta: ×${n}`,
     buying: 'Alınıyor...',
     buyOne: (price) => `+1 Al · 🪙 ${price}`,
+    buyQty: (qty, totalPrice) => `+${qty} Al · 🪙 ${totalPrice}`,
+    decreaseQtyAria: 'Adeti azalt',
+    increaseQtyAria: 'Adeti artır',
     notEnoughCoins: 'Yeterli coin yok! Yemek pişirerek coin kazanabilirsin.',
-    boughtToast: (name) => `${name} alındı ve evdeki buzdolabına gönderildi!`,
+    boughtToast: (name, qty = 1) =>
+      qty > 1
+        ? `${qty}× ${name} alındı ve evdeki buzdolabına gönderildi!`
+        : `${name} alındı ve evdeki buzdolabına gönderildi!`,
     buyFailedToast: 'Satın alma tamamlanamadı.',
     pantrySupportText: 'Kasa ve dolap neredeyse boş! Ücretsiz destek paketi alabilirsin.',
     pantrySupportBtn: '+50 Coin Al',
@@ -745,7 +761,10 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
       clothing: { label: 'Mode & Möbel', subtitle: 'T-Shirts & Schlafzimmer' },
     },
     mallInHomeCount: (n) => `Besitz: ×${n}`,
-    mallBoughtFurnitureToast: (name) => `🛍️ ${name} gekauft! Zu Hause über „Einrichten“ platzieren.`,
+    mallBoughtFurnitureToast: (name, qty = 1) =>
+      qty > 1
+        ? `🛍️ ${qty}× ${name} gekauft! Zu Hause über „Einrichten“ platzieren.`
+        : `🛍️ ${name} gekauft! Zu Hause über „Einrichten“ platzieren.`,
     mallBoughtTshirtToast: (name) => `👕 ${name} gekauft und direkt angezogen!`,
 
     ordersHudBtn: 'Bestellungen',
@@ -778,6 +797,8 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
         : `🤵 Kellner bringt ${dishName} an Tisch ${tableNum}! +${totalCoins} 🪙`,
     orderExpiredToast: '😔 Ein Gast hat zu lange gewartet und ist gegangen.',
     orderAlreadyHandledToast: 'Diese Bestellung wurde bereits erledigt oder ist abgelaufen.',
+    missingCookedDishToast: 'Kein fertiger Teller mehr vorhanden.',
+    orderServeFailedToast: 'Bestellung konnte gerade nicht gesendet werden, bitte erneut versuchen.',
     noActiveOrdersHint: 'Gerade keine offenen Bestellungen — Gäste sind gleich da!',
     restaurantClosedHint: 'Tippe auf „Öffnen“, um Gäste ins Restaurant einzuladen.',
     waitingOrdersHeading: 'Offene Gästebestellungen',
@@ -810,8 +831,14 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
     inFridgeCount: (n) => `Im Kühlschrank: ×${n}`,
     buying: 'Kauft...',
     buyOne: (price) => `+1 Kaufen · 🪙 ${price}`,
+    buyQty: (qty, totalPrice) => `+${qty} Kaufen · 🪙 ${totalPrice}`,
+    decreaseQtyAria: 'Menge verringern',
+    increaseQtyAria: 'Menge erhöhen',
     notEnoughCoins: 'Nicht genug Münzen! Koche ein Gericht, um Münzen zu verdienen.',
-    boughtToast: (name) => `${name} gekauft und in den Kühlschrank gelegt!`,
+    boughtToast: (name, qty = 1) =>
+      qty > 1
+        ? `${qty}× ${name} gekauft und in den Kühlschrank gelegt!`
+        : `${name} gekauft und in den Kühlschrank gelegt!`,
     buyFailedToast: 'Kauf fehlgeschlagen.',
     pantrySupportText: 'Kasse und Kühlschrank sind fast leer! Hol dir ein gratis Hilfspaket.',
     pantrySupportBtn: '+50 Münzen',

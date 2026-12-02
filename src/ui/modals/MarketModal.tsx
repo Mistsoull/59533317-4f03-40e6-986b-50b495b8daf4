@@ -1,9 +1,15 @@
-import { useState } from 'react';
-import { Gift } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Gift, Minus, Plus } from 'lucide-react';
 import { INGREDIENTS, MARKET_ITEMS } from '../../config/ingredients';
 import { MARKET_STALLS, MARKET_STALL_LIST, type MarketStallId } from '../../config/marketLayout';
 import { RECIPE_LIST } from '../../config/recipes';
 import { kitchenAudio } from '../../domain/audio';
+import {
+  clampPurchaseQuantity,
+  computePurchaseTotal,
+  getMaxAffordableQuantity,
+  stepPurchaseQuantity,
+} from '../../domain/shopRules';
 import { needsPantrySupport } from '../../domain/stationRules';
 import { getTranslations } from '../../i18n/translations';
 import { buyIngredient, claimPantrySupport } from '../../services/supabase/homeRepository';
@@ -20,6 +26,11 @@ export function MarketModal({ open, onClose }: { open: boolean; onClose: () => v
   const lang = useLanguageStore((s) => s.lang);
   const t = getTranslations(lang);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [quantities, setQuantities] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    if (!open) setQuantities({});
+  }, [open]);
 
   const canClaimSupport = needsPantrySupport(coins, inventory, RECIPE_LIST);
 
@@ -31,22 +42,33 @@ export function MarketModal({ open, onClose }: { open: boolean; onClose: () => v
           .filter((x): x is NonNullable<typeof x> => Boolean(x))
       : MARKET_ITEMS;
 
-  const handleBuy = async (itemId: string, displayName: string, price: number) => {
+  const adjustQty = (itemId: string, delta: number, unitPrice: number) => {
+    kitchenAudio.unlockSync();
+    kitchenAudio.playTap();
+    setQuantities((prev) => ({
+      ...prev,
+      [itemId]: stepPurchaseQuantity(prev[itemId] ?? 1, delta, unitPrice, coins),
+    }));
+  };
+
+  const handleBuy = async (itemId: string, displayName: string, unitPrice: number, qty: number) => {
     if (busyId) return;
     kitchenAudio.unlockSync();
-    if (coins < price) {
+    const total = computePurchaseTotal(qty, unitPrice);
+    if (coins < total) {
       kitchenAudio.playError();
       pushToast(t.notEnoughCoins, 'warn');
       return;
     }
 
     setBusyId(itemId);
-    const res = await buyIngredient(itemId, 1, price);
+    const res = await buyIngredient(itemId, qty, unitPrice);
     setBusyId(null);
 
     if (res.ok) {
       kitchenAudio.playCoin();
-      pushToast(t.boughtToast(displayName), 'success');
+      pushToast(t.boughtToast(displayName, qty), 'success');
+      setQuantities((prev) => ({ ...prev, [itemId]: 1 }));
     } else {
       kitchenAudio.playError();
       pushToast(t.buyFailedToast, 'warn');
@@ -127,7 +149,13 @@ export function MarketModal({ open, onClose }: { open: boolean; onClose: () => v
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
         {visibleItems.map((item) => {
           const stock = inventory[item.id] ?? 0;
-          const affordable = coins >= item.price;
+          const qty = clampPurchaseQuantity(quantities[item.id] ?? 1, item.price, coins);
+          const maxQty = getMaxAffordableQuantity(item.price, coins);
+          const totalPrice = computePurchaseTotal(qty, item.price);
+          const affordable = coins >= totalPrice;
+          const isBusy = busyId === item.id;
+          const canInc = !isBusy && qty < maxQty && coins >= (qty + 1) * item.price;
+          const canDec = !isBusy && qty > 1;
           const label = t.ingredients[item.id] ?? item.name;
           return (
             <div
@@ -138,20 +166,48 @@ export function MarketModal({ open, onClose }: { open: boolean; onClose: () => v
                 <span className="text-2xl leading-none" aria-hidden="true">
                   {item.icon}
                 </span>
-                <div>
-                  <p className="text-xs font-extrabold">{label}</p>
-                  <p className="text-[11px] ui-muted">{t.inFridgeCount(stock)}</p>
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-extrabold">{label}</p>
+                  <p className="text-[11px] ui-muted">
+                    {t.inFridgeCount(stock)} · 🪙 {item.price}
+                  </p>
                 </div>
               </div>
 
-              <button
-                type="button"
-                disabled={!affordable || busyId === item.id}
-                onClick={() => handleBuy(item.id, label, item.price)}
-                className="w-full rounded-xl bg-[#e07a5f] px-3 py-2 text-xs font-extrabold text-white shadow-xs transition active:scale-95 disabled:opacity-40"
-              >
-                {busyId === item.id ? t.buying : t.buyOne(item.price)}
-              </button>
+              <div className="flex flex-col gap-1.5">
+                <div className="ui-subtle flex items-center justify-between rounded-xl px-1.5 py-1">
+                  <button
+                    type="button"
+                    aria-label={`${label} - ${t.decreaseQtyAria}`}
+                    disabled={!canDec}
+                    onClick={() => adjustQty(item.id, -1, item.price)}
+                    className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/75 text-stone-800 shadow-2xs transition active:scale-90 disabled:opacity-35 dark:bg-stone-800 dark:text-stone-100"
+                  >
+                    <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                  <span className="min-w-[2ch] text-center text-xs font-extrabold tabular-nums">
+                    {qty}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={`${label} - ${t.increaseQtyAria}`}
+                    disabled={!canInc}
+                    onClick={() => adjustQty(item.id, 1, item.price)}
+                    className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/75 text-stone-800 shadow-2xs transition active:scale-90 disabled:opacity-35 dark:bg-stone-800 dark:text-stone-100"
+                  >
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={!affordable || isBusy}
+                  onClick={() => handleBuy(item.id, label, item.price, qty)}
+                  className="w-full rounded-xl bg-[#e07a5f] px-3 py-2 text-xs font-extrabold text-white shadow-xs transition active:scale-95 disabled:opacity-40"
+                >
+                  {isBusy ? t.buying : t.buyQty(qty, totalPrice)}
+                </button>
+              </div>
             </div>
           );
         })}

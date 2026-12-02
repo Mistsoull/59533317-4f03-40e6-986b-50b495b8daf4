@@ -622,16 +622,20 @@ export function localBuyMallItem(
   itemId: string,
   category: string,
   unitPrice: number,
+  qty = 1,
 ): { ok: boolean; errorCode?: string; snapshot: HomeSnapshot } {
   const snapshot = readLocalHome();
+  const safeQty =
+    category === 'tshirt' ? 1 : Math.max(1, Math.min(99, Math.floor(Number(qty) || 1)));
   if (category === 'tshirt' && (snapshot.ownedItems[itemId] ?? 0) >= 1) {
     return { ok: false, errorCode: 'ALREADY_OWNED', snapshot };
   }
-  if (snapshot.coins < unitPrice) {
+  const totalCost = unitPrice * safeQty;
+  if (snapshot.coins < totalCost) {
     return { ok: false, errorCode: 'INSUFFICIENT_COINS', snapshot };
   }
-  snapshot.coins -= unitPrice;
-  snapshot.ownedItems[itemId] = (snapshot.ownedItems[itemId] ?? 0) + 1;
+  snapshot.coins -= totalCost;
+  snapshot.ownedItems[itemId] = (snapshot.ownedItems[itemId] ?? 0) + safeQty;
   writeLocalHome(snapshot);
   return { ok: true, snapshot };
 }

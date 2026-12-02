@@ -1,7 +1,14 @@
 import { useEffect, useState } from 'react';
+import { Minus, Plus } from 'lucide-react';
 import { MALL_CATALOG, type MallItemDef, type MallShopId } from '../../config/mallCatalog';
 import type { ProfileId } from '../../config/profiles';
 import { kitchenAudio } from '../../domain/audio';
+import {
+  clampPurchaseQuantity,
+  computePurchaseTotal,
+  getMaxAffordableQuantity,
+  stepPurchaseQuantity,
+} from '../../domain/shopRules';
 import { getTranslations } from '../../i18n/translations';
 import { buyMallItem } from '../../services/supabase/homeRepository';
 import { useGameStore } from '../../store/useGameStore';
@@ -27,12 +34,15 @@ export function MallShopModal({ profileId: _profileId }: MallShopModalProps) {
 
   const [tab, setTab] = useState<MallShopId | 'all'>(activeMallShop);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [quantities, setQuantities] = useState<Record<string, number>>({});
 
   const open = activeOverlay === 'mall_shop';
 
   useEffect(() => {
     if (open) {
       setTab(activeMallShop);
+    } else {
+      setQuantities({});
     }
   }, [open, activeMallShop]);
 
@@ -42,19 +52,30 @@ export function MallShopModal({ profileId: _profileId }: MallShopModalProps) {
   const localizedName = (item: MallItemDef) => (lang === 'de' ? item.nameDe : item.nameTr);
   const localizedDesc = (item: MallItemDef) => (lang === 'de' ? item.descDe : item.descTr);
 
-  const handleBuy = async (item: MallItemDef) => {
+  const adjustQty = (item: MallItemDef, delta: number) => {
+    kitchenAudio.unlockSync();
+    kitchenAudio.playTap();
+    setQuantities((prev) => ({
+      ...prev,
+      [item.id]: stepPurchaseQuantity(prev[item.id] ?? 1, delta, item.price, coins),
+    }));
+  };
+
+  const handleBuy = async (item: MallItemDef, qty = 1) => {
     if (busyId) return;
     kitchenAudio.unlockSync();
     kitchenAudio.playTap();
 
-    if (coins < item.price) {
+    const safeQty = item.kind === 'tshirt' ? 1 : qty;
+    const total = computePurchaseTotal(safeQty, item.price);
+    if (coins < total) {
       pushToast(t.notEnoughCoins, 'warn');
       return;
     }
 
     setBusyId(item.id);
     try {
-      const res = await buyMallItem(item.id, item.category, item.price);
+      const res = await buyMallItem(item.id, item.category, item.price, safeQty);
       if (!res.ok) {
         pushToast(res.errorCode === 'INSUFFICIENT_COINS' ? t.notEnoughCoins : t.buyFailedToast, 'warn');
         return;
@@ -64,7 +85,8 @@ export function MallShopModal({ profileId: _profileId }: MallShopModalProps) {
       if (item.kind === 'tshirt') {
         pushToast(t.mallBoughtTshirtWardrobeToast(localizedName(item)), 'success');
       } else {
-        pushToast(t.mallBoughtFurnitureToast(localizedName(item)), 'success');
+        pushToast(t.mallBoughtFurnitureToast(localizedName(item), safeQty), 'success');
+        setQuantities((prev) => ({ ...prev, [item.id]: 1 }));
       }
     } finally {
       setBusyId(null);
@@ -130,7 +152,13 @@ export function MallShopModal({ profileId: _profileId }: MallShopModalProps) {
             const isTshirt = item.kind === 'tshirt' && Boolean(item.tshirtId);
             const isOwnedTshirt = isTshirt && ownedCount > 0;
             const isBusy = busyId === item.id;
-            const canAfford = coins >= item.price;
+            const qty = isTshirt ? 1 : clampPurchaseQuantity(quantities[item.id] ?? 1, item.price, coins);
+            const maxQty = isTshirt ? 1 : getMaxAffordableQuantity(item.price, coins);
+            const totalPrice = computePurchaseTotal(qty, item.price);
+            const canAfford = coins >= totalPrice;
+            const canInc = !isBusy && qty < maxQty && coins >= (qty + 1) * item.price;
+            const canDec = !isBusy && qty > 1;
+            const itemName = localizedName(item);
 
             return (
               <div
@@ -142,7 +170,7 @@ export function MallShopModal({ profileId: _profileId }: MallShopModalProps) {
                     <span aria-hidden="true">{item.icon}</span>
                   </div>
                   <div className="min-w-0">
-                    <div className="truncate text-xs font-extrabold">{localizedName(item)}</div>
+                    <div className="truncate text-xs font-extrabold">{itemName}</div>
                     <p className="line-clamp-2 text-[11px] leading-tight text-stone-600 dark:text-stone-400">
                       {localizedDesc(item)}
                     </p>
@@ -158,11 +186,11 @@ export function MallShopModal({ profileId: _profileId }: MallShopModalProps) {
                   <span className="shrink-0 rounded-xl bg-emerald-500/15 px-3 py-2 text-xs font-extrabold text-emerald-700 dark:text-emerald-300">
                     🧥 {t.inWardrobeBadge}
                   </span>
-                ) : (
+                ) : isTshirt ? (
                   <button
                     type="button"
                     disabled={isBusy || !canAfford}
-                    onClick={() => void handleBuy(item)}
+                    onClick={() => void handleBuy(item, 1)}
                     className={`shrink-0 rounded-xl px-3 py-2 text-xs font-extrabold transition ${
                       canAfford
                         ? 'cursor-pointer bg-amber-500 text-stone-950 shadow-sm hover:bg-amber-400 active:scale-95'
@@ -171,6 +199,44 @@ export function MallShopModal({ profileId: _profileId }: MallShopModalProps) {
                   >
                     {isBusy ? t.buying : `🪙 ${item.price}`}
                   </button>
+                ) : (
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    <div className="flex items-center gap-1 rounded-xl bg-white/75 px-1 py-0.5 dark:bg-stone-800/80">
+                      <button
+                        type="button"
+                        aria-label={`${itemName} - ${t.decreaseQtyAria}`}
+                        disabled={!canDec}
+                        onClick={() => adjustQty(item, -1)}
+                        className="flex h-6 w-6 items-center justify-center rounded-lg bg-stone-100 text-stone-800 transition active:scale-90 disabled:opacity-35 dark:bg-stone-700 dark:text-stone-100"
+                      >
+                        <Minus className="h-3 w-3" aria-hidden="true" />
+                      </button>
+                      <span className="min-w-[2ch] text-center text-xs font-extrabold tabular-nums">
+                        {qty}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={`${itemName} - ${t.increaseQtyAria}`}
+                        disabled={!canInc}
+                        onClick={() => adjustQty(item, 1)}
+                        className="flex h-6 w-6 items-center justify-center rounded-lg bg-stone-100 text-stone-800 transition active:scale-90 disabled:opacity-35 dark:bg-stone-700 dark:text-stone-100"
+                      >
+                        <Plus className="h-3 w-3" aria-hidden="true" />
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={isBusy || !canAfford}
+                      onClick={() => void handleBuy(item, qty)}
+                      className={`min-w-[84px] rounded-xl px-3 py-1.5 text-xs font-extrabold transition ${
+                        canAfford
+                          ? 'cursor-pointer bg-amber-500 text-stone-950 shadow-sm hover:bg-amber-400 active:scale-95'
+                          : 'cursor-not-allowed bg-stone-300/70 text-stone-500 dark:bg-stone-700/60 dark:text-stone-400'
+                      }`}
+                    >
+                      {isBusy ? t.buying : qty > 1 ? `×${qty} · 🪙 ${totalPrice}` : `🪙 ${totalPrice}`}
+                    </button>
+                  </div>
                 )}
               </div>
             );

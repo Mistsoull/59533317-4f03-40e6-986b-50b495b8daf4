@@ -79,11 +79,11 @@ scripts/
   generate-icons.mjs                  # PWA PNG ikon üretici
   check-assets.mjs                    # 3D asset sözleşme & boyut bütçesi doğrulayıcı
 supabase/
-  migrations/001..006_*.sql           # Şema, RLS, atomik RPC'ler, seed, profil/karakter, restoran/garson ve v2 (sohbet, ev, AVM, tişört, konum) migration'ları
+  migrations/001..007_*.sql           # Şema, RLS, atomik RPC'ler, seed, profil/karakter, restoran/garson, v2 ve 007 (serve_streak düzeltmesi + AVM toplu alım) migration'ları
   full_setup.sql                      # Tek seferlik kurulum SQL paketi
 src/
   config/                             # characters (5 adet), tshirts (5 adet), mallCatalog (14 ürün), homeLayout, streetLayout, mallLayout, ingredients, kitchenLayout, marketLayout, profiles, recipes, restaurantLayout
-  domain/                             # Saf TS iş mantığı: audio, chatRules, collision2d, fullscreen, geoLocation, homePlacement, lobbyOccupancy, partnerPresence, pathfinding, restaurantRules, stationRules
+  domain/                             # Saf TS iş mantığı: audio, chatRules, collision2d, fullscreen, geoLocation, homePlacement, lobbyOccupancy, partnerPresence, pathfinding, restaurantRules, shopRules, stationRules
   i18n/translations.ts                # Türkçe (tr) ve Almanca (de) tam yerelleştirme paketi
   scene/
     assets/                           # assetManifest, ModelSlot (+ fallback placeholders), tshirtTextures (CanvasTexture), streetSignTextures (CanvasTexture tabela, gökyüzü & tek renk bölmeli kaldırım)
@@ -105,7 +105,7 @@ src/
     local/localHomeStore.ts           # Supabase yokken yerel kalıcılık & RPC simülasyonu (v2 sohbet/ev/AVM dahil)
     supabase/                         # client (+ izole lobby observer), auth, homeRepository (+ clockOffsetMs), realtimeSync, types
   store/                              # playerMotionStore, restaurantMotionStore, useGameStore, useSessionStore, useThemeStore, useLanguageStore, useSettingsStore
-  test/                               # Vitest birim testleri (9 dosya, 32 test: chatRules, collision2d, geoLocation, homePlacement, lobbyOccupancy, partnerPresence, pathfinding, restaurantRules, stationRules)
+  test/                               # Vitest birim testleri (10 dosya, 36 test: chatRules, collision2d, geoLocation, homePlacement, lobbyOccupancy, partnerPresence, pathfinding, restaurantRules, shopRules, stationRules)
   ui/
     auth/ProfilePinGate.tsx           # Profil slotu, özel isim, 5 karakter seçici, canlı doluluk kilidi ve PIN tuş takımı
     common/ModalDialog.tsx            # Erişilebilir ortak modal kabuğu
@@ -182,7 +182,7 @@ Her değişiklik sonrası dağıtım öncesi aşağıdaki kontroller hatasız ge
 
 ```bash
 npm run typecheck     # TypeScript strict kontrolü (tsc -b --noEmit)
-npm test              # Vitest birim testleri (şu an 9 dosya, 32 test)
+npm test              # Vitest birim testleri (şu an 10 dosya, 36 test)
 npm run check:assets  # 66 .glb modelin Draco, pivot, klip ve <15 MB bütçe kontrolü
 npm run build         # Üretim derlemesi + PWA Service Worker (GitHub Pages için VITE_BASE_PATH ile)
 ```
@@ -216,4 +216,5 @@ Diğer yardımcı komutlar:
 | 2026-12-02 | `affb072` | **Sokak Kamera & Gardırop Güncellemesi:** `StreetRoom` yukarıdan çapraz izometrik kamera açısına (`IsometricCamera`) geçirildi ve 60 m kesintisiz bulvar + avlu arka duvarı + kenar binalarla tüm boşluklar kapatıldı; konum DB kaydı (`locationSync` + `cozy_kitchen_location_sharing_v2`) girişte otomatik açık varsayılanına alındı; Evimiz'e 3D **Gardırop** (`home_wardrobe.glb`, `WardrobeModal`) eklenip tişört seçimi ve AVM'den alınan tişörtler gardıroba taşındı (`41 .glb / 0.375 MB`). |
 | 2026-12-02 | `4dde44a` | **Gerçekçi Dış Dünya Mimarisi:** Sokaktaki tüm binalar CC0 Quaternius mimari `.glb` modelleriyle her işletmeye özel farklı yapılara (2 katlı ev, balkonlu kitapçı, yuvarlak çatılı kafe, sütunlu bistro restoran, fırın, geniş market, 4 katlı devasa AVM, kompakt eczane + 2 kenar bina) dönüştürüldü; Poly Haven 1K PBR asfalt/kaldırım/çim dokuları (`public/textures/`), özel dükkan tabelaları/tenteleri (`streetSignTextures.ts`), ışıklı `E` eczane tabelası, kafe masaları/şemsiyesi, manav kasaları, CC0 ağaçlar/sokak lambaları/trafik ışığı, 2 park etmiş araç ve park bankı eklendi (`60 .glb / 0.868 MB`). |
 | 2026-12-02 | `f9fd4f0` | **Aydınlık Şehir, 1 Katlı Bistro, Gerçek AVM İç Mekanı & İki Parmak Kamera:** Tüm Quaternius binalarının koyu yeşil materyal tonları aydınlık/canlı renklere boyanıp gün ışığı artırıldı; **Bizim Dükkan** çizgili tenteli/ampullü **1 katlı gerçek bistroyu** ve kaldırım masalarını aldı; yatağın **sağ ve sol** yarısına tıklayarak ilgili tarafta yatma (`pickPreferredBedSlot`) eklendi; **AVM** içi 2 katlı mermer atrium + orta su çeşmesi/koltuklar + yürüyen merdiven + **3 ayrı cam vitrinli butik mağazaya** dönüştürüldü; yatak, buzdolabı, bitkiler, lamba, şifonyer ve ayna CC0 `house_interior_pack` varlıklarıyla yenilendi; **Gardırop** yalnızca sahip olunan tişörtleri gösterecek şekilde sadeleştirildi; sokağa yürüyen **5 NPC (`StreetNpcs`)**, arka/yan **şehir blokları & gökdelen silueti** ve tüm sahneler için **iki parmakla dokunup kamera açısı/zoom kontrolü** (`IsometricCamera`) eklendi (`66 .glb / 0.988 MB`). |
-| 2026-12-02 | *(güncel)* | **Hareketli Sokak Trafiği & Tek Renk Bölmeli Kaldırım:** Sabit park halindeki araçlar bulvarın iki şeridinde karşılıklı akan 4 araçlık sürekli trafik sistemine (`StreetTraffic.tsx`) dönüştürüldü, şerit çizgileri ve yaya geçidi hizalandı (`STREET_BOUNDS.maxZ = 1.15` ile oyuncular kaldırım sınırında tutulur); çok renkli Arnavut kaldırımı kaldırılıp tek renk taş-beton tonunda keskin ızgara bölmeli kaldırım dokuları (`getSidewalkTileTexture`, `getSidewalkBumpTexture`) uygulandı. |
+| 2026-12-02 | `ff30336` | **Hareketli Sokak Trafiği & Tek Renk Bölmeli Kaldırım:** Sabit park halindeki araçlar bulvarın iki şeridinde karşılıklı akan 4 araçlık sürekli trafik sistemine (`StreetTraffic.tsx`) dönüştürüldü, şerit çizgileri ve yaya geçidi hizalandı (`STREET_BOUNDS.maxZ = 1.15` ile oyuncular kaldırım sınırında tutulur); çok renkli Arnavut kaldırımı kaldırılıp tek renk taş-beton tonunda keskin ızgara bölmeli kaldırım dokuları (`getSidewalkTileTexture`, `getSidewalkBumpTexture`) uygulandı. |
+| 2026-12-02 | *(güncel)* | **Sipariş Teslimat RPC Düzeltmesi & Çoklu Adet Satın Alma:** `serve_restaurant_order` içinde `RETURNS TABLE(..., service_streak ...)` OUT değişkeni ile `home_state.service_streak` çakışmasından doğan `42702` belirsiz sütun hatası (`007_fix_serve_order_and_bulk_buy.sql`) giderilip canlı Supabase Cloud'a uygulandı; `ServicePassModal` hata kodlarını ayrıştırdı; `shopRules.ts` (+4 test) ve `buy_mall_item(..., p_qty)` desteğiyle hem `MarketModal` hem `MallShopModal` ürünlerine `− / adet / +` çoklu satın alma kontrolleri eklendi. |

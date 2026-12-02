@@ -708,6 +708,9 @@ export async function serveRestaurantOrder(
   const t1 = Date.now();
 
   if (error || !Array.isArray(data) || data.length === 0) {
+    if (error) {
+      console.error('[serve_restaurant_order] RPC error:', error);
+    }
     return { ok: false, rewardCoins: 0, tipCoins: 0, errorCode: 'RPC_ERROR' };
   }
 
@@ -908,10 +911,13 @@ export async function buyMallItem(
   itemId: string,
   category: 'florist' | 'tech' | 'clothing' | 'tshirt',
   unitPrice: number,
+  qty = 1,
 ): Promise<{ ok: boolean; errorCode?: string }> {
+  const safeQty =
+    category === 'tshirt' ? 1 : Math.max(1, Math.min(99, Math.floor(Number(qty) || 1)));
   const supabase = getSupabaseClient();
   if (!supabase) {
-    const res = localBuyMallItem(itemId, category, unitPrice);
+    const res = localBuyMallItem(itemId, category, unitPrice, safeQty);
     useGameStore.getState().applySnapshot(res.snapshot);
     broadcastLocalSnapshot(res.snapshot);
     return { ok: res.ok, errorCode: res.errorCode };
@@ -921,9 +927,13 @@ export async function buyMallItem(
     p_item_id: itemId,
     p_category: category,
     p_unit_price: unitPrice,
+    p_qty: safeQty,
   });
 
   if (error || !Array.isArray(data) || data.length === 0) {
+    if (error) {
+      console.error('[buy_mall_item] RPC error:', error);
+    }
     return { ok: false, errorCode: 'RPC_ERROR' };
   }
   const row = data[0] as {

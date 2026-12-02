@@ -96,7 +96,15 @@ export function ServicePassModal({
       );
     } else {
       kitchenAudio.playError();
-      pushToast(t.orderAlreadyHandledToast, 'warn');
+      const errMsg =
+        res.errorCode === 'MISSING_COOKED_DISH'
+          ? t.missingCookedDishToast
+          : res.errorCode === 'ORDER_EXPIRED' ||
+              res.errorCode === 'ORDER_ALREADY_HANDLED' ||
+              res.errorCode === 'ORDER_NOT_FOUND'
+            ? t.orderAlreadyHandledToast
+            : t.orderServeFailedToast;
+      pushToast(errMsg, 'warn');
     }
   };
 

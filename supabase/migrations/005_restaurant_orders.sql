@@ -521,11 +521,11 @@ BEGIN
   WHERE id = p_order_id;
 
   UPDATE public.home_state
-  SET coins = coins + v_reward + v_tip,
-      served_orders_count = served_orders_count + 1,
-      service_streak = service_streak + 1,
+  SET coins = public.home_state.coins + v_reward + v_tip,
+      served_orders_count = public.home_state.served_orders_count + 1,
+      service_streak = public.home_state.service_streak + 1,
       updated_at = now()
-  WHERE id = 'home'
+  WHERE public.home_state.id = 'home'
   RETURNING public.home_state.coins, public.home_state.service_streak
   INTO v_coins, v_streak;
 

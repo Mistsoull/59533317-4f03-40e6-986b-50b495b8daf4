@@ -5,7 +5,7 @@ export const STREET_BOUNDS: RoomBounds = {
   minX: -16.5,
   maxX: 18.0,
   minZ: -2.2,
-  maxZ: 3.3,
+  maxZ: 1.15,
 };
 
 export const STREET_TO_HOME_DOOR: RoomDoorDef = {

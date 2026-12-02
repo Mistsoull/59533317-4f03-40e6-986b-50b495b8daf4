@@ -14,10 +14,13 @@ import { useThemeStore } from '../store/useThemeStore';
 import { Html } from './SafeHtml';
 import { ModelSlot } from './assets/ModelSlot';
 import {
+  getSidewalkBumpTexture,
+  getSidewalkTileTexture,
   getSkyGradientTexture,
   getStreetSignTexture,
   getStripedAwningTexture,
 } from './assets/streetSignTextures';
+import { StreetTraffic } from './entities/StreetTraffic';
 
 interface StreetRoomProps {
   active: boolean;
@@ -65,9 +68,6 @@ function StreetPbrSurfaces({
     asphaltDiff: `${base}textures/asphalt_diff.jpg`,
     asphaltNor: `${base}textures/asphalt_nor.jpg`,
     asphaltRough: `${base}textures/asphalt_rough.jpg`,
-    pavementDiff: `${base}textures/pavement_diff.jpg`,
-    pavementNor: `${base}textures/pavement_nor.jpg`,
-    pavementRough: `${base}textures/pavement_rough.jpg`,
     grassDiff: `${base}textures/grass_diff.jpg`,
     grassNor: `${base}textures/grass_nor.jpg`,
   });
@@ -77,18 +77,19 @@ function StreetPbrSurfaces({
       asphaltDiff: configureTiledTexture(rawMaps.asphaltDiff.clone(), 24, 3, true),
       asphaltNor: configureTiledTexture(rawMaps.asphaltNor.clone(), 24, 3, false),
       asphaltRough: configureTiledTexture(rawMaps.asphaltRough.clone(), 24, 3, false),
-      pavementDiff: configureTiledTexture(rawMaps.pavementDiff.clone(), 28, 3, true),
-      pavementNor: configureTiledTexture(rawMaps.pavementNor.clone(), 28, 3, false),
-      pavementRough: configureTiledTexture(rawMaps.pavementRough.clone(), 28, 3, false),
       grassDiff: configureTiledTexture(rawMaps.grassDiff.clone(), 22, 8, true),
       grassNor: configureTiledTexture(rawMaps.grassNor.clone(), 22, 8, false),
     }),
     [rawMaps],
   );
 
+  const northSidewalkMap = getSidewalkTileTexture(theme, 48, 4);
+  const northSidewalkBump = getSidewalkBumpTexture(48, 4);
+  const southSidewalkMap = getSidewalkTileTexture(theme, 48, 1.5);
+  const southSidewalkBump = getSidewalkBumpTexture(48, 1.5);
+
   const grassTint = theme === 'light' ? '#b5e48c' : '#4a6b48';
   const roadTint = theme === 'light' ? '#c8cdd4' : '#585c66';
-  const sideTint = theme === 'light' ? '#faf6f0' : '#6c655c';
 
   return (
     <group>
@@ -103,14 +104,14 @@ function StreetPbrSurfaces({
         />
       </mesh>
 
-      {/* Main cobblestone / stone-tile Sidewalk */}
+      {/* Main Uniform Single-Color Divided-Tile Sidewalk */}
       <mesh position={[0, -0.05, -1.6]} receiveShadow {...handlers}>
         <boxGeometry args={[76, 0.1, 6.2]} />
         <meshStandardMaterial
-          map={maps.pavementDiff}
-          normalMap={maps.pavementNor}
-          roughnessMap={maps.pavementRough}
-          color={sideTint}
+          map={northSidewalkMap}
+          bumpMap={northSidewalkBump}
+          bumpScale={0.025}
+          color="#ffffff"
           roughness={0.86}
         />
       </mesh>
@@ -131,10 +132,11 @@ function StreetPbrSurfaces({
       <mesh position={[0, -0.05, 8.6]} receiveShadow>
         <boxGeometry args={[76, 0.1, 2.4]} />
         <meshStandardMaterial
-          map={maps.pavementDiff}
-          normalMap={maps.pavementNor}
-          color={sideTint}
-          roughness={0.88}
+          map={southSidewalkMap}
+          bumpMap={southSidewalkBump}
+          bumpScale={0.025}
+          color="#ffffff"
+          roughness={0.86}
         />
       </mesh>
       <mesh position={[0, -0.06, 13.8]} receiveShadow>
@@ -171,7 +173,7 @@ function StreetFallbackSurfaces({
   theme: 'light' | 'dark';
   handlers: GroundHandlers;
 }) {
-  const sidewalkColor = theme === 'light' ? '#f8f3eb' : '#3a3532';
+  const sidewalkMap = getSidewalkTileTexture(theme, 48, 4);
   const grassColor = theme === 'light' ? '#a7d889' : '#27402b';
   const roadColor = theme === 'light' ? '#b8bec7' : '#4a4e59';
   return (
@@ -182,7 +184,7 @@ function StreetFallbackSurfaces({
       </mesh>
       <mesh position={[0, -0.05, -1.6]} receiveShadow {...handlers}>
         <boxGeometry args={[76, 0.1, 6.2]} />
-        <meshStandardMaterial color={sidewalkColor} roughness={0.88} />
+        <meshStandardMaterial map={sidewalkMap} color="#ffffff" roughness={0.88} />
       </mesh>
       <mesh position={[0, -0.07, 4.4]} receiveShadow {...handlers}>
         <boxGeometry args={[76, 0.1, 6.0]} />
@@ -339,19 +341,19 @@ export function StreetRoom({
 
       {/* Road Center Dashed Line & Pedestrian Crosswalk (in front of Bizim Dükkan) */}
       {Array.from({ length: 28 }).map((_, idx) => (
-        <mesh key={idx} position={[-24 + idx * 1.8, -0.014, 3.35]}>
+        <mesh key={idx} position={[-24 + idx * 1.8, -0.014, 3.5]}>
           <boxGeometry args={[0.92, 0.01, 0.13]} />
           <meshStandardMaterial color="#f8fafc" roughness={0.72} />
         </mesh>
       ))}
       {Array.from({ length: 6 }).map((_, idx) => (
-        <mesh key={idx} position={[-2.2, -0.013, 1.85 + idx * 0.46]}>
-          <boxGeometry args={[1.45, 0.01, 0.22]} />
+        <mesh key={idx} position={[-2.2, -0.013, 1.85 + idx * 0.56]}>
+          <boxGeometry args={[1.45, 0.01, 0.24]} />
           <meshStandardMaterial color="#f8fafc" roughness={0.72} />
         </mesh>
       ))}
-      <mesh position={[-3.3, -0.013, 2.95]}>
-        <boxGeometry args={[0.14, 0.01, 2.5]} />
+      <mesh position={[-3.3, -0.013, 2.55]}>
+        <boxGeometry args={[0.14, 0.01, 1.5]} />
         <meshStandardMaterial color="#f8fafc" roughness={0.72} />
       </mesh>
 
@@ -800,13 +802,8 @@ export function StreetRoom({
         <ModelSlot assetId="ext_prop_traffic_light" placeholder={null} />
       </group>
 
-      {/* Two Realistic Parked Cars along the far Boulevard Lane (outside walkable bounds) */}
-      <group position={[-8.4, 0, 4.35]}>
-        <ModelSlot assetId="ext_prop_car_sedan" placeholder={null} />
-      </group>
-      <group position={[8.6, 0, 4.35]} rotation={[0, Math.PI, 0]}>
-        <ModelSlot assetId="ext_prop_car_suv" placeholder={null} />
-      </group>
+      {/* Two-way moving cars along both Boulevard lanes (outside walkable bounds) */}
+      <StreetTraffic active={active} />
 
       {/* ==================== FULL SURROUNDING 3D CITY SKYLINE & SOUTH NEIGHBORHOOD ==================== */}
       {/* North 2nd-Row City Buildings behind Main Street */}

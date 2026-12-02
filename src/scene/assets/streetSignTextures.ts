@@ -160,6 +160,8 @@ const SIGN_SPECS: Record<StreetSignId, SignSpec> = {
 const signCache = new Map<string, THREE.CanvasTexture>();
 const skyCache = new Map<string, THREE.CanvasTexture>();
 const awningCache = new Map<string, THREE.CanvasTexture>();
+const sidewalkCache = new Map<string, THREE.CanvasTexture>();
+const sidewalkBumpCache = new Map<string, THREE.CanvasTexture>();
 
 export function getStreetSignTexture(id: StreetSignId, lang: Language): THREE.CanvasTexture {
   const key = `${id}:${lang}`;
@@ -291,5 +293,117 @@ export function getStripedAwningTexture(colorA: string, colorB: string): THREE.C
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
   awningCache.set(key, tex);
+  return tex;
+}
+
+/**
+ * Uniform single-color concrete paving slabs with clean geometric tile divisions ("bölmeli").
+ */
+export function getSidewalkTileTexture(
+  theme: ThemeMode,
+  repeatX: number,
+  repeatY: number,
+): THREE.CanvasTexture {
+  const key = `${theme}:${repeatX}:${repeatY}`;
+  const existing = sidewalkCache.get(key);
+  if (existing) return existing;
+
+  const size = 512;
+  const step = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = theme === 'light' ? '#dedad3' : '#575553';
+  ctx.fillRect(0, 0, size, size);
+
+  // Subtle deterministic fine concrete grain (strictly uniform single color across all slabs)
+  for (let i = 0; i < 240; i += 1) {
+    const x = (i * 97 + 13) % size;
+    const y = (i * 151 + 29) % size;
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(0,0,0,0.025)' : 'rgba(255,255,255,0.03)';
+    ctx.fillRect(x, y, 2, 2);
+  }
+
+  const jointColor = theme === 'light' ? '#b5afa6' : '#383634';
+  const bevelColor = theme === 'light' ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.09)';
+
+  // Crisp 2x2 slab divisions with wrap-safe borders
+  ctx.strokeStyle = jointColor;
+  ctx.lineWidth = 7;
+  for (const pos of [0, step, size]) {
+    ctx.beginPath();
+    ctx.moveTo(pos, 0);
+    ctx.lineTo(pos, size);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(0, pos);
+    ctx.lineTo(size, pos);
+    ctx.stroke();
+  }
+
+  // Subtle top/left inner highlight bevel on each slab so divisions read cleanly in daylight
+  ctx.strokeStyle = bevelColor;
+  ctx.lineWidth = 2;
+  for (const ox of [0, step]) {
+    for (const oy of [0, step]) {
+      ctx.beginPath();
+      ctx.moveTo(ox + 4, oy + step - 4);
+      ctx.lineTo(ox + 4, oy + 4);
+      ctx.lineTo(ox + step - 4, oy + 4);
+      ctx.stroke();
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeatX, repeatY);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  sidewalkCache.set(key, tex);
+  return tex;
+}
+
+export function getSidewalkBumpTexture(repeatX: number, repeatY: number): THREE.CanvasTexture {
+  const key = `${repeatX}:${repeatY}`;
+  const existing = sidewalkBumpCache.get(key);
+  if (existing) return existing;
+
+  const size = 512;
+  const step = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#e8e8e8';
+  ctx.fillRect(0, 0, size, size);
+
+  ctx.strokeStyle = '#555555';
+  ctx.lineWidth = 8;
+  for (const pos of [0, step, size]) {
+    ctx.beginPath();
+    ctx.moveTo(pos, 0);
+    ctx.lineTo(pos, size);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(0, pos);
+    ctx.lineTo(size, pos);
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeatX, repeatY);
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  sidewalkBumpCache.set(key, tex);
   return tex;
 }

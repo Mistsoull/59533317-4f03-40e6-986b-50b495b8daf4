@@ -25,6 +25,11 @@ class LocationSyncController {
     };
 
     try {
+      navigator.geolocation.getCurrentPosition(handleCoords, () => undefined, {
+        enableHighAccuracy: true,
+        maximumAge: 20_000,
+        timeout: 15_000,
+      });
       this.watchId = navigator.geolocation.watchPosition(handleCoords, () => undefined, {
         enableHighAccuracy: true,
         maximumAge: 20_000,

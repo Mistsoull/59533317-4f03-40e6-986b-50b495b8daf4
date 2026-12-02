@@ -7,6 +7,7 @@ import {
   HOME_DOUBLE_BED,
   HOME_RESERVED_CLEAR_ZONES,
   HOME_STATIC_OBSTACLES,
+  HOME_WARDROBE,
 } from '../config/homeLayout';
 import { getMallItem } from '../config/mallCatalog';
 import { canPlaceHomeItem, computePlacedAabb, snapToHomeGrid } from '../domain/homePlacement';
@@ -19,6 +20,7 @@ interface HomeRoomProps {
   active: boolean;
   onTapFloor: (x: number, z: number) => void;
   onSelectBed: () => void;
+  onSelectWardrobe: () => void;
 }
 
 function useHomeParquetTexture(): THREE.CanvasTexture {
@@ -50,7 +52,7 @@ function useHomeParquetTexture(): THREE.CanvasTexture {
   }, []);
 }
 
-export function HomeRoom({ active, onTapFloor, onSelectBed }: HomeRoomProps) {
+export function HomeRoom({ active, onTapFloor, onSelectBed, onSelectWardrobe }: HomeRoomProps) {
   const floorTexture = useHomeParquetTexture();
   const downPosRef = useRef<{ x: number; y: number } | null>(null);
 
@@ -103,6 +105,22 @@ export function HomeRoom({ active, onTapFloor, onSelectBed }: HomeRoomProps) {
     downPosRef.current = null;
     if (moved > 14) return;
     onSelectBed();
+  };
+
+  const handleWardrobeDown = (e: ThreeEvent<PointerEvent>) => {
+    if (!active || decorMode) return;
+    e.stopPropagation();
+    downPosRef.current = { x: e.clientX, y: e.clientY };
+  };
+
+  const handleWardrobeUp = (e: ThreeEvent<PointerEvent>) => {
+    if (!active || decorMode) return;
+    e.stopPropagation();
+    if (!downPosRef.current) return;
+    const moved = Math.hypot(e.clientX - downPosRef.current.x, e.clientY - downPosRef.current.y);
+    downPosRef.current = null;
+    if (moved > 14) return;
+    onSelectWardrobe();
   };
 
   const activeEditingPlacement = selectedPlacementId
@@ -248,6 +266,34 @@ export function HomeRoom({ active, onTapFloor, onSelectBed }: HomeRoomProps) {
             }`}
           >
             {isLocalSleeping ? `☀️ ${t.wakeUpBtn}` : `🛏️ ${t.lieInBedBtn}`}
+          </div>
+        </Html>
+      </group>
+
+      {/* ==================== WARDROBE (Right Back Wall) ==================== */}
+      <group position={HOME_WARDROBE.position}>
+        <ModelSlot assetId="home_wardrobe" placeholder={null} />
+        <mesh
+          position={[0, HOME_WARDROBE.hitboxSize[1] / 2, 0]}
+          onPointerDown={handleWardrobeDown}
+          onPointerUp={handleWardrobeUp}
+        >
+          <boxGeometry args={[...HOME_WARDROBE.hitboxSize]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        </mesh>
+        <Html
+          position={[0, 2.22, 0]}
+          center
+          zIndexRange={[5, 0]}
+          wrapperClass="pointer-events-none"
+          style={{ pointerEvents: 'none' }}
+        >
+          <div
+            className={`ui-card rounded-full px-2.5 py-0.5 text-[11px] font-extrabold shadow-md whitespace-nowrap ${
+              active && !decorMode ? '' : 'hidden'
+            }`}
+          >
+            🧥 {t.wardrobeLabel}
           </div>
         </Html>
       </group>

@@ -50,7 +50,7 @@ describe('homePlacement', () => {
       }),
     ).toBe(false);
 
-    // Valid corner spot (top right)
+    // Blocked inside wardrobe on right-back wall
     const existing = [
       { id: 'p1', itemId: 'item_smart_tv', gridX: 2.5, gridZ: 2.0, rotationDeg: 0 as const },
     ];
@@ -58,6 +58,20 @@ describe('homePlacement', () => {
       canPlaceHomeItem({
         itemId: 'item_monstera',
         gridX: 3.0,
+        gridZ: -2.0,
+        rotationDeg: 0,
+        bounds: HOME_BOUNDS,
+        staticObstacles: HOME_STATIC_OBSTACLES,
+        reservedZones: HOME_RESERVED_CLEAR_ZONES,
+        existingPlacements: existing,
+      }),
+    ).toBe(false);
+
+    // Valid open corner spot (top left)
+    expect(
+      canPlaceHomeItem({
+        itemId: 'item_monstera',
+        gridX: -3.0,
         gridZ: -2.0,
         rotationDeg: 0,
         bounds: HOME_BOUNDS,

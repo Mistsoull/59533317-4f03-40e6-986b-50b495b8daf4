@@ -263,17 +263,32 @@ export async function updateMyProfile(
   profileId: ProfileId,
   displayName: string,
   characterId: CharacterId,
-  tshirtId: TshirtId = 'white_ugurcan',
+  tshirtId?: TshirtId,
 ): Promise<ProfileRow> {
   const cleanName = displayName.trim().slice(0, 20) || PROFILES[profileId].defaultName;
-  const safeTshirt = isValidTshirtId(tshirtId) ? tshirtId : 'white_ugurcan';
   const supabase = getSupabaseClient();
 
   if (!supabase) {
-    const snap = localUpdateProfile(profileId, cleanName, characterId, safeTshirt);
+    const snap = localUpdateProfile(profileId, cleanName, characterId, tshirtId);
     useGameStore.getState().applySnapshot(snap);
     broadcastLocalSnapshot(snap);
     return snap.profiles[profileId];
+  }
+
+  let safeTshirt: TshirtId = isValidTshirtId(tshirtId) ? tshirtId : 'white_ugurcan';
+  if (!tshirtId) {
+    const { data: existing } = await supabase
+      .from('profiles')
+      .select('tshirt_id')
+      .eq('id', profileId)
+      .maybeSingle();
+    const dbShirt = (existing as { tshirt_id?: string } | null)?.tshirt_id;
+    if (isValidTshirtId(dbShirt)) {
+      safeTshirt = dbShirt;
+    } else {
+      const storeShirt = useGameStore.getState().profiles[profileId]?.tshirtId;
+      if (isValidTshirtId(storeShirt)) safeTshirt = storeShirt;
+    }
   }
 
   const { data, error } = await supabase.rpc('update_my_profile', {

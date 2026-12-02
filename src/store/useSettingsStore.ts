@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 const IRL_STORAGE_KEY = 'cozy_kitchen_show_irl_recipes_v1';
-const LOCATION_STORAGE_KEY = 'cozy_kitchen_location_sharing_v1';
+const LOCATION_STORAGE_KEY = 'cozy_kitchen_location_sharing_v2';
 
 function readBoolFlag(key: string, fallback: boolean): boolean {
   if (typeof window === 'undefined') return fallback;
@@ -26,7 +26,7 @@ interface SettingsState {
 
 export const useSettingsStore = create<SettingsState>((set, get) => ({
   showRealLifeRecipes: readBoolFlag(IRL_STORAGE_KEY, true),
-  locationSharingEnabled: readBoolFlag(LOCATION_STORAGE_KEY, false),
+  locationSharingEnabled: readBoolFlag(LOCATION_STORAGE_KEY, true),
 
   setShowRealLifeRecipes: (show) => {
     try {

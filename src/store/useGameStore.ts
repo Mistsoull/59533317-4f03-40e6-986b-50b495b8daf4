@@ -21,6 +21,7 @@ export type ActiveOverlay =
   | 'fridge'
   | 'market_stall'
   | 'mall_shop'
+  | 'wardrobe'
   | 'chat'
   | 'recipe_book'
   | 'cutting_board'

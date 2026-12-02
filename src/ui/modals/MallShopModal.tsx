@@ -3,8 +3,7 @@ import { MALL_CATALOG, type MallItemDef, type MallShopId } from '../../config/ma
 import type { ProfileId } from '../../config/profiles';
 import { kitchenAudio } from '../../domain/audio';
 import { getTranslations } from '../../i18n/translations';
-import { buyMallItem, updateMyTshirt } from '../../services/supabase/homeRepository';
-import { kitchenRealtime } from '../../services/supabase/realtimeSync';
+import { buyMallItem } from '../../services/supabase/homeRepository';
 import { useGameStore } from '../../store/useGameStore';
 import { useLanguageStore } from '../../store/useLanguageStore';
 import { ModalDialog } from '../common/ModalDialog';
@@ -15,12 +14,11 @@ interface MallShopModalProps {
 
 const SHOP_TABS: ReadonlyArray<MallShopId | 'all'> = ['all', 'florist', 'tech', 'clothing'];
 
-export function MallShopModal({ profileId }: MallShopModalProps) {
+export function MallShopModal({ profileId: _profileId }: MallShopModalProps) {
   const activeOverlay = useGameStore((s) => s.activeOverlay);
   const activeMallShop = useGameStore((s) => s.activeMallShop);
   const coins = useGameStore((s) => s.coins);
   const ownedItems = useGameStore((s) => s.ownedItems);
-  const myProfile = useGameStore((s) => s.profiles[profileId]);
   const setActiveOverlay = useGameStore((s) => s.setActiveOverlay);
   const pushToast = useGameStore((s) => s.pushToast);
 
@@ -44,24 +42,6 @@ export function MallShopModal({ profileId }: MallShopModalProps) {
   const localizedName = (item: MallItemDef) => (lang === 'de' ? item.nameDe : item.nameTr);
   const localizedDesc = (item: MallItemDef) => (lang === 'de' ? item.descDe : item.descTr);
 
-  const handleEquipTshirt = async (item: MallItemDef) => {
-    if (!item.tshirtId || busyId) return;
-    kitchenAudio.unlockSync();
-    kitchenAudio.playTap();
-    setBusyId(item.id);
-    try {
-      const ok = await updateMyTshirt(profileId, item.tshirtId);
-      if (ok) {
-        kitchenRealtime.updatePresenceTshirt(item.tshirtId);
-        pushToast(t.tshirtUpdatedToast(localizedName(item)), 'success');
-      } else {
-        pushToast(t.buyFailedToast, 'warn');
-      }
-    } finally {
-      setBusyId(null);
-    }
-  };
-
   const handleBuy = async (item: MallItemDef) => {
     if (busyId) return;
     kitchenAudio.unlockSync();
@@ -80,13 +60,10 @@ export function MallShopModal({ profileId }: MallShopModalProps) {
         return;
       }
 
-      if (item.kind === 'tshirt' && item.tshirtId) {
-        await updateMyTshirt(profileId, item.tshirtId);
-        kitchenRealtime.updatePresenceTshirt(item.tshirtId);
-        kitchenAudio.playSuccess();
-        pushToast(t.mallBoughtTshirtToast(localizedName(item)), 'success');
+      kitchenAudio.playSuccess();
+      if (item.kind === 'tshirt') {
+        pushToast(t.mallBoughtTshirtWardrobeToast(localizedName(item)), 'success');
       } else {
-        kitchenAudio.playSuccess();
         pushToast(t.mallBoughtFurnitureToast(localizedName(item)), 'success');
       }
     } finally {
@@ -152,7 +129,6 @@ export function MallShopModal({ profileId }: MallShopModalProps) {
             const ownedCount = ownedItems[item.id] ?? 0;
             const isTshirt = item.kind === 'tshirt' && Boolean(item.tshirtId);
             const isOwnedTshirt = isTshirt && ownedCount > 0;
-            const isWearing = isTshirt && myProfile?.tshirtId === item.tshirtId;
             const isBusy = busyId === item.id;
             const canAfford = coins >= item.price;
 
@@ -172,25 +148,16 @@ export function MallShopModal({ profileId }: MallShopModalProps) {
                     </p>
                     {ownedCount > 0 && (
                       <span className="mt-1 inline-block rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-                        {isTshirt ? t.ownedBadge : t.mallInHomeCount(ownedCount)}
+                        {isTshirt ? t.inWardrobeBadge : t.mallInHomeCount(ownedCount)}
                       </span>
                     )}
                   </div>
                 </div>
 
                 {isOwnedTshirt ? (
-                  <button
-                    type="button"
-                    disabled={isWearing || isBusy}
-                    onClick={() => void handleEquipTshirt(item)}
-                    className={`shrink-0 rounded-xl px-3 py-2 text-xs font-extrabold transition ${
-                      isWearing
-                        ? 'cursor-default bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
-                        : 'cursor-pointer bg-indigo-600 text-white shadow-sm active:scale-95'
-                    }`}
-                  >
-                    {isWearing ? `✓ ${t.wornBadge}` : t.wearBtn}
-                  </button>
+                  <span className="shrink-0 rounded-xl bg-emerald-500/15 px-3 py-2 text-xs font-extrabold text-emerald-700 dark:text-emerald-300">
+                    🧥 {t.inWardrobeBadge}
+                  </span>
                 ) : (
                   <button
                     type="button"

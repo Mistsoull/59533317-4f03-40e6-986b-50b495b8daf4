@@ -28,6 +28,7 @@ export type AssetId =
   | 'dish_mantarli_makarna'
   | 'dish_pankek'
   | 'home_double_bed'
+  | 'home_wardrobe'
   | 'item_monstera'
   | 'item_rose_vase'
   | 'item_ficus_tree'
@@ -90,6 +91,7 @@ export const ASSET_MANIFEST: Record<AssetId, AssetManifestEntry> = {
   dish_pankek: { id: 'dish_pankek', mode: 'glb', glbFile: 'dish_pankek.glb', skinned: false, scale: 1 },
 
   home_double_bed: { id: 'home_double_bed', mode: 'glb', glbFile: 'home_double_bed.glb', skinned: false, scale: 1 },
+  home_wardrobe: { id: 'home_wardrobe', mode: 'glb', glbFile: 'home_wardrobe.glb', skinned: false, scale: 1 },
   item_monstera: { id: 'item_monstera', mode: 'glb', glbFile: 'item_monstera.glb', skinned: false, scale: 1 },
   item_rose_vase: { id: 'item_rose_vase', mode: 'glb', glbFile: 'item_rose_vase.glb', skinned: false, scale: 1 },
   item_ficus_tree: { id: 'item_ficus_tree', mode: 'glb', glbFile: 'item_ficus_tree.glb', skinned: false, scale: 1 },

@@ -31,7 +31,7 @@ function useAsphaltTexture(): THREE.CanvasTexture {
     const tex = new THREE.CanvasTexture(canvas);
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(16, 4);
+    tex.repeat.set(36, 4);
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
   }, []);
@@ -75,54 +75,78 @@ export function StreetRoom({ active, onTapFloor, onTapLockedShop }: StreetRoomPr
 
   const skyColor = theme === 'light' ? '#bfe3ff' : '#18223a';
   const sidewalkColor = theme === 'light' ? '#e7dcc8' : '#3a3532';
+  const grassColor = theme === 'light' ? '#7eb77f' : '#27402b';
+  const alleyWallColor = theme === 'light' ? '#dfd3c3' : '#35302c';
 
   return (
     <group>
       {/* Distant sky & horizon wall so viewport is 100% enclosed */}
-      <mesh position={[0, 4.5, -5.2]}>
-        <boxGeometry args={[38, 12, 0.3]} />
+      <mesh position={[0, 6.0, -6.2]}>
+        <boxGeometry args={[72, 16, 0.3]} />
         <meshBasicMaterial color={skyColor} />
       </mesh>
-      <mesh position={[-12.2, 4.0, 0]} rotation={[0, Math.PI / 2, 0]}>
-        <boxGeometry args={[18, 10, 0.3]} />
+      <mesh position={[-32, 5.5, 1.5]} rotation={[0, Math.PI / 2, 0]}>
+        <boxGeometry args={[32, 14, 0.3]} />
         <meshBasicMaterial color={skyColor} />
       </mesh>
-      <mesh position={[12.2, 4.0, 0]} rotation={[0, -Math.PI / 2, 0]}>
-        <boxGeometry args={[18, 10, 0.3]} />
+      <mesh position={[32, 5.5, 1.5]} rotation={[0, -Math.PI / 2, 0]}>
+        <boxGeometry args={[32, 14, 0.3]} />
         <meshBasicMaterial color={skyColor} />
+      </mesh>
+
+      {/* Full outdoor ground base underneath entire street block so diagonal edges never reveal sky */}
+      <mesh position={[0, -0.12, 1.5]} receiveShadow>
+        <boxGeometry args={[68, 0.08, 30]} />
+        <meshStandardMaterial color={grassColor} roughness={0.92} />
       </mesh>
 
       {/* Main Neighborhood Sidewalk (walkable north side) */}
       <mesh
-        position={[0, -0.05, -0.6]}
+        position={[0, -0.05, -0.8]}
         receiveShadow
         onPointerDown={handleDown}
         onPointerUp={handleFloorUp}
       >
-        <boxGeometry args={[26, 0.1, 4.6]} />
+        <boxGeometry args={[60, 0.1, 5.2]} />
         <meshStandardMaterial color={sidewalkColor} roughness={0.88} />
       </mesh>
 
       {/* Curb dividing sidewalk and street */}
       <mesh position={[0, 0.02, 1.38]} receiveShadow>
-        <boxGeometry args={[26, 0.08, 0.16]} />
+        <boxGeometry args={[60, 0.08, 0.16]} />
         <meshStandardMaterial color="#cbbba4" roughness={0.85} />
       </mesh>
 
       {/* Neighborhood Asphalt Boulevard (walkable crosswalk/road edge) */}
       <mesh
-        position={[0, -0.07, 3.8]}
+        position={[0, -0.07, 4.4]}
         receiveShadow
         onPointerDown={handleDown}
         onPointerUp={handleFloorUp}
       >
-        <boxGeometry args={[26, 0.1, 4.8]} />
+        <boxGeometry args={[60, 0.1, 6.2]} />
         <meshStandardMaterial map={asphaltTex} roughness={0.92} />
       </mesh>
 
+      {/* Southern park/grass strip on far side of road */}
+      <mesh position={[0, -0.08, 9.2]} receiveShadow>
+        <boxGeometry args={[60, 0.1, 4.8]} />
+        <meshStandardMaterial color={grassColor} roughness={0.9} />
+      </mesh>
+
+      {/* Continuous warm courtyard backdrop wall sealing all narrow alleys between buildings */}
+      <mesh position={[0, 1.45, -4.1]} receiveShadow>
+        <boxGeometry args={[42, 2.9, 0.35]} />
+        <meshStandardMaterial color={alleyWallColor} roughness={0.88} />
+      </mesh>
+      <mesh position={[0, 2.95, -4.1]} castShadow>
+        <boxGeometry args={[42, 0.12, 0.44]} />
+        <meshStandardMaterial color="#b07d56" roughness={0.75} />
+      </mesh>
+
       {/* Dashed Road Center Line & Zebra Crosswalk */}
-      {Array.from({ length: 11 }).map((_, idx) => (
-        <mesh key={idx} position={[-9 + idx * 1.8, -0.015, 2.55]}>
+      {Array.from({ length: 25 }).map((_, idx) => (
+        <mesh key={idx} position={[-21.6 + idx * 1.8, -0.015, 2.55]}>
           <boxGeometry args={[0.9, 0.01, 0.12]} />
           <meshStandardMaterial color="#f8fafc" roughness={0.7} />
         </mesh>
@@ -232,6 +256,37 @@ export function StreetRoom({ active, onTapFloor, onTapLockedShop }: StreetRoomPr
           </group>
         );
       })}
+
+      {/* ==================== END-CAP TOWNHOUSE FACADES ==================== */}
+      {[
+        { x: -11.7, wall: '#f2e4d8', roof: '#8d99ae' },
+        { x: -14.3, wall: '#e6eed6', roof: '#52796f' },
+        { x: 12.1, wall: '#f5ebe0', roof: '#b56576' },
+        { x: 14.6, wall: '#e8eef5', roof: '#5c6b73' },
+      ].map((cap) => (
+        <group key={cap.x} position={[cap.x, 0, -3.55]}>
+          <mesh position={[0, 1.68, 0]} castShadow receiveShadow>
+            <boxGeometry args={[2.3, 3.36, 2.3]} />
+            <meshStandardMaterial color={cap.wall} roughness={0.85} />
+          </mesh>
+          <mesh position={[0, 3.5, 0.04]} castShadow>
+            <boxGeometry args={[2.45, 0.28, 2.5]} />
+            <meshStandardMaterial color={cap.roof} roughness={0.68} />
+          </mesh>
+          <mesh position={[-0.5, 2.65, 1.17]}>
+            <boxGeometry args={[0.5, 0.56, 0.04]} />
+            <meshStandardMaterial color="#cce7f5" roughness={0.3} />
+          </mesh>
+          <mesh position={[0.5, 2.65, 1.17]}>
+            <boxGeometry args={[0.5, 0.56, 0.04]} />
+            <meshStandardMaterial color="#cce7f5" roughness={0.3} />
+          </mesh>
+          <mesh position={[0, 0.92, 1.16]}>
+            <boxGeometry args={[0.62, 1.76, 0.05]} />
+            <meshStandardMaterial color="#7f5539" roughness={0.75} />
+          </mesh>
+        </group>
+      ))}
 
       {/* ==================== PARK BENCHES, TREES & STREETLAMPS ==================== */}
       {[-4.05, 1.05].map((bx, i) => (

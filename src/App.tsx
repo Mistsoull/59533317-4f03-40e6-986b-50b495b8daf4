@@ -54,6 +54,7 @@ import { MarketModal } from './ui/modals/MarketModal';
 import { RecipeBookModal } from './ui/modals/RecipeBookModal';
 import { ServicePassModal } from './ui/modals/ServicePassModal';
 import { SettingsModal } from './ui/modals/SettingsModal';
+import { WardrobeModal } from './ui/modals/WardrobeModal';
 
 export default function App() {
   const [booting, setBooting] = useState(true);
@@ -430,6 +431,11 @@ export default function App() {
     pushToast(curT.wentToSleepToast, 'info');
   }, [handleWakeUp, pushToast, setLocalSleepingUi]);
 
+  const handleArriveAtWardrobe = useCallback(() => {
+    kitchenAudio.playTap();
+    setActiveOverlay('wardrobe');
+  }, [setActiveOverlay]);
+
   const handleArriveAtServicePass = useCallback(() => {
     kitchenAudio.playBell();
     setActiveOverlay('service_pass');
@@ -476,6 +482,7 @@ export default function App() {
             onArriveAtMarketStall={handleArriveAtMarketStall}
             onArriveAtMallShop={handleArriveAtMallShop}
             onArriveAtBed={handleArriveAtBed}
+            onArriveAtWardrobe={handleArriveAtWardrobe}
             onArriveAtServicePass={handleArriveAtServicePass}
             onEnterRoom={(room) => void handleEnterRoom(room)}
           />
@@ -493,6 +500,7 @@ export default function App() {
             onClose={() => setActiveOverlay(null)}
           />
           <MallShopModal profileId={profileId} />
+          <WardrobeModal profileId={profileId} />
           <ChatModal profileId={profileId} />
           <ServicePassModal
             open={activeOverlay === 'service_pass'}

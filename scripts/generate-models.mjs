@@ -1516,6 +1516,54 @@ function buildHomeDoubleBedDocument() {
   return doc;
 }
 
+function buildHomeWardrobeDocument() {
+  const doc = new Document();
+  const buffer = doc.createBuffer();
+  const scene = doc.createScene('Scene');
+  const mesh = doc.createMesh('HomeWardrobe');
+
+  const bodyMat = createMat(doc, 'WardrobeWalnut', '#6f4526', 0.62, 0.06);
+  const doorMat = createMat(doc, 'WardrobeOakDoor', '#8f5d38', 0.56, 0.04);
+  const trimMat = createMat(doc, 'WardrobeTrim', '#58341b', 0.68, 0.05);
+  const brassMat = createMat(doc, 'WardrobeBrass', '#e9c46a', 0.25, 0.84);
+  const seamMat = createMat(doc, 'WardrobeSeam', '#2d1a0d', 0.85, 0.02);
+
+  // Base plinth, main wardrobe cabinet, and top crown molding (1.30m W x 2.05m H x 0.60m D, y=0 bottom)
+  addPrimitive(doc, buffer, mesh, mergeGeoms([
+    buildBox(1.24, 0.1, 0.56, 0, 0.05, 0),
+    buildBox(1.3, 1.84, 0.58, 0, 1.02, -0.01),
+    buildBox(1.36, 0.1, 0.64, 0, 1.99, 0),
+  ]), bodyMat);
+
+  // Lower drawer panel + crown accent strip
+  addPrimitive(doc, buffer, mesh, mergeGeoms([
+    buildBox(1.2, 0.34, 0.04, 0, 0.3, 0.285),
+    buildBox(1.32, 0.04, 0.62, 0, 1.93, 0.005),
+  ]), trimMat);
+
+  // Double panelled wardrobe doors (left & right)
+  addPrimitive(doc, buffer, mesh, mergeGeoms([
+    buildBox(0.58, 1.38, 0.045, -0.305, 1.2, 0.288),
+    buildBox(0.58, 1.38, 0.045, 0.305, 1.2, 0.288),
+    buildBox(0.46, 1.2, 0.02, -0.305, 1.2, 0.306),
+    buildBox(0.46, 1.2, 0.02, 0.305, 1.2, 0.306),
+  ]), doorMat);
+
+  // Center door gap seam
+  addPrimitive(doc, buffer, mesh, buildBox(0.018, 1.4, 0.02, 0, 1.2, 0.306), seamMat);
+
+  // Brushed-brass door handles & lower drawer pulls
+  addPrimitive(doc, buffer, mesh, mergeGeoms([
+    buildCylinder(0.014, 0.014, 0.28, 8, -0.06, 1.16, 0.328),
+    buildCylinder(0.014, 0.014, 0.28, 8, 0.06, 1.16, 0.328),
+    buildBox(0.16, 0.024, 0.028, -0.3, 0.31, 0.318),
+    buildBox(0.16, 0.024, 0.028, 0.3, 0.31, 0.318),
+  ]), brassMat);
+
+  scene.addChild(doc.createNode('HomeWardrobeNode').setMesh(mesh));
+  return doc;
+}
+
 function buildMallItemDocument(itemId) {
   const doc = new Document();
   const buffer = doc.createBuffer();
@@ -1822,8 +1870,9 @@ async function main() {
     { file: 'dish_menemen.glb', build: () => buildCookedDishDocument('menemen') },
     { file: 'dish_mantarli_makarna.glb', build: () => buildCookedDishDocument('mantarli_makarna') },
     { file: 'dish_pankek.glb', build: () => buildCookedDishDocument('pankek') },
-    // Couple Home Double Bed & 11 Realistic 3D Mall Items
+    // Couple Home Double Bed, Wardrobe & 11 Realistic 3D Mall Items
     { file: 'home_double_bed.glb', build: buildHomeDoubleBedDocument },
+    { file: 'home_wardrobe.glb', build: buildHomeWardrobeDocument },
     { file: 'item_monstera.glb', build: () => buildMallItemDocument('item_monstera') },
     { file: 'item_rose_vase.glb', build: () => buildMallItemDocument('item_rose_vase') },
     { file: 'item_ficus_tree.glb', build: () => buildMallItemDocument('item_ficus_tree') },

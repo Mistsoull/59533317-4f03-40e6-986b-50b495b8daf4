@@ -68,11 +68,19 @@ interface TranslationBundle {
   locationRecordingHint: string;
   signOutBtn: string;
 
-  // T-Shirts
+  // T-Shirts & Wardrobe
   tshirtUpdatedToast: (name: string) => string;
   ownedBadge: string;
   wornBadge: string;
   wearBtn: string;
+  wardrobeLabel: string;
+  wardrobeTitle: string;
+  wardrobeSubtitle: string;
+  wardrobeUnlockedHeading: string;
+  wardrobeLockedHeading: string;
+  wardrobeLockedMallHint: string;
+  inWardrobeBadge: string;
+  mallBoughtTshirtWardrobeToast: (name: string) => string;
 
   // Rooms & Doors
   doors: Record<RoomId, string>;
@@ -313,6 +321,15 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
     ownedBadge: 'Sahipsin',
     wornBadge: 'Giydin',
     wearBtn: 'Giy',
+    wardrobeLabel: 'Gardırop',
+    wardrobeTitle: 'Evdeki Gardırobun',
+    wardrobeSubtitle: "Başlangıç tişörtlerin ve AVM'den aldığın tüm tişörtler burada.",
+    wardrobeUnlockedHeading: 'Gardırobumdaki Tişörtler',
+    wardrobeLockedHeading: 'AVM Kıyafet Dükkanında',
+    wardrobeLockedMallHint: 'AVM → Kıyafet',
+    inWardrobeBadge: 'Gardırobunda',
+    mallBoughtTshirtWardrobeToast: (name) =>
+      `🧥 ${name} alındı ve evdeki gardırobuna gönderildi!`,
 
     doors: {
       home: 'Evimiz',
@@ -664,6 +681,15 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
     ownedBadge: 'Im Besitz',
     wornBadge: 'Angezogen',
     wearBtn: 'Anziehen',
+    wardrobeLabel: 'Kleiderschrank',
+    wardrobeTitle: 'Dein Kleiderschrank',
+    wardrobeSubtitle: 'Deine Starter-Shirts und alle gekauften AVM-T-Shirts.',
+    wardrobeUnlockedHeading: 'Deine T-Shirts',
+    wardrobeLockedHeading: 'Im AVM-Modegeschäft',
+    wardrobeLockedMallHint: 'AVM → Mode',
+    inWardrobeBadge: 'Im Schrank',
+    mallBoughtTshirtWardrobeToast: (name) =>
+      `🧥 ${name} gekauft und in deinen Kleiderschrank gelegt!`,
 
     doors: {
       home: 'Unser Zuhause',

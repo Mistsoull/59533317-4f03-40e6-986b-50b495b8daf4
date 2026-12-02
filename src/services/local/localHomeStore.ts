@@ -177,11 +177,12 @@ export function localUpdateProfile(
   profileId: ProfileId,
   displayName: string,
   characterId: CharacterId,
-  tshirtId: TshirtId = 'white_ugurcan',
+  tshirtId?: TshirtId,
 ): HomeSnapshot {
   const snapshot = readLocalHome();
   const cleanName = displayName.trim().slice(0, 20) || PROFILES[profileId].defaultName;
-  const resolvedTshirt = isValidTshirtId(tshirtId) ? tshirtId : 'white_ugurcan';
+  const currentTshirt = snapshot.profiles[profileId]?.tshirtId ?? 'white_ugurcan';
+  const resolvedTshirt = tshirtId && isValidTshirtId(tshirtId) ? tshirtId : currentTshirt;
   snapshot.profiles[profileId] = {
     ...snapshot.profiles[profileId],
     displayName: cleanName,

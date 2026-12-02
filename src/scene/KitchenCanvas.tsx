@@ -5,6 +5,7 @@ import {
   HOME_DOUBLE_BED,
   HOME_STATIC_OBSTACLES,
   HOME_TO_STREET_DOOR,
+  HOME_WARDROBE,
 } from '../config/homeLayout';
 import {
   GRID_CELL_SIZE,
@@ -88,6 +89,7 @@ interface KitchenCanvasProps {
   onArriveAtMarketStall: (stallId: MarketStallId) => void;
   onArriveAtMallShop: (shopId: MallShopId) => void;
   onArriveAtBed: () => void;
+  onArriveAtWardrobe: () => void;
   onArriveAtServicePass: () => void;
   onEnterRoom: (targetRoom: RoomId) => void;
 }
@@ -98,6 +100,7 @@ export function KitchenCanvas({
   onArriveAtMarketStall,
   onArriveAtMallShop,
   onArriveAtBed,
+  onArriveAtWardrobe,
   onArriveAtServicePass,
   onEnterRoom,
 }: KitchenCanvasProps) {
@@ -275,6 +278,8 @@ export function KitchenCanvas({
       onArriveAtMallShop(dest.shopId);
     } else if (dest.type === 'home_bed') {
       onArriveAtBed();
+    } else if (dest.type === 'home_wardrobe') {
+      onArriveAtWardrobe();
     } else if (dest.type === 'service_pass') {
       onArriveAtServicePass();
     } else if (dest.type === 'door') {
@@ -358,6 +363,14 @@ export function KitchenCanvas({
             if (currentRoom === 'home') walkTo(x, z, null);
           }}
           onSelectBed={handleTapBed}
+          onSelectWardrobe={() =>
+            walkTo(
+              HOME_WARDROBE.interactionPoint[0],
+              HOME_WARDROBE.interactionPoint[1],
+              { type: 'home_wardrobe' },
+              HOME_WARDROBE.facingAngle,
+            )
+          }
         />
         <RoomDoor
           door={HOME_TO_STREET_DOOR}

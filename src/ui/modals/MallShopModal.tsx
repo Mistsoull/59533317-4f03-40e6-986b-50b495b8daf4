@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
-import { MALL_CATALOG, type MallItemDef, type MallShopId } from '../../config/mallCatalog';
+import { MALL_CATALOG, type MallItemDef } from '../../config/mallCatalog';
 import type { ProfileId } from '../../config/profiles';
 import { kitchenAudio } from '../../domain/audio';
 import {
@@ -19,8 +19,6 @@ interface MallShopModalProps {
   profileId: ProfileId;
 }
 
-const SHOP_TABS: ReadonlyArray<MallShopId | 'all'> = ['all', 'florist', 'tech', 'clothing'];
-
 export function MallShopModal({ profileId: _profileId }: MallShopModalProps) {
   const activeOverlay = useGameStore((s) => s.activeOverlay);
   const activeMallShop = useGameStore((s) => s.activeMallShop);
@@ -32,22 +30,19 @@ export function MallShopModal({ profileId: _profileId }: MallShopModalProps) {
   const lang = useLanguageStore((s) => s.lang);
   const t = getTranslations(lang);
 
-  const [tab, setTab] = useState<MallShopId | 'all'>(activeMallShop);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [quantities, setQuantities] = useState<Record<string, number>>({});
 
   const open = activeOverlay === 'mall_shop';
 
   useEffect(() => {
-    if (open) {
-      setTab(activeMallShop);
-    } else {
+    if (!open) {
       setQuantities({});
     }
   }, [open, activeMallShop]);
 
-  const visibleItems =
-    tab === 'all' ? MALL_CATALOG : MALL_CATALOG.filter((item) => item.shopId === tab);
+  // Strictly show only items belonging to the shop the player is currently inside
+  const visibleItems = MALL_CATALOG.filter((item) => item.shopId === activeMallShop);
 
   const localizedName = (item: MallItemDef) => (lang === 'de' ? item.nameDe : item.nameTr);
   const localizedDesc = (item: MallItemDef) => (lang === 'de' ? item.descDe : item.descTr);
@@ -93,17 +88,17 @@ export function MallShopModal({ profileId: _profileId }: MallShopModalProps) {
     }
   };
 
-  const tabTitle =
-    tab === 'all' ? t.mallTitle : t.mallShops[tab].label;
-  const tabSubtitle =
-    tab === 'all' ? t.mallSubtitle : t.mallShops[tab].subtitle;
+  const shopIcon =
+    activeMallShop === 'florist' ? '🌸' : activeMallShop === 'tech' ? '💻' : '👕';
+  const shopTitle = t.mallShops[activeMallShop].label;
+  const shopSubtitle = t.mallShops[activeMallShop].subtitle;
 
   return (
     <ModalDialog
       open={open}
-      title={tabTitle}
-      subtitle={tabSubtitle}
-      icon="🛍️"
+      title={shopTitle}
+      subtitle={shopSubtitle}
+      icon={shopIcon}
       headerRight={
         <div className="ui-card-muted flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-extrabold">
           <span aria-hidden="true">🪙</span>
@@ -113,39 +108,7 @@ export function MallShopModal({ profileId: _profileId }: MallShopModalProps) {
       onClose={() => setActiveOverlay(null)}
     >
       <div className="flex flex-col gap-3">
-        {/* Shop filter tabs */}
-        <div className="flex flex-wrap gap-1.5">
-          {SHOP_TABS.map((shopTab) => {
-            const active = tab === shopTab;
-            const label =
-              shopTab === 'all'
-                ? t.mallAllTab
-                : shopTab === 'florist'
-                  ? `🌸 ${t.mallShops.florist.label}`
-                  : shopTab === 'tech'
-                    ? `💻 ${t.mallShops.tech.label}`
-                    : `👕 ${t.mallShops.clothing.label}`;
-            return (
-              <button
-                key={shopTab}
-                type="button"
-                onClick={() => {
-                  kitchenAudio.playTap();
-                  setTab(shopTab);
-                }}
-                className={`cursor-pointer rounded-xl px-3 py-1.5 text-xs font-extrabold transition active:scale-95 ${
-                  active
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'ui-card-muted text-stone-700 hover:bg-stone-200/70 dark:text-stone-200 dark:hover:bg-stone-700/70'
-                }`}
-              >
-                {label}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Items grid */}
+        {/* Items grid (strictly exclusive to current shop) */}
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {visibleItems.map((item) => {
             const ownedCount = ownedItems[item.id] ?? 0;

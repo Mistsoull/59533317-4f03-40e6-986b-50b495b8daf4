@@ -64,7 +64,79 @@ export type AssetId =
   | 'ext_prop_bench'
   | 'ext_prop_chair'
   | 'ext_prop_table_round'
-  | 'ext_prop_couch';
+  | 'ext_prop_couch'
+  | 'kitchen_sink_cabinet'
+  | 'kitchen_counter_drawers'
+  | 'kitchen_wall_cabinet'
+  | 'kitchen_wall_cabinet_wide'
+  | 'kitchen_wall_shelf'
+  | 'kitchen_stool'
+  | 'kitchen_window'
+  | 'kitchen_ceiling_lamp'
+  | 'kitchen_plate_stack'
+  | 'kitchen_trashcan'
+  | 'market_shelf_large'
+  | 'market_checkout_cabinet'
+  | 'market_display_table'
+  | 'market_crate'
+  | 'market_sack'
+  | 'market_window'
+  | 'market_plant'
+  | 'prop_produce_tomato'
+  | 'prop_produce_pumpkin'
+  | 'prop_produce_corn'
+  | 'prop_produce_lettuce'
+  | 'prop_produce_mushroom'
+  | 'prop_produce_watermelon'
+  | 'prop_frying_pan'
+  | 'prop_pot_stew'
+  | 'prop_coffee_machine'
+  | 'prop_blender'
+  | 'prop_apple'
+  | 'prop_orange'
+  | 'prop_banana'
+  | 'prop_carrot'
+  | 'prop_broccoli'
+  | 'prop_cheese'
+  | 'prop_bread'
+  | 'prop_bottle_oil'
+  | 'prop_honey'
+  | 'crate_tomatoes'
+  | 'crate_peppers'
+  | 'crate_apples'
+  | 'crate_oranges'
+  | 'crate_strawberries'
+  | 'crate_mushrooms'
+  | 'crate_greens'
+  | 'restaurant_chair'
+  | 'restaurant_bar_counter'
+  | 'restaurant_stool'
+  | 'prop_laptop'
+  | 'prop_speaker'
+  | 'prop_tv_retro'
+  | 'prop_plant_small_1'
+  | 'prop_plant_small_2'
+  | 'prop_plant_small_3'
+  | 'prop_potted_plant'
+  | 'prop_lounge_chair'
+  | 'prop_bench_cushion'
+  | 'prop_rug_round'
+  | 'prop_display_table'
+  | 'prop_low_shelf'
+  | 'mall_fountain'
+  | 'mall_escalator'
+  | 'mall_bench'
+  | 'mall_sofa'
+  | 'mall_palm'
+  | 'mall_coffee_kiosk'
+  | 'mall_pastry_case'
+  | 'mall_gelato_case'
+  | 'mall_checkout_counter'
+  | 'mall_bookshelf'
+  | 'mall_jewelry_display'
+  | 'mall_arcade'
+  | 'mall_flower_cart'
+  | 'mall_planter_box';
 
 export interface AssetManifestEntry {
   id: AssetId;
@@ -154,4 +226,83 @@ export const ASSET_MANIFEST: Record<AssetId, AssetManifestEntry> = {
   ext_prop_chair: { id: 'ext_prop_chair', mode: 'glb', glbFile: 'ext_prop_chair.glb', skinned: false, scale: 1 },
   ext_prop_table_round: { id: 'ext_prop_table_round', mode: 'glb', glbFile: 'ext_prop_table_round.glb', skinned: false, scale: 1 },
   ext_prop_couch: { id: 'ext_prop_couch', mode: 'glb', glbFile: 'ext_prop_couch.glb', skinned: false, scale: 1 },
+
+  kitchen_sink_cabinet: { id: 'kitchen_sink_cabinet', mode: 'glb', glbFile: 'kitchen_sink_cabinet.glb', skinned: false, scale: 1 },
+  kitchen_counter_drawers: { id: 'kitchen_counter_drawers', mode: 'glb', glbFile: 'kitchen_counter_drawers.glb', skinned: false, scale: 1 },
+  kitchen_wall_cabinet: { id: 'kitchen_wall_cabinet', mode: 'glb', glbFile: 'kitchen_wall_cabinet.glb', skinned: false, scale: 1 },
+  kitchen_wall_cabinet_wide: { id: 'kitchen_wall_cabinet_wide', mode: 'glb', glbFile: 'kitchen_wall_cabinet_wide.glb', skinned: false, scale: 1 },
+  kitchen_wall_shelf: { id: 'kitchen_wall_shelf', mode: 'glb', glbFile: 'kitchen_wall_shelf.glb', skinned: false, scale: 1 },
+  kitchen_stool: { id: 'kitchen_stool', mode: 'glb', glbFile: 'kitchen_stool.glb', skinned: false, scale: 1 },
+  kitchen_window: { id: 'kitchen_window', mode: 'glb', glbFile: 'kitchen_window.glb', skinned: false, scale: 1 },
+  kitchen_ceiling_lamp: { id: 'kitchen_ceiling_lamp', mode: 'glb', glbFile: 'kitchen_ceiling_lamp.glb', skinned: false, scale: 1 },
+  kitchen_plate_stack: { id: 'kitchen_plate_stack', mode: 'glb', glbFile: 'kitchen_plate_stack.glb', skinned: false, scale: 1 },
+  kitchen_trashcan: { id: 'kitchen_trashcan', mode: 'glb', glbFile: 'kitchen_trashcan.glb', skinned: false, scale: 1 },
+
+  market_shelf_large: { id: 'market_shelf_large', mode: 'glb', glbFile: 'market_shelf_large.glb', skinned: false, scale: 1 },
+  market_checkout_cabinet: { id: 'market_checkout_cabinet', mode: 'glb', glbFile: 'market_checkout_cabinet.glb', skinned: false, scale: 1 },
+  market_display_table: { id: 'market_display_table', mode: 'glb', glbFile: 'market_display_table.glb', skinned: false, scale: 1 },
+  market_crate: { id: 'market_crate', mode: 'glb', glbFile: 'market_crate.glb', skinned: false, scale: 1 },
+  market_sack: { id: 'market_sack', mode: 'glb', glbFile: 'market_sack.glb', skinned: false, scale: 1 },
+  market_window: { id: 'market_window', mode: 'glb', glbFile: 'market_window.glb', skinned: false, scale: 1 },
+  market_plant: { id: 'market_plant', mode: 'glb', glbFile: 'market_plant.glb', skinned: false, scale: 1 },
+
+  prop_produce_tomato: { id: 'prop_produce_tomato', mode: 'glb', glbFile: 'prop_produce_tomato.glb', skinned: false, scale: 1 },
+  prop_produce_pumpkin: { id: 'prop_produce_pumpkin', mode: 'glb', glbFile: 'prop_produce_pumpkin.glb', skinned: false, scale: 1 },
+  prop_produce_corn: { id: 'prop_produce_corn', mode: 'glb', glbFile: 'prop_produce_corn.glb', skinned: false, scale: 1 },
+  prop_produce_lettuce: { id: 'prop_produce_lettuce', mode: 'glb', glbFile: 'prop_produce_lettuce.glb', skinned: false, scale: 1 },
+  prop_produce_mushroom: { id: 'prop_produce_mushroom', mode: 'glb', glbFile: 'prop_produce_mushroom.glb', skinned: false, scale: 1 },
+  prop_produce_watermelon: { id: 'prop_produce_watermelon', mode: 'glb', glbFile: 'prop_produce_watermelon.glb', skinned: false, scale: 1 },
+
+  prop_frying_pan: { id: 'prop_frying_pan', mode: 'glb', glbFile: 'prop_frying_pan.glb', skinned: false, scale: 1 },
+  prop_pot_stew: { id: 'prop_pot_stew', mode: 'glb', glbFile: 'prop_pot_stew.glb', skinned: false, scale: 1 },
+  prop_coffee_machine: { id: 'prop_coffee_machine', mode: 'glb', glbFile: 'prop_coffee_machine.glb', skinned: false, scale: 1 },
+  prop_blender: { id: 'prop_blender', mode: 'glb', glbFile: 'prop_blender.glb', skinned: false, scale: 1 },
+  prop_apple: { id: 'prop_apple', mode: 'glb', glbFile: 'prop_apple.glb', skinned: false, scale: 1 },
+  prop_orange: { id: 'prop_orange', mode: 'glb', glbFile: 'prop_orange.glb', skinned: false, scale: 1 },
+  prop_banana: { id: 'prop_banana', mode: 'glb', glbFile: 'prop_banana.glb', skinned: false, scale: 1 },
+  prop_carrot: { id: 'prop_carrot', mode: 'glb', glbFile: 'prop_carrot.glb', skinned: false, scale: 1 },
+  prop_broccoli: { id: 'prop_broccoli', mode: 'glb', glbFile: 'prop_broccoli.glb', skinned: false, scale: 1 },
+  prop_cheese: { id: 'prop_cheese', mode: 'glb', glbFile: 'prop_cheese.glb', skinned: false, scale: 1 },
+  prop_bread: { id: 'prop_bread', mode: 'glb', glbFile: 'prop_bread.glb', skinned: false, scale: 1 },
+  prop_bottle_oil: { id: 'prop_bottle_oil', mode: 'glb', glbFile: 'prop_bottle_oil.glb', skinned: false, scale: 1 },
+  prop_honey: { id: 'prop_honey', mode: 'glb', glbFile: 'prop_honey.glb', skinned: false, scale: 1 },
+
+  crate_tomatoes: { id: 'crate_tomatoes', mode: 'glb', glbFile: 'crate_tomatoes.glb', skinned: false, scale: 1 },
+  crate_peppers: { id: 'crate_peppers', mode: 'glb', glbFile: 'crate_peppers.glb', skinned: false, scale: 1 },
+  crate_apples: { id: 'crate_apples', mode: 'glb', glbFile: 'crate_apples.glb', skinned: false, scale: 1 },
+  crate_oranges: { id: 'crate_oranges', mode: 'glb', glbFile: 'crate_oranges.glb', skinned: false, scale: 1 },
+  crate_strawberries: { id: 'crate_strawberries', mode: 'glb', glbFile: 'crate_strawberries.glb', skinned: false, scale: 1 },
+  crate_mushrooms: { id: 'crate_mushrooms', mode: 'glb', glbFile: 'crate_mushrooms.glb', skinned: false, scale: 1 },
+  crate_greens: { id: 'crate_greens', mode: 'glb', glbFile: 'crate_greens.glb', skinned: false, scale: 1 },
+
+  restaurant_chair: { id: 'restaurant_chair', mode: 'glb', glbFile: 'restaurant_chair.glb', skinned: false, scale: 1 },
+  restaurant_bar_counter: { id: 'restaurant_bar_counter', mode: 'glb', glbFile: 'restaurant_bar_counter.glb', skinned: false, scale: 1 },
+  restaurant_stool: { id: 'restaurant_stool', mode: 'glb', glbFile: 'restaurant_stool.glb', skinned: false, scale: 1 },
+  prop_laptop: { id: 'prop_laptop', mode: 'glb', glbFile: 'prop_laptop.glb', skinned: false, scale: 1 },
+  prop_speaker: { id: 'prop_speaker', mode: 'glb', glbFile: 'prop_speaker.glb', skinned: false, scale: 1 },
+  prop_tv_retro: { id: 'prop_tv_retro', mode: 'glb', glbFile: 'prop_tv_retro.glb', skinned: false, scale: 1 },
+  prop_plant_small_1: { id: 'prop_plant_small_1', mode: 'glb', glbFile: 'prop_plant_small_1.glb', skinned: false, scale: 1 },
+  prop_plant_small_2: { id: 'prop_plant_small_2', mode: 'glb', glbFile: 'prop_plant_small_2.glb', skinned: false, scale: 1 },
+  prop_plant_small_3: { id: 'prop_plant_small_3', mode: 'glb', glbFile: 'prop_plant_small_3.glb', skinned: false, scale: 1 },
+  prop_potted_plant: { id: 'prop_potted_plant', mode: 'glb', glbFile: 'prop_potted_plant.glb', skinned: false, scale: 1 },
+  prop_lounge_chair: { id: 'prop_lounge_chair', mode: 'glb', glbFile: 'prop_lounge_chair.glb', skinned: false, scale: 1 },
+  prop_bench_cushion: { id: 'prop_bench_cushion', mode: 'glb', glbFile: 'prop_bench_cushion.glb', skinned: false, scale: 1 },
+  prop_rug_round: { id: 'prop_rug_round', mode: 'glb', glbFile: 'prop_rug_round.glb', skinned: false, scale: 1 },
+  prop_display_table: { id: 'prop_display_table', mode: 'glb', glbFile: 'prop_display_table.glb', skinned: false, scale: 1 },
+  prop_low_shelf: { id: 'prop_low_shelf', mode: 'glb', glbFile: 'prop_low_shelf.glb', skinned: false, scale: 1 },
+
+  mall_fountain: { id: 'mall_fountain', mode: 'glb', glbFile: 'mall_fountain.glb', skinned: false, scale: 1 },
+  mall_escalator: { id: 'mall_escalator', mode: 'glb', glbFile: 'mall_escalator.glb', skinned: false, scale: 1 },
+  mall_bench: { id: 'mall_bench', mode: 'glb', glbFile: 'mall_bench.glb', skinned: false, scale: 1 },
+  mall_sofa: { id: 'mall_sofa', mode: 'glb', glbFile: 'mall_sofa.glb', skinned: false, scale: 1 },
+  mall_palm: { id: 'mall_palm', mode: 'glb', glbFile: 'mall_palm.glb', skinned: false, scale: 1 },
+  mall_coffee_kiosk: { id: 'mall_coffee_kiosk', mode: 'glb', glbFile: 'mall_coffee_kiosk.glb', skinned: false, scale: 1 },
+  mall_pastry_case: { id: 'mall_pastry_case', mode: 'glb', glbFile: 'mall_pastry_case.glb', skinned: false, scale: 1 },
+  mall_gelato_case: { id: 'mall_gelato_case', mode: 'glb', glbFile: 'mall_gelato_case.glb', skinned: false, scale: 1 },
+  mall_checkout_counter: { id: 'mall_checkout_counter', mode: 'glb', glbFile: 'mall_checkout_counter.glb', skinned: false, scale: 1 },
+  mall_bookshelf: { id: 'mall_bookshelf', mode: 'glb', glbFile: 'mall_bookshelf.glb', skinned: false, scale: 1 },
+  mall_jewelry_display: { id: 'mall_jewelry_display', mode: 'glb', glbFile: 'mall_jewelry_display.glb', skinned: false, scale: 1 },
+  mall_arcade: { id: 'mall_arcade', mode: 'glb', glbFile: 'mall_arcade.glb', skinned: false, scale: 1 },
+  mall_flower_cart: { id: 'mall_flower_cart', mode: 'glb', glbFile: 'mall_flower_cart.glb', skinned: false, scale: 1 },
+  mall_planter_box: { id: 'mall_planter_box', mode: 'glb', glbFile: 'mall_planter_box.glb', skinned: false, scale: 1 },
 };

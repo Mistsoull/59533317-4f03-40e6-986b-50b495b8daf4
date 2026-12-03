@@ -87,16 +87,6 @@ export const MARKET_STALL_LIST: readonly MarketStallDef[] = [
   MARKET_STALLS.pantry,
 ];
 
-/** Placed prominently on the back-left wall facing +Z so it is always visible on every screen ratio */
-export const MARKET_TO_KITCHEN_DOOR: RoomDoorDef = {
-  targetRoom: 'kitchen',
-  label: 'Mutfağa Dön',
-  icon: '🍳',
-  position: [-3.28, 0, -3.02],
-  interactionPoint: [-3.22, -2.0],
-  facingAngle: Math.PI,
-};
-
 /** Side storefront exit leading directly out to Neighborhood Street */
 export const MARKET_TO_STREET_DOOR: RoomDoorDef = {
   targetRoom: 'street',

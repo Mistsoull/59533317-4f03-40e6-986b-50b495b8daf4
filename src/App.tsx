@@ -8,7 +8,13 @@ import {
   type StationId,
 } from './config/kitchenLayout';
 import type { MallShopId } from './config/mallCatalog';
-import { MALL_SPAWN } from './config/mallLayout';
+import {
+  MALL_F2_SPAWN,
+  MALL_SHOPS,
+  MALL_SPAWN,
+  MALL_TO_F2_ESCALATOR,
+} from './config/mallLayout';
+import { MALL_SHOP_INTERIORS, roomIdToShopId } from './config/mallShopLayouts';
 import { MARKET_SPAWN, MARKET_TO_STREET_DOOR, type MarketStallId } from './config/marketLayout';
 import { PROFILES, type ProfileId } from './config/profiles';
 import { RECIPES } from './config/recipes';
@@ -374,6 +380,9 @@ export default function App() {
       }
       setLocalSleepingUi(false);
 
+      const returningShop = roomIdToShopId(fromRoom);
+      const targetShop = roomIdToShopId(targetRoom);
+
       const [sx, sz]: readonly [number, number] =
         targetRoom === 'home'
           ? fromRoom === 'street'
@@ -382,18 +391,26 @@ export default function App() {
           : targetRoom === 'street'
             ? getStreetSpawnForSource(fromRoom)
             : targetRoom === 'mall'
-              ? MALL_SPAWN[profileId]
-              : targetRoom === 'market'
-                ? fromRoom === 'street'
-                  ? MARKET_TO_STREET_DOOR.interactionPoint
-                  : MARKET_SPAWN[profileId]
-                : targetRoom === 'restaurant'
-                  ? fromRoom === 'street'
-                    ? RESTAURANT_TO_STREET_DOOR.interactionPoint
-                    : RESTAURANT_SPAWN[profileId]
-                  : fromRoom === 'restaurant'
-                    ? [2.75, 2.05]
-                    : [-2.2, 1.85];
+              ? returningShop
+                ? MALL_SHOPS[returningShop].interactionPoint
+                : fromRoom === 'mall_f2'
+                  ? MALL_TO_F2_ESCALATOR.interactionPoint
+                  : MALL_SPAWN[profileId]
+              : targetRoom === 'mall_f2'
+                ? MALL_F2_SPAWN[profileId]
+                : targetShop
+                  ? MALL_SHOP_INTERIORS[targetShop].spawn[profileId]
+                  : targetRoom === 'market'
+                    ? fromRoom === 'street'
+                      ? MARKET_TO_STREET_DOOR.interactionPoint
+                      : MARKET_SPAWN[profileId]
+                    : targetRoom === 'restaurant'
+                      ? fromRoom === 'street'
+                        ? RESTAURANT_TO_STREET_DOOR.interactionPoint
+                        : RESTAURANT_SPAWN[profileId]
+                      : fromRoom === 'restaurant'
+                        ? [2.75, 2.05]
+                        : [-2.2, 1.85];
 
       // Update local motion coordinates BEFORE React room switch & Broadcast so no stale old-room frame escapes!
       playerMotionStore.resetLocal(sx, sz, targetRoom);
@@ -408,11 +425,19 @@ export default function App() {
             ? curT.enteredStreetToast
             : targetRoom === 'mall'
               ? curT.enteredMallToast
-              : targetRoom === 'market'
-                ? curT.enteredMarketToast
-                : targetRoom === 'restaurant'
-                  ? curT.enteredRestaurantToast
-                  : curT.enteredKitchenToast;
+              : targetRoom === 'mall_f2'
+                ? curT.enteredMallF2Toast
+                : targetRoom === 'mall_florist'
+                  ? curT.enteredMallFloristToast
+                  : targetRoom === 'mall_tech'
+                    ? curT.enteredMallTechToast
+                    : targetRoom === 'mall_clothing'
+                      ? curT.enteredMallClothingToast
+                      : targetRoom === 'market'
+                        ? curT.enteredMarketToast
+                        : targetRoom === 'restaurant'
+                          ? curT.enteredRestaurantToast
+                          : curT.enteredKitchenToast;
       pushToast(toastMsg, 'info');
     },
     [profileId, pushToast, releaseActiveStation, setCurrentRoom, setLocalSleepingUi],

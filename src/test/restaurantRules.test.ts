@@ -5,7 +5,6 @@ import {
   KITCHEN_OBSTACLES,
   KITCHEN_SERVICE_PASS,
   KITCHEN_STATIONS,
-  KITCHEN_TO_MARKET_DOOR,
   KITCHEN_TO_RESTAURANT_DOOR,
   PLAYER_HALF_EXTENT,
 } from '../config/kitchenLayout';
@@ -36,13 +35,13 @@ import {
 
 describe('restaurantRules', () => {
   it('computes delivery duration by difficulty and applies 1.35x solo multiplier', () => {
-    expect(computeDeliveryDurationSeconds(RECIPES.menemen, 2)).toBe(90);
-    expect(computeDeliveryDurationSeconds(RECIPES.pankek, 2)).toBe(120);
-    expect(computeDeliveryDurationSeconds(RECIPES.mantarli_makarna, 2)).toBe(150);
+    expect(computeDeliveryDurationSeconds(RECIPES.menemen, 2)).toBe(115);
+    expect(computeDeliveryDurationSeconds(RECIPES.pankek, 2)).toBe(145);
+    expect(computeDeliveryDurationSeconds(RECIPES.mantarli_makarna, 2)).toBe(175);
 
-    expect(computeDeliveryDurationSeconds(RECIPES.menemen, 1)).toBe(122);
-    expect(computeDeliveryDurationSeconds(RECIPES.pankek, 1)).toBe(162);
-    expect(computeDeliveryDurationSeconds(RECIPES.mantarli_makarna, 1)).toBe(203);
+    expect(computeDeliveryDurationSeconds(RECIPES.menemen, 1)).toBe(155);
+    expect(computeDeliveryDurationSeconds(RECIPES.pankek, 1)).toBe(196);
+    expect(computeDeliveryDurationSeconds(RECIPES.mantarli_makarna, 1)).toBe(236);
   });
 
   it('evaluates patience tiers and Cozy Mode serve payouts accurately', () => {
@@ -196,7 +195,6 @@ describe('restaurantRules', () => {
       KITCHEN_STATIONS.stove.interactionPoint,
       KITCHEN_STATIONS.stove_2.interactionPoint,
       KITCHEN_STATIONS.fridge.interactionPoint,
-      KITCHEN_TO_MARKET_DOOR.interactionPoint,
       KITCHEN_SERVICE_PASS.interactionPoint,
       KITCHEN_TO_RESTAURANT_DOOR.interactionPoint,
     ];

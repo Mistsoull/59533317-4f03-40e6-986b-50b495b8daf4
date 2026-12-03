@@ -274,12 +274,271 @@ const MODEL_JOBS = [
   { out: 'ext_prop_chair.glb', src: 'house_interior_pack/Chair_2.glb', targetHeight: 0.86 },
   { out: 'ext_prop_table_round.glb', src: 'house_interior_pack/Table_RoundSmall.glb', targetHeight: 0.74 },
   { out: 'ext_prop_couch.glb', src: 'house_interior_pack/Couch_Medium1.glb', targetWidth: 1.65, maxHeight: 0.88 },
+
+  // Realistic CC0 Kitchen Interior Upgrades (house_interior_pack)
+  {
+    out: 'station_stove.glb',
+    src: 'house_interior_pack/Kitchen_Oven.glb',
+    targetWidth: 1.06,
+    maxHeight: 0.98,
+    palette: {
+      kitchentop: '#f8f1e6',
+      kitchen: '#e7d5be',
+      white: '#faf8f5',
+      lightmetal: '#cbd5e1',
+      darkmetal: '#475569',
+      glass: '#7dd3fc',
+    },
+    brightenGreen: true,
+  },
+  {
+    out: 'kitchen_sink_cabinet.glb',
+    src: 'house_interior_pack/Kitchen_Sink.glb',
+    targetWidth: 1.18,
+    maxHeight: 1.15,
+    palette: {
+      kitchentop: '#f8f1e6',
+      kitchen: '#e7d5be',
+      white: '#fffdf8',
+      lightmetal: '#cbd5e1',
+    },
+    brightenGreen: true,
+  },
+  {
+    out: 'kitchen_counter_drawers.glb',
+    src: 'house_interior_pack/Kitchen_3Drawers.glb',
+    targetWidth: 1.04,
+    maxHeight: 0.9,
+    palette: {
+      kitchentop: '#f8f1e6',
+      kitchen: '#e7d5be',
+      white: '#fffaf2',
+    },
+    brightenGreen: true,
+  },
+  {
+    out: 'kitchen_wall_cabinet.glb',
+    src: 'house_interior_pack/Kitchen_Cabinet1.glb',
+    targetWidth: 1.08,
+    maxHeight: 0.74,
+    palette: {
+      kitchen: '#e7d5be',
+      white: '#fffaf2',
+    },
+    brightenGreen: true,
+  },
+  {
+    out: 'kitchen_wall_cabinet_wide.glb',
+    src: 'house_interior_pack/Kitchen_Cabinet2.glb',
+    targetWidth: 1.38,
+    maxHeight: 0.74,
+    palette: {
+      kitchen: '#e7d5be',
+      white: '#fffaf2',
+    },
+    brightenGreen: true,
+  },
+  {
+    out: 'kitchen_wall_shelf.glb',
+    src: 'house_interior_pack/Shelf_Small1.glb',
+    targetWidth: 1.35,
+    maxHeight: 0.65,
+    palette: {
+      white: '#e7cfa9',
+      wood: '#c49363',
+    },
+    brightenGreen: true,
+  },
+  {
+    out: 'kitchen_stool.glb',
+    src: 'house_interior_pack/Stool.glb',
+    targetHeight: 0.58,
+    palette: {
+      wood: '#c69362',
+      white: '#fbf5ec',
+      grey: '#e6d8c5',
+    },
+    brightenGreen: true,
+  },
+  {
+    out: 'kitchen_window.glb',
+    src: 'house_interior_pack/Window_Large1.glb',
+    targetWidth: 1.78,
+    maxHeight: 1.24,
+    palette: {
+      wood: '#b07d4f',
+      white: '#ffffff',
+      glass: '#d9f2ff',
+    },
+    brightenGreen: true,
+  },
+  {
+    out: 'kitchen_ceiling_lamp.glb',
+    src: 'house_interior_pack/Light_Ceiling3.glb',
+    targetHeight: 0.44,
+    palette: {
+      white: '#fffdf7',
+      grey: '#d4a373',
+      black: '#64748b',
+    },
+    brightenGreen: true,
+  },
+  {
+    out: 'kitchen_plate_stack.glb',
+    src: 'house_interior_pack/Plate_1.glb',
+    targetWidth: 0.28,
+    palette: {
+      white: '#ffffff',
+      grey: '#f1f5f9',
+    },
+  },
+  {
+    out: 'kitchen_trashcan.glb',
+    src: 'house_interior_pack/Trashcan_Small1.glb',
+    targetHeight: 0.48,
+    palette: {
+      grey: '#cbd5e1',
+      white: '#f8fafc',
+      darkgrey: '#64748b',
+    },
+  },
+
+  // Realistic CC0 Market Interior Upgrades (house_interior_pack + medieval_village_pack)
+  {
+    out: 'market_shelf_large.glb',
+    src: 'house_interior_pack/Shelf_Large.glb',
+    targetWidth: 1.38,
+    maxHeight: 1.88,
+    palette: {
+      white: '#d9b589',
+      wood: '#c89664',
+    },
+    brightenGreen: true,
+  },
+  {
+    out: 'market_checkout_cabinet.glb',
+    src: 'house_interior_pack/Kitchen_2Drawers.glb',
+    targetWidth: 1.06,
+    maxHeight: 0.9,
+    palette: {
+      kitchentop: '#f8efe0',
+      kitchen: '#52b788',
+      white: '#fffaf2',
+    },
+    brightenGreen: true,
+  },
+  {
+    out: 'market_display_table.glb',
+    src: 'house_interior_pack/Table_RoundLarge.glb',
+    targetWidth: 1.48,
+    maxHeight: 0.76,
+    palette: {
+      wood: '#c89462',
+      darkwood: '#9c6b3f',
+      white: '#f5e6d3',
+    },
+    brightenGreen: true,
+  },
+  {
+    out: 'market_crate.glb',
+    src: 'medieval_village_pack/Crate.glb',
+    targetWidth: 0.44,
+    maxHeight: 0.34,
+    palette: {
+      wood: '#d9a76a',
+      darkwood: '#b58147',
+      brown: '#c8965d',
+      dark: '#8c6239',
+    },
+    brightenGreen: true,
+  },
+  {
+    out: 'market_sack.glb',
+    src: 'medieval_village_pack/Bag_Open.glb',
+    targetHeight: 0.5,
+    palette: {
+      bag_inside: '#e8d5b5',
+      bag: '#d8b88c',
+    },
+    brightenGreen: true,
+  },
+  {
+    out: 'market_window.glb',
+    src: 'house_interior_pack/Window_Large2.glb',
+    targetWidth: 2.15,
+    maxHeight: 1.34,
+    palette: {
+      wood: '#40916c',
+      white: '#ffffff',
+      glass: '#d9f2ff',
+    },
+    brightenGreen: true,
+  },
+  {
+    out: 'market_plant.glb',
+    src: 'house_interior_pack/Houseplant_8.glb',
+    targetHeight: 1.12,
+    brightenGreen: true,
+  },
+  {
+    out: 'market_produce.glb',
+    src: 'medieval_village_pack/MarketStand_1.glb',
+    targetHeight: 1.92,
+    rotateY: Math.PI / 2,
+    palette: {
+      rooftiles_red: '#e07a5f',
+      beige: '#fff8ed',
+      wood: '#c89462',
+      wood_side: '#9e6b3f',
+    },
+    brightenGreen: true,
+  },
+
+  // Ripe CC0 Crops & Produce (crops_pack)
+  {
+    out: 'prop_produce_tomato.glb',
+    src: 'crops_pack/Tomato_4.glb',
+    targetWidth: 0.34,
+    palette: { red: '#ef4444', green: '#4ade80' },
+  },
+  {
+    out: 'prop_produce_lettuce.glb',
+    src: 'crops_pack/Lettuce_4.glb',
+    targetWidth: 0.34,
+    palette: { darkgreen: '#4ade80' },
+  },
+  {
+    out: 'prop_produce_mushroom.glb',
+    src: 'crops_pack/Mushroom_4.glb',
+    targetWidth: 0.3,
+    palette: { mushroom1: '#fef3c7', red: '#e07a5f' },
+  },
+  {
+    out: 'prop_produce_watermelon.glb',
+    src: 'crops_pack/Watermelon_4.glb',
+    targetWidth: 0.34,
+    palette: { green: '#4ade80', darkgreen: '#16a34a', darkgreen2: '#22c55e' },
+  },
+  {
+    out: 'prop_produce_pumpkin.glb',
+    src: 'crops_pack/Pumpkin_4.glb',
+    targetWidth: 0.34,
+    palette: { orange: '#fb923c', green: '#4ade80' },
+  },
+  {
+    out: 'prop_produce_corn.glb',
+    src: 'crops_pack/Corn_4.glb',
+    targetWidth: 0.28,
+    palette: { yellow: '#facc15', green: '#4ade80' },
+  },
 ];
 
 const TEXTURE_JOBS = [
   { polyId: 'asphalt_02', maps: [['Diffuse', 'asphalt_diff.jpg'], ['nor_gl', 'asphalt_nor.jpg'], ['Rough', 'asphalt_rough.jpg']] },
   { polyId: 'pavement_02', maps: [['Diffuse', 'pavement_diff.jpg'], ['nor_gl', 'pavement_nor.jpg'], ['Rough', 'pavement_rough.jpg']] },
   { polyId: 'aerial_grass_rock', maps: [['Diffuse', 'grass_diff.jpg'], ['nor_gl', 'grass_nor.jpg']] },
+  { polyId: 'floor_tiles_04', maps: [['Diffuse', 'kitchen_tile_diff.jpg'], ['nor_gl', 'kitchen_tile_nor.jpg'], ['Rough', 'kitchen_tile_rough.jpg']] },
+  { polyId: 'hinoki_planks', maps: [['Diffuse', 'wood_floor_diff.jpg'], ['nor_gl', 'wood_floor_nor.jpg'], ['Rough', 'wood_floor_rough.jpg']] },
 ];
 
 function hexToLinearRgb(hex) {

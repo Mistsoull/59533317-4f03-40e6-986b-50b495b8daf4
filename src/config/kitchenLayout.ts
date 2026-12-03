@@ -1,4 +1,14 @@
-export type RoomId = 'kitchen' | 'market' | 'restaurant' | 'home' | 'street' | 'mall';
+export type RoomId =
+  | 'kitchen'
+  | 'market'
+  | 'restaurant'
+  | 'home'
+  | 'street'
+  | 'mall'
+  | 'mall_f2'
+  | 'mall_florist'
+  | 'mall_tech'
+  | 'mall_clothing';
 export type StationId =
   | 'fridge'
   | 'cutting_board'
@@ -166,15 +176,6 @@ export const KITCHEN_STATIONS: Record<StationId, StationLayoutDef> = {
     hitboxSize: [1.08, 2.05, 1.0],
     requiresLock: false,
   },
-};
-
-export const KITCHEN_TO_MARKET_DOOR: RoomDoorDef = {
-  targetRoom: 'market',
-  label: 'Markete Git',
-  icon: '🛒',
-  position: [-3.95, 0, 2.0],
-  interactionPoint: [-3.15, 2.0],
-  facingAngle: -Math.PI / 2,
 };
 
 export const KITCHEN_TO_RESTAURANT_DOOR: RoomDoorDef = {

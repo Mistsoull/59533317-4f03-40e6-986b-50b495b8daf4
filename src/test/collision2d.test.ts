@@ -3,14 +3,14 @@ import {
   KITCHEN_BOUNDS,
   KITCHEN_OBSTACLES,
   KITCHEN_STATIONS,
-  KITCHEN_TO_MARKET_DOOR,
+  KITCHEN_TO_RESTAURANT_DOOR,
   PLAYER_HALF_EXTENT,
 } from '../config/kitchenLayout';
 import {
   MARKET_BOUNDS,
   MARKET_OBSTACLES,
   MARKET_STALLS,
-  MARKET_TO_KITCHEN_DOOR,
+  MARKET_TO_STREET_DOOR,
 } from '../config/marketLayout';
 import { isPointWalkable, resolveMovement2D } from '../domain/collision2d';
 
@@ -50,7 +50,7 @@ describe('collision2d', () => {
       ).toBe(true);
     }
 
-    const [dx, dz] = KITCHEN_TO_MARKET_DOOR.interactionPoint;
+    const [dx, dz] = KITCHEN_TO_RESTAURANT_DOOR.interactionPoint;
     expect(
       isPointWalkable(dx, dz, PLAYER_HALF_EXTENT, KITCHEN_OBSTACLES, KITCHEN_BOUNDS),
     ).toBe(true);
@@ -64,7 +64,7 @@ describe('collision2d', () => {
       ).toBe(true);
     }
 
-    const [dx, dz] = MARKET_TO_KITCHEN_DOOR.interactionPoint;
+    const [dx, dz] = MARKET_TO_STREET_DOOR.interactionPoint;
     expect(
       isPointWalkable(dx, dz, PLAYER_HALF_EXTENT, MARKET_OBSTACLES, MARKET_BOUNDS),
     ).toBe(true);

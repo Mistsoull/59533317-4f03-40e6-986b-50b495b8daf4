@@ -9,7 +9,7 @@ export type PendingDestination =
   | null
   | { type: 'station'; stationId: StationId }
   | { type: 'market_stall'; stallId: MarketStallId }
-  | { type: 'mall_shop'; shopId: MallShopId }
+  | { type: 'mall_shop'; shopId: MallShopId; facingAngle?: number }
   | { type: 'home_bed'; slot: 'bed_left' | 'bed_right' }
   | { type: 'home_wardrobe' }
   | { type: 'service_pass' }

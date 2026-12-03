@@ -14,7 +14,16 @@ export type StreetSignId =
   | 'home'
   | 'mall_florist'
   | 'mall_tech'
-  | 'mall_clothing';
+  | 'mall_clothing'
+  | 'mall_cafe_bakery'
+  | 'mall_jewelry'
+  | 'mall_bookshop'
+  | 'mall_gelato'
+  | 'mall_sports'
+  | 'mall_cosmetics'
+  | 'mall_arcade'
+  | 'mall_home_living'
+  | 'mall_terrace_cafe';
 
 interface SignSpec {
   trTitle: string;
@@ -154,6 +163,105 @@ const SIGN_SPECS: Record<StreetSignId, SignSpec> = {
     border: '#fbcfe8',
     fg: '#fff1f2',
     subFg: '#fce7f3',
+  },
+  mall_cafe_bakery: {
+    trTitle: '🥐 KAFE & PASTANE',
+    deTitle: '🥐 CAFÉ & KONDITOREI',
+    trSub: 'KAHVE · KRUVASAN · PASTA',
+    deSub: 'KAFFEE · CROISSANT · TORTE',
+    bg: '#451a03',
+    bgBottom: '#78350f',
+    border: '#fcd34d',
+    fg: '#fef3c7',
+    subFg: '#fde68a',
+  },
+  mall_jewelry: {
+    trTitle: '💎 SAAT & TAKI',
+    deTitle: '💎 SCHMUCK & UHREN',
+    trSub: 'ALTIN · PIRLANTA · SAAT',
+    deSub: 'GOLD · DIAMANTEN · UHREN',
+    bg: '#1e1b4b',
+    bgBottom: '#312e81',
+    border: '#fde047',
+    fg: '#fef9c3',
+    subFg: '#c7d2fe',
+  },
+  mall_bookshop: {
+    trTitle: '📚 KİTAP & KIRTASİYE',
+    deTitle: '📚 BUCHHANDLUNG',
+    trSub: 'ROMAN · DEFTER · HEDİYE',
+    deSub: 'BÜCHER · PAPETERIE',
+    bg: '#3f2e26',
+    bgBottom: '#5c4033',
+    border: '#fed7aa',
+    fg: '#fff7ed',
+    subFg: '#ffedd5',
+  },
+  mall_gelato: {
+    trTitle: '🍨 GELATO & TATLI',
+    deTitle: '🍨 EISDIELE GELATO',
+    trSub: 'DONDURMA · WAFFLE',
+    deSub: 'EIS · WAFFELN',
+    bg: '#881337',
+    bgBottom: '#be123c',
+    border: '#fda4af',
+    fg: '#fff1f2',
+    subFg: '#ffe4e6',
+  },
+  mall_sports: {
+    trTitle: '👟 SPOR & AYAKKABI',
+    deTitle: '👟 SPORT & SNEAKER',
+    trSub: 'KOŞU · SNEAKER · FİTNESS',
+    deSub: 'LAUFEN · SNEAKER · FITNESS',
+    bg: '#0c4a6e',
+    bgBottom: '#0369a1',
+    border: '#7dd3fc',
+    fg: '#f0f9ff',
+    subFg: '#bae6fd',
+  },
+  mall_cosmetics: {
+    trTitle: '💄 KOZMETİK & PARFÜM',
+    deTitle: '💄 PARFÜMERIE',
+    trSub: 'PARFÜM · CİLT BAKIMI',
+    deSub: 'PARFÜM · KOSMETIK',
+    bg: '#581c87',
+    bgBottom: '#7e22ce',
+    border: '#e9d5ff',
+    fg: '#faf5ff',
+    subFg: '#f3e8ff',
+  },
+  mall_arcade: {
+    trTitle: '🕹️ OYUN & ARCADE',
+    deTitle: '🕹️ SPIELHALLE',
+    trSub: 'RETRO · SİMÜLATÖR',
+    deSub: 'RETRO · AUTOMATEN',
+    bg: '#172554',
+    bgBottom: '#1e40af',
+    border: '#22d3ee',
+    fg: '#ecfeff',
+    subFg: '#67e8f9',
+  },
+  mall_home_living: {
+    trTitle: '🛋️ EV & YAŞAM',
+    deTitle: '🛋️ WOHNEN & DEKO',
+    trSub: 'KOLTUK · DEKOR · AYDINLATMA',
+    deSub: 'SOFA · DEKO · LEUCHTEN',
+    bg: '#365314',
+    bgBottom: '#4d7c0f',
+    border: '#d9f99d',
+    fg: '#f7fee7',
+    subFg: '#ecfccb',
+  },
+  mall_terrace_cafe: {
+    trTitle: '☕ TERAS KAFE',
+    deTitle: '☕ TERRASSEN-CAFÉ',
+    trSub: 'PANORAMA · ESPRESSO',
+    deSub: 'PANORAMA · ESPRESSO',
+    bg: '#134e4a',
+    bgBottom: '#0f766e',
+    border: '#99f6e4',
+    fg: '#f0fdfa',
+    subFg: '#ccfbf1',
   },
 };
 

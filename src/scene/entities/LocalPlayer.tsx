@@ -7,7 +7,6 @@ import { HOME_DOUBLE_BED } from '../../config/homeLayout';
 import {
   KITCHEN_SERVICE_PASS,
   KITCHEN_STATIONS,
-  KITCHEN_TO_MARKET_DOOR,
   KITCHEN_TO_RESTAURANT_DOOR,
   PLAYER_HALF_EXTENT,
   PLAYER_SPEED,
@@ -95,7 +94,7 @@ export function LocalPlayer({
             } else if (arrived.type === 'market_stall') {
               loc.facingGoal = MARKET_STALLS[arrived.stallId].facingAngle;
             } else if (arrived.type === 'mall_shop') {
-              loc.facingGoal = MALL_SHOPS[arrived.shopId].facingAngle;
+              loc.facingGoal = arrived.facingAngle ?? MALL_SHOPS[arrived.shopId].facingAngle;
             } else if (arrived.type === 'service_pass') {
               loc.facingGoal =
                 room === 'restaurant'
@@ -103,11 +102,9 @@ export function LocalPlayer({
                   : KITCHEN_SERVICE_PASS.facingAngle;
             } else if (arrived.type === 'door') {
               loc.facingGoal =
-                arrived.targetRoom === 'market'
-                  ? KITCHEN_TO_MARKET_DOOR.facingAngle
-                  : arrived.targetRoom === 'restaurant'
-                    ? KITCHEN_TO_RESTAURANT_DOOR.facingAngle
-                    : loc.rotY;
+                arrived.targetRoom === 'restaurant'
+                  ? KITCHEN_TO_RESTAURANT_DOOR.facingAngle
+                  : loc.rotY;
             }
             kitchenRealtime.maybeBroadcastMotion(
               room,

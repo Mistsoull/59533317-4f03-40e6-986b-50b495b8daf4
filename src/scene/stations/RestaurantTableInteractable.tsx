@@ -106,27 +106,9 @@ export function RestaurantTableInteractable({
         <ModelSlot assetId="restaurant_table" placeholder={null} />
       </group>
 
-      {/* Cozy Wooden Bistro Chair at customer seatPoint */}
+      {/* Realistic CC0 Bistro Chair at customer seatPoint */}
       <group position={[sx, 0, sz]} rotation={[0, table.seatFacing, 0]}>
-        <mesh position={[0, 0.24, 0]} castShadow receiveShadow>
-          <boxGeometry args={[0.42, 0.06, 0.42]} />
-          <meshStandardMaterial color="#9c6644" roughness={0.72} />
-        </mesh>
-        <mesh position={[0, 0.56, -0.18]} castShadow>
-          <boxGeometry args={[0.42, 0.58, 0.06]} />
-          <meshStandardMaterial color="#8c5a34" roughness={0.72} />
-        </mesh>
-        {[
-          [-0.17, 0.12, -0.17],
-          [0.17, 0.12, -0.17],
-          [-0.17, 0.12, 0.17],
-          [0.17, 0.12, 0.17],
-        ].map(([lx, ly, lz], i) => (
-          <mesh key={i} position={[lx, ly, lz]} castShadow>
-            <boxGeometry args={[0.05, 0.24, 0.05]} />
-            <meshStandardMaterial color="#6e472b" roughness={0.78} />
-          </mesh>
-        ))}
+        <ModelSlot assetId="restaurant_chair" placeholder={null} />
       </group>
 
       {/* Served 3D Dish placed on table by the Waiter NPC */}

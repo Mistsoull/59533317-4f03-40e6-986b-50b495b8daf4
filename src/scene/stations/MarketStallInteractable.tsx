@@ -52,58 +52,143 @@ export function MarketStallInteractable({
   return (
     <group>
       <group position={[sx, sy, sz]}>
-        <ModelSlot assetId={stallAsset} placeholder={null} />
+        {stallId === 'produce' ? (
+          <group scale={[0.98, 1.0, 0.72]}>
+            <ModelSlot assetId={stallAsset} placeholder={null} />
+          </group>
+        ) : (
+          <ModelSlot assetId={stallAsset} placeholder={null} />
+        )}
 
         {stallId === 'produce' && (
           <>
-            <group position={[-0.78, 0.78, 0.08]} scale={1.1}>
-              <ModelSlot assetId="food_domates" placeholder={null} />
+            {/* Two-tier natural oak riser shelf holding packed side-by-side wooden crates */}
+            <mesh position={[0, 0.59, -0.16]} castShadow receiveShadow>
+              <boxGeometry args={[1.92, 0.22, 0.38]} />
+              <meshStandardMaterial color="#c89462" roughness={0.68} />
+            </mesh>
+
+            {/* Front tier (3 brimming wooden crates lined up side-by-side on y = 0.48) */}
+            <group position={[-0.6, 0.48, 0.14]} rotation={[0.14, 0, 0]}>
+              <ModelSlot assetId="crate_tomatoes" placeholder={null} />
             </group>
-            <group position={[-0.26, 0.78, 0.05]} scale={1.1}>
-              <ModelSlot assetId="food_biber" placeholder={null} />
+            <group position={[0.0, 0.48, 0.14]} rotation={[0.14, 0, 0]}>
+              <ModelSlot assetId="crate_peppers" placeholder={null} />
             </group>
-            <group position={[0.26, 0.78, 0.08]} scale={1.1}>
-              <ModelSlot assetId="food_mantar" placeholder={null} />
+            <group position={[0.6, 0.48, 0.14]} rotation={[0.14, 0, 0]}>
+              <ModelSlot assetId="crate_strawberries" placeholder={null} />
             </group>
-            <group position={[0.78, 0.78, 0.08]} scale={1.1}>
-              <ModelSlot assetId="food_cilek" placeholder={null} />
+
+            {/* Back tier (3 overflowing wooden crates angled toward the shopper at y = 0.70) */}
+            <group position={[-0.6, 0.71, -0.16]} rotation={[0.18, 0, 0]}>
+              <ModelSlot assetId="crate_apples" placeholder={null} />
+            </group>
+            <group position={[0.0, 0.71, -0.16]} rotation={[0.18, 0, 0]}>
+              <ModelSlot assetId="crate_oranges" placeholder={null} />
+            </group>
+            <group position={[0.6, 0.71, -0.16]} rotation={[0.18, 0, 0]}>
+              <ModelSlot assetId="crate_greens" placeholder={null} />
+            </group>
+
+            {/* Floor harvest crates stacked neatly beside the stall base */}
+            <group position={[-0.52, 0, 0.45]} rotation={[0, 0.05, 0]}>
+              <ModelSlot assetId="crate_mushrooms" placeholder={null} />
+            </group>
+            <group position={[0.52, 0, 0.45]} rotation={[0, -0.05, 0]}>
+              <ModelSlot assetId="crate_apples" placeholder={null} />
             </group>
           </>
         )}
 
         {stallId === 'dairy' && (
           <>
-            <group position={[-0.36, 0.6, 0.08]} scale={1.1}>
-              <ModelSlot assetId="food_yumurta" placeholder={null} />
-            </group>
-            <group position={[0.32, 0.6, 0.08]} scale={1.15}>
-              <ModelSlot assetId="food_yumurta" placeholder={null} />
-            </group>
-            <group position={[-0.36, 1.1, 0.04]} scale={1.15}>
+            {/* Shelf 3 (y = 1.285): Milk cartons & Cream */}
+            <group position={[-0.48, 1.285, 0.08]} scale={1.18}>
               <ModelSlot assetId="food_sut" placeholder={null} />
             </group>
-            <group position={[0.0, 1.1, 0.04]} scale={1.15}>
+            <group position={[-0.26, 1.285, 0.08]} scale={1.18}>
               <ModelSlot assetId="food_sut" placeholder={null} />
             </group>
-            <group position={[0.38, 1.1, 0.04]} scale={1.15}>
+            <group position={[0.02, 1.285, 0.08]} scale={1.18}>
+              <ModelSlot assetId="food_sut" placeholder={null} />
+            </group>
+            <group position={[0.3, 1.285, 0.08]} scale={1.15}>
               <ModelSlot assetId="food_krema" placeholder={null} />
+            </group>
+            <group position={[0.52, 1.285, 0.08]} scale={1.15}>
+              <ModelSlot assetId="food_krema" placeholder={null} />
+            </group>
+
+            {/* Shelf 2 (y = 0.785): Artisan Cheese wheels & Cream */}
+            <group position={[-0.44, 0.785, 0.06]} rotation={[0, 0.3, 0]} scale={1.15}>
+              <ModelSlot assetId="prop_cheese" placeholder={null} />
+            </group>
+            <group position={[-0.08, 0.785, 0.06]} rotation={[0, -0.4, 0]} scale={1.15}>
+              <ModelSlot assetId="prop_cheese" placeholder={null} />
+            </group>
+            <group position={[0.28, 0.785, 0.08]} scale={1.12}>
+              <ModelSlot assetId="food_krema" placeholder={null} />
+            </group>
+            <group position={[0.52, 0.785, 0.08]} scale={1.12}>
+              <ModelSlot assetId="food_sut" placeholder={null} />
+            </group>
+
+            {/* Shelf 1 (y = 0.28): Farm Eggs */}
+            <group position={[-0.48, 0.28, 0.08]} scale={1.2}>
+              <ModelSlot assetId="food_yumurta" placeholder={null} />
+            </group>
+            <group position={[-0.2, 0.28, 0.08]} scale={1.2}>
+              <ModelSlot assetId="food_yumurta" placeholder={null} />
+            </group>
+            <group position={[0.08, 0.28, 0.08]} scale={1.2}>
+              <ModelSlot assetId="food_yumurta" placeholder={null} />
+            </group>
+            <group position={[0.38, 0.28, 0.08]} scale={1.2}>
+              <ModelSlot assetId="food_yumurta" placeholder={null} />
             </group>
           </>
         )}
 
         {stallId === 'pantry' && (
           <>
-            <group position={[-0.3, 0.6, 0.06]} scale={1.2}>
-              <ModelSlot assetId="food_makarna" placeholder={null} />
+            {/* Shelf 3 (y = 1.285): Olive Oil, Honey jars & Pasta */}
+            <group position={[-0.44, 1.285, 0.06]} scale={1.25}>
+              <ModelSlot assetId="prop_bottle_oil" placeholder={null} />
             </group>
-            <group position={[0.28, 0.6, 0.06]} scale={1.2}>
+            <group position={[-0.24, 1.285, 0.06]} scale={1.25}>
+              <ModelSlot assetId="prop_bottle_oil" placeholder={null} />
+            </group>
+            <group position={[0.08, 1.285, 0.06]} scale={1.08}>
+              <ModelSlot assetId="prop_honey" placeholder={null} />
+            </group>
+            <group position={[0.38, 1.285, 0.06]} scale={1.08}>
+              <ModelSlot assetId="prop_honey" placeholder={null} />
+            </group>
+
+            {/* Shelf 2 (y = 0.785): Flour sacks & Pasta bags */}
+            <group position={[-0.42, 0.785, 0.05]} scale={1.15}>
               <ModelSlot assetId="food_un" placeholder={null} />
             </group>
-            <group position={[-0.28, 1.17, 0.04]} scale={1.15}>
+            <group position={[-0.14, 0.785, 0.05]} scale={1.15}>
               <ModelSlot assetId="food_un" placeholder={null} />
             </group>
-            <group position={[0.28, 1.17, 0.04]} scale={1.15}>
+            <group position={[0.2, 0.785, 0.06]} scale={1.15}>
               <ModelSlot assetId="food_makarna" placeholder={null} />
+            </group>
+            <group position={[0.48, 0.785, 0.06]} scale={1.15}>
+              <ModelSlot assetId="food_makarna" placeholder={null} />
+            </group>
+
+            {/* Shelf 1 (y = 0.28): Artisanal Baguettes & Flour */}
+            <group position={[-0.28, 0.28, 0.06]} rotation={[0, 0.12, 0]} scale={1.15}>
+              <ModelSlot assetId="prop_bread" placeholder={null} />
+            </group>
+            <group position={[0.24, 0.28, 0.06]} rotation={[0, -0.1, 0]} scale={1.15}>
+              <ModelSlot assetId="prop_bread" placeholder={null} />
+            </group>
+
+            <group position={[0.72, 0, 0.36]} rotation={[0, -0.35, 0]} scale={0.55}>
+              <ModelSlot assetId="market_sack" placeholder={null} />
             </group>
           </>
         )}

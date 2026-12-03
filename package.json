@@ -12,6 +12,8 @@
     "test:watch": "vitest",
     "generate:models": "node scripts/generate-models.mjs",
     "fetch:street-assets": "node scripts/fetch-street-assets.mjs",
+    "fetch:kenney-assets": "node scripts/fetch-kenney-assets.mjs",
+    "fetch:mall-assets": "node scripts/fetch-mall-assets.mjs",
     "check:assets": "node scripts/check-assets.mjs"
   },
   "dependencies": {

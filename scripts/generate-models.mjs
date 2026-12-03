@@ -159,7 +159,7 @@ function buildEllipsoid(rx, ry, rz, latSegs, lonSegs, cx, cy, cz, jointIndex = n
     for (let lon = 0; lon < lonSegs; lon += 1) {
       const a = lat * ring + lon;
       const b = a + ring;
-      indices.push(a, b, a + 1, b, b + 1, a + 1);
+      indices.push(a, a + 1, b, b, a + 1, b + 1);
     }
   }
 
@@ -261,7 +261,41 @@ function mergeGeoms(geoms) {
   return { positions, normals, uvs, indices, joints, weights };
 }
 
-function buildUvChestPanel(rx, rz, yBot, yTop, halfAngle, segsX, segsY, zOffset, jointIndex = null) {
+function sampleTorsoProfile(v, rCollar, rTop, rMid, rBot) {
+  if (v <= 0.16) {
+    const t = v / 0.16;
+    const s = t * t * (3 - 2 * t);
+    return rCollar + (rTop - rCollar) * s;
+  }
+  if (v <= 0.55) {
+    const t = (v - 0.16) / 0.39;
+    const s = t * t * (3 - 2 * t);
+    return rTop + (rMid - rTop) * s;
+  }
+  const t = (v - 0.55) / 0.45;
+  const s = t * t * (3 - 2 * t);
+  return rMid + (rBot - rMid) * s;
+}
+
+/**
+ * Builds a seamless 360-degree crew-neck T-shirt torso mesh that hugs the character body
+ * with cylindrical UVs (u=0.5 centered on front +Z chest) and zero floating bib panels.
+ */
+function buildFittedTshirtTorso({
+  rxCollar,
+  rxTop,
+  rxMid,
+  rxBot,
+  rzCollar,
+  rzTop,
+  rzMid,
+  rzBot,
+  yTop,
+  yBot,
+  segs = 20,
+  rings = 10,
+  jointIndex = 1,
+}) {
   const positions = [];
   const normals = [];
   const uvs = [];
@@ -269,22 +303,33 @@ function buildUvChestPanel(rx, rz, yBot, yTop, halfAngle, segsX, segsY, zOffset,
   const joints = [];
   const weights = [];
 
-  for (let row = 0; row <= segsY; row += 1) {
-    const v = row / segsY;
-    const y = yTop - v * (yTop - yBot);
-    // Slight vertical curve to hug rounded chibi torso cleanly
-    const yCurve = 1 - Math.pow((v - 0.5) * 1.4, 2) * 0.12;
-    for (let col = 0; col <= segsX; col += 1) {
-      const u = col / segsX;
-      const theta = -halfAngle + u * (halfAngle * 2);
-      const x = Math.sin(theta) * rx;
-      const z = Math.cos(theta) * rz * yCurve + zOffset;
-      positions.push(x, y, z);
+  const ringCount = rings + 1;
+  const colCount = segs + 1;
 
-      const nx = Math.sin(theta);
-      const nz = Math.cos(theta);
-      const len = Math.hypot(nx, nz) || 1;
-      normals.push(nx / len, 0, nz / len);
+  for (let row = 0; row <= rings; row += 1) {
+    const v = row / rings;
+    const y = yTop - v * (yTop - yBot);
+    const rx = sampleTorsoProfile(v, rxCollar, rxTop, rxMid, rxBot);
+    const rz = sampleTorsoProfile(v, rzCollar, rzTop, rzMid, rzBot);
+
+    const vPrev = Math.max(0, v - 0.02);
+    const vNext = Math.min(1, v + 0.02);
+    const drx = (sampleTorsoProfile(vNext, rxCollar, rxTop, rxMid, rxBot) - sampleTorsoProfile(vPrev, rxCollar, rxTop, rxMid, rxBot)) / ((vNext - vPrev) * (yTop - yBot));
+    const drz = (sampleTorsoProfile(vNext, rzCollar, rzTop, rzMid, rzBot) - sampleTorsoProfile(vPrev, rzCollar, rzTop, rzMid, rzBot)) / ((vNext - vPrev) * (yTop - yBot));
+    const slope = (drx + drz) * 0.5;
+
+    for (let col = 0; col <= segs; col += 1) {
+      const u = col / segs;
+      const theta = -Math.PI + u * Math.PI * 2;
+      const sinT = Math.sin(theta);
+      const cosT = Math.cos(theta);
+      positions.push(sinT * rx, y, cosT * rz);
+
+      const nx = sinT / Math.max(0.05, rx);
+      const nz = cosT / Math.max(0.05, rz);
+      const ny = slope;
+      const nLen = Math.hypot(nx, ny, nz) || 1;
+      normals.push(nx / nLen, ny / nLen, nz / nLen);
       uvs.push(u, v);
 
       if (jointIndex !== null) {
@@ -294,18 +339,88 @@ function buildUvChestPanel(rx, rz, yBot, yTop, halfAngle, segsX, segsY, zOffset,
     }
   }
 
-  const ring = segsX + 1;
-  for (let row = 0; row < segsY; row += 1) {
-    for (let col = 0; col < segsX; col += 1) {
-      const a = row * ring + col;
-      const b = a + ring;
+  for (let row = 0; row < rings; row += 1) {
+    for (let col = 0; col < segs; col += 1) {
+      const a = row * colCount + col;
+      const b = a + colCount;
       const c = a + 1;
       const d = b + 1;
       indices.push(a, b, d, a, d, c);
     }
   }
 
+  // Close top neckline & bottom waist hem cleanly so shirt has zero hollow interior gaps
+  const topCenter = positions.length / 3;
+  positions.push(0, yTop, 0);
+  normals.push(0, 1, 0);
+  uvs.push(0.5, 0);
+  if (jointIndex !== null) {
+    joints.push(jointIndex, 0, 0, 0);
+    weights.push(1, 0, 0, 0);
+  }
+  for (let col = 0; col < segs; col += 1) {
+    indices.push(topCenter, col, col + 1);
+  }
+
+  const botRowStart = rings * colCount;
+  const botCenter = positions.length / 3;
+  positions.push(0, yBot, 0);
+  normals.push(0, -1, 0);
+  uvs.push(0.5, 1);
+  if (jointIndex !== null) {
+    joints.push(jointIndex, 0, 0, 0);
+    weights.push(1, 0, 0, 0);
+  }
+  for (let col = 0; col < segs; col += 1) {
+    indices.push(botCenter, botRowStart + col + 1, botRowStart + col);
+  }
+
   return { positions, normals, uvs, indices, joints, weights };
+}
+
+function buildFittedTshirtSleevesAndCollar({
+  collarRx,
+  collarRz,
+  yTop,
+  shoulderX,
+  shoulderY,
+  shoulderZ,
+  sleeveRadius,
+  sleeveLength,
+}) {
+  const collarRing = buildCylinder(collarRx * 1.02, collarRx * 1.1, 0.036, 16, 0, yTop + 0.004, 0, 1);
+  // Subtle elliptical scale on collar ring Z if rz differs from rx
+  if (Math.abs(collarRz - collarRx) > 0.005) {
+    const zRatio = collarRz / Math.max(0.05, collarRx);
+    for (let i = 2; i < collarRing.positions.length; i += 3) {
+      collarRing.positions[i] *= zRatio;
+    }
+  }
+  const leftSleeve = mergeGeoms([
+    buildEllipsoid(sleeveRadius * 1.05, sleeveRadius * 0.95, sleeveRadius * 1.02, 8, 10, -shoulderX, shoulderY, shoulderZ, 3),
+    transformGeom(
+      buildCylinder(sleeveRadius * 0.92, sleeveRadius * 1.06, sleeveLength, 12, 0, 0, 0, 3),
+      0,
+      0,
+      -0.28,
+      -shoulderX - 0.015,
+      shoulderY - sleeveLength * 0.35,
+      shoulderZ,
+    ),
+  ]);
+  const rightSleeve = mergeGeoms([
+    buildEllipsoid(sleeveRadius * 1.05, sleeveRadius * 0.95, sleeveRadius * 1.02, 8, 10, shoulderX, shoulderY, shoulderZ, 4),
+    transformGeom(
+      buildCylinder(sleeveRadius * 0.92, sleeveRadius * 1.06, sleeveLength, 12, 0, 0, 0, 4),
+      0,
+      0,
+      0.28,
+      shoulderX + 0.015,
+      shoulderY - sleeveLength * 0.35,
+      shoulderZ,
+    ),
+  ]);
+  return mergeGeoms([collarRing, leftSleeve, rightSleeve]);
 }
 
 function addPrimitive(doc, buffer, mesh, geom, material) {
@@ -470,9 +585,9 @@ function buildRiggedCharacter(kind) {
       buildBox(0.025, 0.07, 0.04, 0.06, 1.1, 0.19, 2),
     ]), stripeMat);
 
-    // Cream belly & muzzle
+    // Cream belly tucked cleanly below shirt & muzzle
     addPrimitive(doc, buffer, mesh, mergeGeoms([
-      buildEllipsoid(0.16, 0.17, 0.09, 8, 10, 0, 0.5, 0.15, 1),
+      buildEllipsoid(0.14, 0.12, 0.08, 8, 10, 0, 0.36, 0.11, 1),
       buildEllipsoid(0.11, 0.07, 0.07, 8, 10, 0, 0.9, 0.21, 2),
     ]), creamMat);
 
@@ -499,19 +614,41 @@ function buildRiggedCharacter(kind) {
       buildEllipsoid(0.04, 0.024, 0.02, 6, 8, 0.15, 0.92, 0.2, 2),
     ]), blushMat);
 
-    // Fitted 3D T-Shirt + UV chest print panel (replacing mini apron)
+    // Seamless fitted 3D T-Shirt (360° torso + crew-neck collar + sleeves)
     const tshirtBase = createMat(doc, 'CharacterTshirtBase', '#fafaf9', 0.72, 0.02);
     const tshirtFront = createMat(doc, 'CharacterTshirtFront', '#fafaf9', 0.72, 0.02);
-    addPrimitive(doc, buffer, mesh, mergeGeoms([
-      buildEllipsoid(0.252, 0.22, 0.222, 10, 12, 0, 0.51, 0, 1),
-      buildEllipsoid(0.088, 0.095, 0.088, 8, 10, -0.26, 0.61, 0.02, 3),
-      buildEllipsoid(0.088, 0.095, 0.088, 8, 10, 0.26, 0.61, 0.02, 4),
-    ]), tshirtBase);
     addPrimitive(
       doc,
       buffer,
       mesh,
-      buildUvChestPanel(0.205, 0.23, 0.38, 0.63, 0.92, 6, 4, 0.014, 1),
+      buildFittedTshirtSleevesAndCollar({
+        collarRx: 0.14,
+        collarRz: 0.13,
+        yTop: 0.695,
+        shoulderX: 0.245,
+        shoulderY: 0.635,
+        shoulderZ: 0.015,
+        sleeveRadius: 0.088,
+        sleeveLength: 0.135,
+      }),
+      tshirtBase,
+    );
+    addPrimitive(
+      doc,
+      buffer,
+      mesh,
+      buildFittedTshirtTorso({
+        rxCollar: 0.145,
+        rxTop: 0.228,
+        rxMid: 0.256,
+        rxBot: 0.244,
+        rzCollar: 0.135,
+        rzTop: 0.205,
+        rzMid: 0.228,
+        rzBot: 0.214,
+        yTop: 0.695,
+        yBot: 0.355,
+      }),
       tshirtFront,
     );
     addPrimitive(doc, buffer, mesh, mergeGeoms([
@@ -547,10 +684,10 @@ function buildRiggedCharacter(kind) {
       transformGeom(buildEllipsoid(0.07, 0.17, 0.09, 8, 10, 0, 0, 0, 2), 0, 0, -0.22, 0.27, 0.95, 0.01),
     ]), earMat);
 
-    // Cream Snout + Belly
+    // Cream Snout + Belly tucked cleanly inside/under shirt
     addPrimitive(doc, buffer, mesh, mergeGeoms([
       buildEllipsoid(0.13, 0.095, 0.12, 8, 10, 0, 0.9, 0.22, 2),
-      buildEllipsoid(0.15, 0.17, 0.09, 8, 10, 0, 0.5, 0.16, 1),
+      buildEllipsoid(0.14, 0.12, 0.08, 8, 10, 0, 0.36, 0.12, 1),
     ]), creamMat);
 
     // Happy eyes + Big Puppy Button Nose
@@ -567,19 +704,41 @@ function buildRiggedCharacter(kind) {
       buildEllipsoid(0.038, 0.022, 0.02, 6, 8, 0.15, 0.93, 0.2, 2),
     ]), blushMat);
 
-    // Fitted 3D T-Shirt + UV chest print panel
+    // Seamless fitted 3D T-Shirt (360° torso + crew-neck collar + sleeves)
     const tshirtBase = createMat(doc, 'CharacterTshirtBase', '#fafaf9', 0.72, 0.02);
     const tshirtFront = createMat(doc, 'CharacterTshirtFront', '#fafaf9', 0.72, 0.02);
-    addPrimitive(doc, buffer, mesh, mergeGeoms([
-      buildEllipsoid(0.254, 0.22, 0.232, 10, 12, 0, 0.51, 0, 1),
-      buildEllipsoid(0.092, 0.095, 0.092, 8, 10, -0.26, 0.61, 0.02, 3),
-      buildEllipsoid(0.092, 0.095, 0.092, 8, 10, 0.26, 0.61, 0.02, 4),
-    ]), tshirtBase);
     addPrimitive(
       doc,
       buffer,
       mesh,
-      buildUvChestPanel(0.21, 0.24, 0.38, 0.63, 0.92, 6, 4, 0.014, 1),
+      buildFittedTshirtSleevesAndCollar({
+        collarRx: 0.145,
+        collarRz: 0.138,
+        yTop: 0.695,
+        shoulderX: 0.248,
+        shoulderY: 0.635,
+        shoulderZ: 0.015,
+        sleeveRadius: 0.09,
+        sleeveLength: 0.135,
+      }),
+      tshirtBase,
+    );
+    addPrimitive(
+      doc,
+      buffer,
+      mesh,
+      buildFittedTshirtTorso({
+        rxCollar: 0.15,
+        rxTop: 0.23,
+        rxMid: 0.258,
+        rxBot: 0.245,
+        rzCollar: 0.14,
+        rzTop: 0.214,
+        rzMid: 0.236,
+        rzBot: 0.222,
+        yTop: 0.695,
+        yBot: 0.355,
+      }),
       tshirtFront,
     );
     addPrimitive(doc, buffer, mesh, mergeGeoms([
@@ -628,19 +787,41 @@ function buildRiggedCharacter(kind) {
       buildEllipsoid(0.05, 0.03, 0.022, 6, 8, 0.175, 0.91, 0.23, 2),
     ]), blushMat);
 
-    // Fitted 3D T-Shirt + UV chest print panel
+    // Seamless fitted 3D T-Shirt (360° torso + crew-neck collar + sleeves)
     const tshirtBase = createMat(doc, 'CharacterTshirtBase', '#fafaf9', 0.72, 0.02);
     const tshirtFront = createMat(doc, 'CharacterTshirtFront', '#fafaf9', 0.72, 0.02);
-    addPrimitive(doc, buffer, mesh, mergeGeoms([
-      buildEllipsoid(0.295, 0.225, 0.265, 10, 14, 0, 0.485, 0, 1),
-      buildEllipsoid(0.102, 0.095, 0.102, 8, 10, -0.28, 0.59, 0.03, 3),
-      buildEllipsoid(0.102, 0.095, 0.102, 8, 10, 0.28, 0.59, 0.03, 4),
-    ]), tshirtBase);
     addPrimitive(
       doc,
       buffer,
       mesh,
-      buildUvChestPanel(0.245, 0.272, 0.36, 0.61, 0.9, 6, 4, 0.015, 1),
+      buildFittedTshirtSleevesAndCollar({
+        collarRx: 0.165,
+        collarRz: 0.155,
+        yTop: 0.68,
+        shoulderX: 0.278,
+        shoulderY: 0.615,
+        shoulderZ: 0.02,
+        sleeveRadius: 0.098,
+        sleeveLength: 0.13,
+      }),
+      tshirtBase,
+    );
+    addPrimitive(
+      doc,
+      buffer,
+      mesh,
+      buildFittedTshirtTorso({
+        rxCollar: 0.17,
+        rxTop: 0.265,
+        rxMid: 0.296,
+        rxBot: 0.282,
+        rzCollar: 0.158,
+        rzTop: 0.242,
+        rzMid: 0.268,
+        rzBot: 0.252,
+        yTop: 0.68,
+        yBot: 0.335,
+      }),
       tshirtFront,
     );
   } else if (kind === 'dudu') {
@@ -669,12 +850,12 @@ function buildRiggedCharacter(kind) {
       buildEllipsoid(0.095, 0.095, 0.065, 8, 10, 0.22, 1.18, 0, 2),
     ]), bearEar);
 
-    // Soft cream belly, muzzle & inner ears
+    // Soft cream muzzle, inner ears & lower belly tucked cleanly under shirt
     addPrimitive(doc, buffer, mesh, mergeGeoms([
       buildEllipsoid(0.115, 0.08, 0.075, 8, 10, 0, 0.91, 0.24, 2),
       buildEllipsoid(0.052, 0.052, 0.03, 6, 8, -0.22, 1.18, 0.045, 2),
       buildEllipsoid(0.052, 0.052, 0.03, 6, 8, 0.22, 1.18, 0.045, 2),
-      buildEllipsoid(0.17, 0.18, 0.09, 8, 10, 0, 0.48, 0.18, 1),
+      buildEllipsoid(0.15, 0.12, 0.08, 8, 10, 0, 0.35, 0.14, 1),
     ]), muzzleCream);
 
     // Eyes & dark bear nose
@@ -690,19 +871,41 @@ function buildRiggedCharacter(kind) {
       buildEllipsoid(0.05, 0.03, 0.022, 6, 8, 0.175, 0.91, 0.23, 2),
     ]), blushMat);
 
-    // Fitted 3D T-Shirt + UV chest print panel
+    // Seamless fitted 3D T-Shirt (360° torso + crew-neck collar + sleeves)
     const duduShirtBase = createMat(doc, 'CharacterTshirtBase', '#fafaf9', 0.72, 0.02);
     const duduShirtFront = createMat(doc, 'CharacterTshirtFront', '#fafaf9', 0.72, 0.02);
-    addPrimitive(doc, buffer, mesh, mergeGeoms([
-      buildEllipsoid(0.295, 0.225, 0.265, 10, 14, 0, 0.485, 0, 1),
-      buildEllipsoid(0.102, 0.095, 0.102, 8, 10, -0.28, 0.59, 0.03, 3),
-      buildEllipsoid(0.102, 0.095, 0.102, 8, 10, 0.28, 0.59, 0.03, 4),
-    ]), duduShirtBase);
     addPrimitive(
       doc,
       buffer,
       mesh,
-      buildUvChestPanel(0.245, 0.272, 0.36, 0.61, 0.9, 6, 4, 0.015, 1),
+      buildFittedTshirtSleevesAndCollar({
+        collarRx: 0.165,
+        collarRz: 0.155,
+        yTop: 0.68,
+        shoulderX: 0.278,
+        shoulderY: 0.615,
+        shoulderZ: 0.02,
+        sleeveRadius: 0.098,
+        sleeveLength: 0.13,
+      }),
+      duduShirtBase,
+    );
+    addPrimitive(
+      doc,
+      buffer,
+      mesh,
+      buildFittedTshirtTorso({
+        rxCollar: 0.17,
+        rxTop: 0.265,
+        rxMid: 0.296,
+        rxBot: 0.282,
+        rzCollar: 0.158,
+        rzTop: 0.242,
+        rzMid: 0.268,
+        rzBot: 0.252,
+        yTop: 0.68,
+        yBot: 0.335,
+      }),
       duduShirtFront,
     );
   } else if (kind === 'chick') {
@@ -737,16 +940,38 @@ function buildRiggedCharacter(kind) {
       buildEllipsoid(0.048, 0.028, 0.02, 6, 8, 0.165, 0.91, 0.21, 2),
     ]), blushMat);
 
-    addPrimitive(doc, buffer, mesh, mergeGeoms([
-      buildEllipsoid(0.275, 0.215, 0.252, 10, 14, 0, 0.48, 0, 1),
-      buildEllipsoid(0.088, 0.09, 0.105, 8, 10, -0.275, 0.59, 0.01, 3),
-      buildEllipsoid(0.088, 0.09, 0.105, 8, 10, 0.275, 0.59, 0.01, 4),
-    ]), chickShirtBase);
     addPrimitive(
       doc,
       buffer,
       mesh,
-      buildUvChestPanel(0.228, 0.258, 0.36, 0.6, 0.9, 6, 4, 0.015, 1),
+      buildFittedTshirtSleevesAndCollar({
+        collarRx: 0.155,
+        collarRz: 0.145,
+        yTop: 0.665,
+        shoulderX: 0.268,
+        shoulderY: 0.605,
+        shoulderZ: 0.015,
+        sleeveRadius: 0.09,
+        sleeveLength: 0.125,
+      }),
+      chickShirtBase,
+    );
+    addPrimitive(
+      doc,
+      buffer,
+      mesh,
+      buildFittedTshirtTorso({
+        rxCollar: 0.16,
+        rxTop: 0.248,
+        rxMid: 0.278,
+        rxBot: 0.264,
+        rzCollar: 0.15,
+        rzTop: 0.23,
+        rzMid: 0.256,
+        rzBot: 0.24,
+        yTop: 0.665,
+        yBot: 0.325,
+      }),
       chickShirtFront,
     );
   } else if (kind === 'waiter') {

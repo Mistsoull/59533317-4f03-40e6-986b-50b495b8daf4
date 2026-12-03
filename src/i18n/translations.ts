@@ -87,9 +87,17 @@ interface TranslationBundle {
   goToMarketDoor: string;
   goToRestaurantDoor: string;
   backToKitchenDoor: string;
+  backToMallDoor: string;
   enteredHomeToast: string;
   enteredStreetToast: string;
   enteredMallToast: string;
+  enteredMallF2Toast: string;
+  mallEscalatorUp: string;
+  mallEscalatorDown: string;
+  mallShopSoonToast: (shopName: string) => string;
+  enteredMallFloristToast: string;
+  enteredMallTechToast: string;
+  enteredMallClothingToast: string;
   enteredMarketToast: string;
   enteredRestaurantToast: string;
   enteredKitchenToast: string;
@@ -341,6 +349,10 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
       home: 'Evimiz',
       street: 'Sokağa Çık',
       mall: 'AVM',
+      mall_f2: '2. Kat',
+      mall_florist: 'Çiçekçi',
+      mall_tech: 'Teknoloji',
+      mall_clothing: 'Kıyafet',
       restaurant: 'Bizim Dükkan',
       kitchen: 'Mutfak',
       market: 'Market',
@@ -348,9 +360,17 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
     goToMarketDoor: 'Markete Git',
     goToRestaurantDoor: 'Restorana Git',
     backToKitchenDoor: 'Mutfağa Dön',
+    backToMallDoor: "AVM'ye Dön",
     enteredHomeToast: '🏡 Evimize geldin!',
     enteredStreetToast: '🌳 Mahalle sokağına çıktın!',
-    enteredMallToast: '🛍️ AVM girişindesin!',
+    enteredMallToast: '🛍️ AVM 1. Kattasın!',
+    enteredMallF2Toast: '🛗 AVM 2. Kata çıktın!',
+    mallEscalatorUp: '2. Kata Çık',
+    mallEscalatorDown: '1. Kata İn',
+    mallShopSoonToast: (shopName) => `🔒 ${shopName} yakında açılacak!`,
+    enteredMallFloristToast: '🌸 Botanik Çiçekçi içindesin!',
+    enteredMallTechToast: '💻 Tech Zone mağazasındasın!',
+    enteredMallClothingToast: '👕 Moda Butik içindesin!',
     enteredMarketToast: '🛒 Mahalle Marketine geldin!',
     enteredRestaurantToast: '🍽️ Restoran salonuna geçtin!',
     enteredKitchenToast: '🍳 Mutfağa döndün!',
@@ -715,6 +735,10 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
       home: 'Unser Zuhause',
       street: 'Auf die Straße',
       mall: 'Einkaufszentrum',
+      mall_f2: '2. Etage',
+      mall_florist: 'Blumenladen',
+      mall_tech: 'Technik-Shop',
+      mall_clothing: 'Mode-Boutique',
       restaurant: 'Unser Laden',
       kitchen: 'Küche',
       market: 'Markt',
@@ -722,9 +746,17 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
     goToMarketDoor: 'Zum Markt',
     goToRestaurantDoor: 'Zum Restaurant',
     backToKitchenDoor: 'Zur Küche',
+    backToMallDoor: 'Zurück zur Mall',
     enteredHomeToast: '🏡 Willkommen zu Hause!',
     enteredStreetToast: '🌳 Auf der Nachbarschaftsstraße!',
-    enteredMallToast: '🛍️ Im Einkaufszentrum!',
+    enteredMallToast: '🛍️ Im Erdgeschoss der Mall!',
+    enteredMallF2Toast: '🛗 Im 2. Obergeschoss der Mall!',
+    mallEscalatorUp: 'Ins 2. OG',
+    mallEscalatorDown: 'Ins EG',
+    mallShopSoonToast: (shopName) => `🔒 ${shopName} öffnet bald!`,
+    enteredMallFloristToast: '🌸 Willkommen im Blumenladen!',
+    enteredMallTechToast: '💻 Willkommen in der Tech Zone!',
+    enteredMallClothingToast: '👕 Willkommen in der Mode-Boutique!',
     enteredMarketToast: '🛒 Willkommen im Nachbarschaftsmarkt!',
     enteredRestaurantToast: '🍽️ Im Restaurant-Gastraum!',
     enteredKitchenToast: '🍳 Zurück in der Küche!',

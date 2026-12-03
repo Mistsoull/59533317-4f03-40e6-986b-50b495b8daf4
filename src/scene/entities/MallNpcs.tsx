@@ -319,7 +319,7 @@ export const MALL_SHOP_NPC_ROUTES: Record<MallShopId, readonly MallNpcRouteSpec[
 
 /**
  * 2 wandering customers per enterable Mall dining venue (cafe, kfc, mcdonalds),
- * strictly clear of the back ordering counter and the 3 dining booths/tables.
+ * tailored to each venue's unique floor plan & furniture obstacles.
  */
 export const MALL_DINING_NPC_ROUTES: Record<DiningVenueId, readonly MallNpcRouteSpec[]> = {
   cafe: [
@@ -328,12 +328,11 @@ export const MALL_DINING_NPC_ROUTES: Record<DiningVenueId, readonly MallNpcRoute
       assetId: 'cust_fox',
       speed: 1.0,
       waypoints: [
-        [-3.0, -0.8],
-        [2.8, -0.8],
-        [1.8, -0.8],
-        [1.8, 2.25],
-        [-0.6, 2.25],
-        [-0.6, -0.8],
+        [-3.0, -0.35],
+        [3.0, -0.35],
+        [3.0, 2.2],
+        [-0.2, 2.2],
+        [-0.2, -0.35],
       ],
     },
     {
@@ -341,12 +340,10 @@ export const MALL_DINING_NPC_ROUTES: Record<DiningVenueId, readonly MallNpcRoute
       assetId: 'char_bubu',
       speed: 0.95,
       waypoints: [
-        [-2.5, 2.25],
-        [3.1, 2.25],
-        [1.8, 2.25],
-        [1.8, -0.5],
-        [-0.6, -0.5],
-        [-0.6, 2.25],
+        [-0.2, -2.0],
+        [0.85, -2.0],
+        [0.85, -0.35],
+        [-0.2, -0.35],
       ],
     },
   ],
@@ -356,12 +353,11 @@ export const MALL_DINING_NPC_ROUTES: Record<DiningVenueId, readonly MallNpcRoute
       assetId: 'cust_bear',
       speed: 1.02,
       waypoints: [
-        [-3.0, -0.8],
-        [2.8, -0.8],
-        [1.8, -0.8],
-        [1.8, 2.25],
-        [-0.6, 2.25],
-        [-0.6, -0.8],
+        [-3.0, -0.5],
+        [2.1, -0.5],
+        [2.25, 2.2],
+        [-0.5, 2.2],
+        [-0.5, -0.5],
       ],
     },
     {
@@ -369,12 +365,11 @@ export const MALL_DINING_NPC_ROUTES: Record<DiningVenueId, readonly MallNpcRoute
       assetId: 'char_dog',
       speed: 0.98,
       waypoints: [
-        [-2.5, 2.25],
-        [3.1, 2.25],
-        [1.8, 2.25],
-        [1.8, -0.5],
-        [-0.6, -0.5],
-        [-0.6, 2.25],
+        [-2.8, 2.2],
+        [2.8, 2.2],
+        [2.8, 0.35],
+        [2.25, 0.35],
+        [2.25, 2.2],
       ],
     },
   ],
@@ -384,12 +379,12 @@ export const MALL_DINING_NPC_ROUTES: Record<DiningVenueId, readonly MallNpcRoute
       assetId: 'cust_bunny',
       speed: 1.04,
       waypoints: [
-        [-3.0, -0.8],
-        [2.8, -0.8],
-        [1.8, -0.8],
-        [1.8, 2.25],
-        [-0.6, 2.25],
-        [-0.6, -0.8],
+        [-1.1, -0.1],
+        [2.3, -0.1],
+        [0.55, -0.1],
+        [0.55, 2.3],
+        [-2.4, 2.3],
+        [-2.4, 0.1],
       ],
     },
     {
@@ -397,12 +392,10 @@ export const MALL_DINING_NPC_ROUTES: Record<DiningVenueId, readonly MallNpcRoute
       assetId: 'char_cat',
       speed: 0.96,
       waypoints: [
-        [-2.5, 2.25],
-        [3.1, 2.25],
-        [1.8, 2.25],
-        [1.8, -0.5],
-        [-0.6, -0.5],
-        [-0.6, 2.25],
+        [0.55, -1.2],
+        [2.3, -1.2],
+        [2.3, -0.1],
+        [0.55, -0.1],
       ],
     },
   ],

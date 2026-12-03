@@ -27,6 +27,7 @@ export function DecorativeMallShop({
   const downPosRef = useRef<{ x: number; y: number } | null>(null);
 
   const [sx, sy, sz] = shop.position;
+  const rotY = shop.rotationY ?? 0;
 
   const handleDown = (e: ThreeEvent<PointerEvent>) => {
     if (!active) return;
@@ -45,7 +46,7 @@ export function DecorativeMallShop({
   };
 
   return (
-    <group position={[sx, sy, sz]}>
+    <group position={[sx, sy, sz]} rotation={[0, rotY, 0]}>
       {/* Boutique interior floor & feature back wall */}
       <mesh position={[0, 0.015, 0]} receiveShadow>
         <boxGeometry args={[3.72, 0.03, 1.9]} />

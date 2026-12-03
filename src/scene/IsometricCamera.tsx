@@ -22,6 +22,7 @@ const TMP_SPH = new THREE.Spherical();
 export function IsometricCamera({ room }: { room: RoomId }) {
   const perspRef = useRef<THREE.PerspectiveCamera>(null);
   const streetCamXRef = useRef(0);
+  const mallCamZRef = useRef(0);
   const { size, gl } = useThree();
 
   // Mutable camera angle offsets (zero React re-renders per frame)
@@ -51,12 +52,13 @@ export function IsometricCamera({ room }: { room: RoomId }) {
   const initialX = isStreet
     ? clamp(playerMotionStore.local.x * 0.88, -11.5, 13.5)
     : isMall
-      ? clamp(playerMotionStore.local.x * 0.82, -7.2, 7.2)
+      ? clamp(playerMotionStore.local.x * 0.72, -4.2, 4.2)
       : 0;
+  const initialZ = isMall ? clamp(playerMotionStore.local.z * 0.72, -4.2, 4.2) : 0;
   const position: [number, number, number] = isStreet
     ? [initialX + 3.4, 7.8, 9.2]
     : isMall
-      ? [initialX + 0.8, 6.2, 9.2]
+      ? [initialX, 7.6, initialZ + 8.8]
       : isShopGallery
         ? [2.35, 5.0, 6.7]
         : [1.45, 5.35, 7.45];
@@ -70,23 +72,35 @@ export function IsometricCamera({ room }: { room: RoomId }) {
     if (isStreet) {
       streetCamXRef.current = clamp(playerMotionStore.local.x * 0.88, -11.5, 13.5);
     } else if (isMall) {
-      streetCamXRef.current = clamp(playerMotionStore.local.x * 0.82, -7.2, 7.2);
+      streetCamXRef.current = clamp(playerMotionStore.local.x * 0.72, -4.2, 4.2);
+      mallCamZRef.current = clamp(playerMotionStore.local.z * 0.72, -4.2, 4.2);
     }
   }, [room, isStreet, isMall]);
 
-  // Attach 2-finger touch + desktop right-drag/wheel listeners directly to WebGL canvas
+  // Attach 2-finger / free-360-drag + desktop mouse orbit listeners directly to WebGL canvas
   useEffect(() => {
     const dom = gl.domElement;
-    const maxYaw = room === 'street' ? 0.95 : room === 'mall' ? 0.55 : 0.42;
+    const freeOrbit360 = room === 'mall' || room === 'mall_f2';
+    const maxYaw = room === 'street' ? 0.95 : 0.42;
 
     let twoFingerActive = false;
+    let oneFingerStartX = 0;
+    let oneFingerStartY = 0;
+    let oneFingerDragging = false;
     let prevMidX = 0;
     let prevMidY = 0;
     let prevDist = 0;
 
-    let rightDragging = false;
+    let mouseDragging = false;
     let prevMouseX = 0;
     let prevMouseY = 0;
+
+    const applyYawDelta = (dx: number, dy: number, yawSens: number, pitchSens: number) => {
+      const orb = orbitRef.current;
+      const nextYaw = orb.targetYaw - dx * yawSens;
+      orb.targetYaw = freeOrbit360 ? nextYaw : clamp(nextYaw, -maxYaw, maxYaw);
+      orb.targetPitch = clamp(orb.targetPitch + dy * pitchSens, -0.22, 0.36);
+    };
 
     const getTouchMetrics = (touches: TouchList) => {
       const a = touches[0];
@@ -101,60 +115,78 @@ export function IsometricCamera({ room }: { room: RoomId }) {
     const onTouchStart = (e: TouchEvent) => {
       if (e.touches.length === 2) {
         twoFingerActive = true;
+        oneFingerDragging = false;
         const m = getTouchMetrics(e.touches);
         prevMidX = m.midX;
         prevMidY = m.midY;
         prevDist = Math.max(20, m.dist);
+      } else if (freeOrbit360 && e.touches.length === 1) {
+        oneFingerStartX = e.touches[0].clientX;
+        oneFingerStartY = e.touches[0].clientY;
+        prevMidX = oneFingerStartX;
+        prevMidY = oneFingerStartY;
+        oneFingerDragging = false;
       }
     };
 
     const onTouchMove = (e: TouchEvent) => {
-      if (!twoFingerActive || e.touches.length !== 2) return;
-      e.preventDefault();
-      const m = getTouchMetrics(e.touches);
-      const dx = m.midX - prevMidX;
-      const dy = m.midY - prevMidY;
-      prevMidX = m.midX;
-      prevMidY = m.midY;
+      if (twoFingerActive && e.touches.length === 2) {
+        e.preventDefault();
+        const m = getTouchMetrics(e.touches);
+        const dx = m.midX - prevMidX;
+        const dy = m.midY - prevMidY;
+        prevMidX = m.midX;
+        prevMidY = m.midY;
+        applyYawDelta(dx, dy, 0.0055, 0.0038);
 
-      const orb = orbitRef.current;
-      orb.targetYaw = clamp(orb.targetYaw - dx * 0.0055, -maxYaw, maxYaw);
-      orb.targetPitch = clamp(orb.targetPitch + dy * 0.0038, -0.22, 0.34);
-
-      if (m.dist > 20 && prevDist > 20) {
-        const ratio = prevDist / m.dist;
-        orb.targetZoom = clamp(orb.targetZoom * ratio, 0.76, 1.32);
+        if (m.dist > 20 && prevDist > 20) {
+          const ratio = prevDist / m.dist;
+          orbitRef.current.targetZoom = clamp(orbitRef.current.targetZoom * ratio, 0.72, 1.38);
+        }
+        prevDist = Math.max(20, m.dist);
+      } else if (freeOrbit360 && !twoFingerActive && e.touches.length === 1) {
+        const cx = e.touches[0].clientX;
+        const cy = e.touches[0].clientY;
+        if (!oneFingerDragging && Math.hypot(cx - oneFingerStartX, cy - oneFingerStartY) > 14) {
+          oneFingerDragging = true;
+        }
+        if (oneFingerDragging) {
+          e.preventDefault();
+          applyYawDelta(cx - prevMidX, cy - prevMidY, 0.0065, 0.004);
+        }
+        prevMidX = cx;
+        prevMidY = cy;
       }
-      prevDist = Math.max(20, m.dist);
     };
 
     const onTouchEnd = (e: TouchEvent) => {
       if (e.touches.length < 2) {
         twoFingerActive = false;
       }
+      if (e.touches.length === 0) {
+        oneFingerDragging = false;
+      }
     };
 
     const onMouseDown = (e: MouseEvent) => {
-      if (e.button === 2) {
-        rightDragging = true;
+      if (e.button === 2 || (freeOrbit360 && e.button === 0)) {
+        mouseDragging = true;
         prevMouseX = e.clientX;
         prevMouseY = e.clientY;
       }
     };
 
     const onMouseMove = (e: MouseEvent) => {
-      if (!rightDragging) return;
+      if (!mouseDragging) return;
       const dx = e.clientX - prevMouseX;
       const dy = e.clientY - prevMouseY;
       prevMouseX = e.clientX;
       prevMouseY = e.clientY;
-      const orb = orbitRef.current;
-      orb.targetYaw = clamp(orb.targetYaw - dx * 0.006, -maxYaw, maxYaw);
-      orb.targetPitch = clamp(orb.targetPitch + dy * 0.004, -0.22, 0.34);
+      applyYawDelta(dx, dy, 0.006, 0.004);
     };
 
     const onMouseUp = () => {
-      rightDragging = false;
+      mouseDragging = false;
     };
 
     const onWheel = (e: WheelEvent) => {
@@ -206,10 +238,12 @@ export function IsometricCamera({ room }: { room: RoomId }) {
       TMP_BASE_POS.set(streetCamXRef.current + 3.4, 7.8, 9.2);
       TMP_TARGET.set(streetCamXRef.current - 0.3, 1.15, -1.6);
     } else if (isMall) {
-      const targetX = clamp(playerMotionStore.local.x * 0.82, -7.2, 7.2);
+      const targetX = clamp(playerMotionStore.local.x * 0.72, -4.2, 4.2);
+      const targetZ = clamp(playerMotionStore.local.z * 0.72, -4.2, 4.2);
       streetCamXRef.current += (targetX - streetCamXRef.current) * smooth;
-      TMP_BASE_POS.set(streetCamXRef.current + 0.8, 6.2, 9.2);
-      TMP_TARGET.set(streetCamXRef.current, 1.35, -1.35);
+      mallCamZRef.current += (targetZ - mallCamZRef.current) * smooth;
+      TMP_BASE_POS.set(streetCamXRef.current, 7.6, mallCamZRef.current + 8.8);
+      TMP_TARGET.set(streetCamXRef.current, 1.15, mallCamZRef.current);
     } else if (isShopGallery) {
       TMP_BASE_POS.set(2.35, 5.0, 6.7);
       TMP_TARGET.set(-0.35, 0.92, -1.35);

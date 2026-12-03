@@ -516,7 +516,7 @@ export function KitchenCanvas({
             if (currentRoom === 'mall') walkTo(x, z, null);
           }}
           onTapLockedShop={(shop) => {
-            walkTo(shop.interactionPoint[0], shop.interactionPoint[1], null, Math.PI);
+            walkTo(shop.interactionPoint[0], shop.interactionPoint[1], null, shop.facingAngle);
             const label = lang === 'de' ? shop.labelDe : shop.labelTr;
             pushToast(t.mallShopSoonToast(label), 'info');
           }}
@@ -569,7 +569,7 @@ export function KitchenCanvas({
             if (currentRoom === 'mall_f2') walkTo(x, z, null);
           }}
           onTapLockedShop={(shop) => {
-            walkTo(shop.interactionPoint[0], shop.interactionPoint[1], null, Math.PI);
+            walkTo(shop.interactionPoint[0], shop.interactionPoint[1], null, shop.facingAngle);
             const label = lang === 'de' ? shop.labelDe : shop.labelTr;
             pushToast(t.mallShopSoonToast(label), 'info');
           }}

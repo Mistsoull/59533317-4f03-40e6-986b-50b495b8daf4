@@ -11,7 +11,8 @@ export type RoomId =
   | 'mall_clothing'
   | 'mall_cafe'
   | 'mall_kfc'
-  | 'mall_mcdonalds';
+  | 'mall_mcdonalds'
+  | 'mall_arcade';
 export type StationId =
   | 'fridge'
   | 'cutting_board'

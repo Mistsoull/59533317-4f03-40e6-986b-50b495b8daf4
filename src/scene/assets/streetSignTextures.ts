@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { getAtmospherePalette, type TimeSlot } from '../../domain/atmosphere';
 import type { Language } from '../../store/useLanguageStore';
 import type { ThemeMode } from '../../store/useThemeStore';
 
@@ -391,30 +392,30 @@ export function getStreetSignTexture(id: StreetSignId, lang: Language): THREE.Ca
   return tex;
 }
 
-export function getSkyGradientTexture(theme: ThemeMode): THREE.CanvasTexture {
-  const existing = skyCache.get(theme);
+export function getSkyGradientTexture(
+  theme: ThemeMode,
+  slot: TimeSlot = theme === 'dark' ? 'evening' : 'noon',
+): THREE.CanvasTexture {
+  const key = `${theme}:${slot}`;
+  const existing = skyCache.get(key);
   if (existing) return existing;
 
+  const palette = getAtmospherePalette(slot, theme);
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
 
   const grad = ctx.createLinearGradient(0, 0, 0, 512);
-  if (theme === 'light') {
-    grad.addColorStop(0, '#5ea8ea');
-    grad.addColorStop(0.55, '#a8d5f7');
-    grad.addColorStop(1, '#e6f3fc');
-  } else {
-    grad.addColorStop(0, '#0b1021');
-    grad.addColorStop(0.6, '#182442');
-    grad.addColorStop(1, '#2a3759');
-  }
+  grad.addColorStop(0, palette.skyTop);
+  grad.addColorStop(0.55, palette.skyMid);
+  grad.addColorStop(1, palette.skyBottom);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 256, 512);
 
-  if (theme === 'light') {
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+  if (palette.cloudsVisible) {
+    ctx.fillStyle =
+      palette.slot === 'sunset' ? 'rgba(255, 224, 190, 0.45)' : 'rgba(255, 255, 255, 0.45)';
     for (const [cx, cy, rx, ry] of [
       [54, 145, 42, 16],
       [184, 115, 50, 18],
@@ -424,9 +425,10 @@ export function getSkyGradientTexture(theme: ThemeMode): THREE.CanvasTexture {
       ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
       ctx.fill();
     }
-  } else {
-    ctx.fillStyle = 'rgba(255, 248, 220, 0.7)';
-    for (let i = 0; i < 28; i += 1) {
+  }
+  if (palette.starsVisible) {
+    ctx.fillStyle = 'rgba(255, 248, 220, 0.78)';
+    for (let i = 0; i < 34; i += 1) {
       const sx = (i * 53 + 17) % 256;
       const sy = (i * 37 + 11) % 300;
       ctx.fillRect(sx, sy, 2, 2);
@@ -436,7 +438,7 @@ export function getSkyGradientTexture(theme: ThemeMode): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
-  skyCache.set(theme, tex);
+  skyCache.set(key, tex);
   return tex;
 }
 

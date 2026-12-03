@@ -99,6 +99,8 @@ export function LocalPlayer({
               loc.facingGoal = Math.PI;
             } else if (arrived.type === 'dining_seat') {
               loc.facingGoal = arrived.seatFacing;
+            } else if (arrived.type === 'arcade_machine') {
+              loc.facingGoal = Math.PI;
             } else if (arrived.type === 'service_pass') {
               loc.facingGoal =
                 room === 'restaurant'

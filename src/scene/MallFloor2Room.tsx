@@ -3,6 +3,7 @@ import type { ThreeEvent } from '@react-three/fiber';
 import { useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import {
+  MALL_F2_ARCADE_DOOR,
   MALL_F2_DECORATIVE_SHOPS,
   MALL_F2_TO_F1_ESCALATOR,
   type DecorativeMallShopDef,
@@ -11,12 +12,14 @@ import { getTranslations } from '../i18n/translations';
 import { useLanguageStore } from '../store/useLanguageStore';
 import { Html } from './SafeHtml';
 import { ModelSlot } from './assets/ModelSlot';
+import { getStreetSignTexture } from './assets/streetSignTextures';
 import { DecorativeMallShop } from './stations/DecorativeMallShop';
 
 interface MallFloor2RoomProps {
   active: boolean;
   onTapFloor: (x: number, z: number) => void;
   onTapLockedShop: (shop: DecorativeMallShopDef) => void;
+  onSelectArcade: () => void;
   onSelectEscalatorDown: () => void;
 }
 
@@ -101,12 +104,15 @@ export function MallFloor2Room({
   active,
   onTapFloor,
   onTapLockedShop,
+  onSelectArcade,
   onSelectEscalatorDown,
 }: MallFloor2RoomProps) {
   const lang = useLanguageStore((s) => s.lang);
   const t = getTranslations(lang);
   const downPosRef = useRef<{ x: number; y: number } | null>(null);
   const escDownRef = useRef<{ x: number; y: number } | null>(null);
+  const arcadeDownRef = useRef<{ x: number; y: number } | null>(null);
+  const arcadeSignTex = getStreetSignTexture('mall_arcade', lang);
 
   const handleDown = (e: ThreeEvent<PointerEvent>) => {
     downPosRef.current = { x: e.clientX, y: e.clientY };
@@ -274,7 +280,7 @@ export function MallFloor2Room({
         </group>
       ))}
 
-      {/* 21 Locked 2nd-Floor Decorative Shops across ALL 4 SIDES */}
+      {/* 20 Locked 2nd-Floor Decorative Shops across ALL 4 SIDES */}
       {MALL_F2_DECORATIVE_SHOPS.map((shop) => (
         <DecorativeMallShop
           key={shop.id}
@@ -283,6 +289,91 @@ export function MallFloor2Room({
           onTapLockedShop={onTapLockedShop}
         />
       ))}
+
+      {/* ==================== ENTERABLE 2ND-FLOOR ARCADE STOREFRONT ([-3.8, 0, -10.0]) ==================== */}
+      <group position={[MALL_F2_ARCADE_DOOR.position[0], 0, MALL_F2_ARCADE_DOOR.position[2]]}>
+        <mesh position={[0, 0.015, 0]} receiveShadow>
+          <boxGeometry args={[3.8, 0.03, 1.9]} />
+          <meshStandardMaterial color="#e0e7ff" roughness={0.38} />
+        </mesh>
+        <mesh position={[0, 1.55, -1.05]} receiveShadow>
+          <boxGeometry args={[3.85, 3.1, 0.12]} />
+          <meshStandardMaterial color="#dbeafe" roughness={0.7} />
+        </mesh>
+        <mesh position={[0, 2.75, 0.88]} castShadow>
+          <boxGeometry args={[3.82, 0.72, 0.18]} />
+          <meshStandardMaterial color="#1d4ed8" roughness={0.35} />
+        </mesh>
+        <mesh position={[0, 2.75, 0.98]}>
+          <planeGeometry args={[3.55, 0.6]} />
+          <meshBasicMaterial map={arcadeSignTex} />
+        </mesh>
+        <group position={[-1.05, 0, -0.25]} scale={0.95}>
+          <ModelSlot assetId="mall_arcade" placeholder={null} />
+        </group>
+        <group position={[1.05, 0, -0.25]} scale={0.95}>
+          <ModelSlot assetId="mall_arcade" placeholder={null} />
+        </group>
+        {/* Welcome mat + clickable hitbox */}
+        <mesh
+          position={[0, 0.018, 1.3]}
+          receiveShadow
+          onPointerDown={(e) => {
+            if (!active) return;
+            e.stopPropagation();
+            arcadeDownRef.current = { x: e.clientX, y: e.clientY };
+          }}
+          onPointerUp={(e) => {
+            if (!active) return;
+            e.stopPropagation();
+            if (!arcadeDownRef.current) return;
+            const moved = Math.hypot(
+              e.clientX - arcadeDownRef.current.x,
+              e.clientY - arcadeDownRef.current.y,
+            );
+            arcadeDownRef.current = null;
+            if (moved > 14) return;
+            onSelectArcade();
+          }}
+        >
+          <boxGeometry args={[1.35, 0.02, 0.65]} />
+          <meshStandardMaterial color="#4f46e5" roughness={0.6} />
+        </mesh>
+        <mesh
+          position={[0, 1.55, 0.1]}
+          onPointerDown={(e) => {
+            if (!active) return;
+            e.stopPropagation();
+            arcadeDownRef.current = { x: e.clientX, y: e.clientY };
+          }}
+          onPointerUp={(e) => {
+            if (!active) return;
+            e.stopPropagation();
+            if (!arcadeDownRef.current) return;
+            const moved = Math.hypot(
+              e.clientX - arcadeDownRef.current.x,
+              e.clientY - arcadeDownRef.current.y,
+            );
+            arcadeDownRef.current = null;
+            if (moved > 14) return;
+            onSelectArcade();
+          }}
+        >
+          <boxGeometry args={[3.6, 3.1, 2.2]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        </mesh>
+        {active && (
+          <Html position={[0, 3.3, 0.95]} center zIndexRange={[6, 0]}>
+            <button
+              type="button"
+              onClick={onSelectArcade}
+              className="pointer-events-auto whitespace-nowrap rounded-full border border-white/80 bg-indigo-600/95 px-2.5 py-0.5 text-[11px] font-extrabold text-white shadow-md transition active:scale-95"
+            >
+              🕹️ {lang === 'de' ? 'Spielhalle (Offen!)' : 'Oyun & Arcade (Açık!)'}
+            </button>
+          </Html>
+        )}
+      </group>
 
       {/* Gallery Corner Palms framing the open atrium */}
       {[

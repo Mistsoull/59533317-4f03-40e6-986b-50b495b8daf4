@@ -48,7 +48,8 @@ export function IsometricCamera({ room }: { room: RoomId }) {
     room === 'mall_clothing' ||
     room === 'mall_cafe' ||
     room === 'mall_kfc' ||
-    room === 'mall_mcdonalds';
+    room === 'mall_mcdonalds' ||
+    room === 'mall_arcade';
   const isMall = room === 'mall' || room === 'mall_f2';
   const isStreet = room === 'street';
 

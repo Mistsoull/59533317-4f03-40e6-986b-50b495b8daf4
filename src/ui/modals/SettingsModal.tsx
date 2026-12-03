@@ -11,6 +11,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import type { AtmosphereMode } from '../../domain/atmosphere';
 import { kitchenAudio } from '../../domain/audio';
 import {
   isFullscreenActive,
@@ -42,6 +43,8 @@ export function SettingsModal({ open, onClose, onSignOut }: SettingsModalProps) 
   const toggleRealLifeRecipes = useSettingsStore((s) => s.toggleRealLifeRecipes);
   const locationSharingEnabled = useSettingsStore((s) => s.locationSharingEnabled);
   const toggleLocationSharing = useSettingsStore((s) => s.toggleLocationSharing);
+  const atmosphereMode = useSettingsStore((s) => s.atmosphereMode);
+  const setAtmosphereMode = useSettingsStore((s) => s.setAtmosphereMode);
   const [muted, setMuted] = useState(() => kitchenAudio.isMuted());
   const [fullscreen, setFullscreen] = useState(() => isFullscreenActive());
   const canFullscreen = isFullscreenSupported();
@@ -158,6 +161,43 @@ export function SettingsModal({ open, onClose, onSignOut }: SettingsModalProps) 
               <Moon className="h-4 w-4" aria-hidden="true" />
               <span>{t.darkTheme}</span>
             </button>
+          </div>
+        </section>
+
+        {/* Live Atmosphere / Time-of-Day Cycle */}
+        <section className="ui-surface rounded-2xl p-3 space-y-2">
+          <div className="flex items-center gap-2 text-xs font-extrabold ui-muted">
+            <span aria-hidden="true">🌤️</span>
+            <span>{lang === 'de' ? 'Tageszeit & Atmosphäre' : 'Canlı Atmosfer & Saat'}</span>
+          </div>
+          <div className="grid grid-cols-5 gap-1">
+            {(
+              [
+                { id: 'auto', icon: '🕒', tr: 'Oto', de: 'Auto' },
+                { id: 'morning', icon: '🌅', tr: 'Sabah', de: 'Morgen' },
+                { id: 'noon', icon: '☀️', tr: 'Öğle', de: 'Mittag' },
+                { id: 'sunset', icon: '🌇', tr: 'Gün Batımı', de: 'Abendrot' },
+                { id: 'evening', icon: '🌙', tr: 'Akşam', de: 'Abend' },
+              ] as readonly { id: AtmosphereMode; icon: string; tr: string; de: string }[]
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => {
+                  kitchenAudio.unlockSync();
+                  kitchenAudio.playTap();
+                  setAtmosphereMode(opt.id);
+                }}
+                className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-extrabold transition active:scale-95 ${
+                  atmosphereMode === opt.id
+                    ? 'bg-sky-600 text-white shadow-sm'
+                    : 'ui-subtle hover:brightness-95'
+                }`}
+              >
+                <span aria-hidden="true">{opt.icon}</span>
+                <span className="truncate">{lang === 'de' ? opt.de : opt.tr}</span>
+              </button>
+            ))}
           </div>
         </section>
 

@@ -9,6 +9,7 @@ import { appendChatToastBounded, dedupeChatMessages } from '../domain/chatRules'
 import type { RotationDeg } from '../domain/homePlacement';
 import type {
   ChatMessageRow,
+  DiningSeatState,
   HomePlacementRow,
   HomeSnapshot,
   ProfileRow,
@@ -23,6 +24,7 @@ export type ActiveOverlay =
   | 'market_stall'
   | 'mall_shop'
   | 'dining_menu'
+  | 'arcade_game'
   | 'wardrobe'
   | 'chat'
   | 'recipe_book'
@@ -162,7 +164,10 @@ interface GameState {
     venueId: DiningVenueId;
     itemId: string;
     tableIndex: number;
+    side?: 'left' | 'right';
   } | null;
+  partnerDiningMeal: DiningSeatState | null;
+  activeArcadeGame: 'memory' | 'reflex';
   coins: number;
   restaurantOpen: boolean;
   servedOrdersCount: number;
@@ -193,8 +198,10 @@ interface GameState {
   openMallShop: (shop: MallShopId) => void;
   openDiningMenu: (venue: DiningVenueId) => void;
   setActiveDiningMeal: (
-    meal: { venueId: DiningVenueId; itemId: string; tableIndex: number } | null,
+    meal: { venueId: DiningVenueId; itemId: string; tableIndex: number; side?: 'left' | 'right' } | null,
   ) => void;
+  setPartnerDiningMeal: (meal: DiningSeatState | null) => void;
+  openArcadeGame: (game: 'memory' | 'reflex') => void;
   applySnapshot: (snapshot: HomeSnapshot) => void;
   setCoins: (coins: number) => void;
   patchRestaurantMeta: (patch: {
@@ -239,6 +246,8 @@ export const useGameStore = create<GameState>((set) => ({
   activeMallShop: 'florist',
   activeDiningVenue: 'cafe',
   activeDiningMeal: null,
+  partnerDiningMeal: null,
+  activeArcadeGame: 'memory',
   ...initial,
   clockOffsetMs: 0,
   unreadChatCount: 0,
@@ -297,6 +306,14 @@ export const useGameStore = create<GameState>((set) => ({
     }),
 
   setActiveDiningMeal: (activeDiningMeal) => set({ activeDiningMeal }),
+
+  setPartnerDiningMeal: (partnerDiningMeal) => set({ partnerDiningMeal }),
+
+  openArcadeGame: (game) =>
+    set({
+      activeArcadeGame: game,
+      activeOverlay: 'arcade_game',
+    }),
 
   applySnapshot: (snapshot) =>
     set({

@@ -494,22 +494,6 @@ export const MALL_F2_DECORATIVE_SHOPS: readonly DecorativeMallShopDef[] = [
     secondaryPropAsset: 'item_floor_lamp',
   },
   {
-    id: 'arcade_f2',
-    signId: 'mall_arcade',
-    icon: '🕹️',
-    labelTr: 'Oyun & Arcade',
-    labelDe: 'Spielhalle',
-    position: [-3.8, 0, -10.0],
-    rotationY: 0,
-    interactionPoint: [-3.8, -8.35],
-    facingAngle: Math.PI,
-    floorColor: '#eff6ff',
-    backWallColor: '#dbeafe',
-    trimColor: '#1d4ed8',
-    propAsset: 'mall_arcade',
-    secondaryPropAsset: 'mall_arcade',
-  },
-  {
     id: 'terrace_cafe_f2',
     signId: 'mall_terrace_cafe',
     icon: '☕',
@@ -796,6 +780,15 @@ export const MALL_F2_DECORATIVE_SHOPS: readonly DecorativeMallShopDef[] = [
     propAsset: 'item_full_mirror',
   },
 ];
+
+export const MALL_F2_ARCADE_DOOR: RoomDoorDef = {
+  targetRoom: 'mall_arcade',
+  label: 'Oyun & Arcade',
+  icon: '🕹️',
+  position: [-3.8, 0, -10.0],
+  interactionPoint: [-3.8, -8.35],
+  facingAngle: Math.PI,
+};
 
 export const MALL_F2_TO_F1_ESCALATOR: MallEscalatorDef = {
   targetRoom: 'mall',

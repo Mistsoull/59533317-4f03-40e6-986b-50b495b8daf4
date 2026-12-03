@@ -14,7 +14,7 @@ import draco3d from 'draco3dgltf';
 const MODELS_DIR = path.resolve('public/models');
 const MAX_TOTAL_BYTES = 15 * 1024 * 1024;
 const REQUIRED_NPC_CLIPS = ['Idle', 'Walk', 'Interact'];
-const REQUIRED_PLAYER_CLIPS = ['Idle', 'Walk', 'Interact', 'Sleep'];
+const REQUIRED_PLAYER_CLIPS = ['Idle', 'Walk', 'Interact', 'Sleep', 'Sit'];
 
 async function main() {
   if (!fs.existsSync(MODELS_DIR)) {

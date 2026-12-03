@@ -4,7 +4,7 @@ import type { MallShopId } from '../config/mallCatalog';
 import type { MarketStallId } from '../config/marketLayout';
 import type { ProfileId } from '../config/profiles';
 import type { Vec2 } from '../domain/collision2d';
-import type { AnimState, BedSlot } from '../services/supabase/types';
+import type { AnimState, BedSlot, DiningSeatState } from '../services/supabase/types';
 
 export type PendingDestination =
   | null
@@ -13,6 +13,7 @@ export type PendingDestination =
   | { type: 'mall_shop'; shopId: MallShopId; facingAngle?: number }
   | { type: 'dining_counter'; venueId: DiningVenueId }
   | { type: 'dining_seat'; venueId: DiningVenueId; tableIndex: number; seatFacing: number }
+  | { type: 'arcade_machine'; game: 'memory' | 'reflex' }
   | { type: 'home_bed'; slot: 'bed_left' | 'bed_right' }
   | { type: 'home_wardrobe' }
   | { type: 'service_pass' }
@@ -25,6 +26,7 @@ export interface LocalMotionState {
   rotY: number;
   anim: AnimState;
   bedSlot: BedSlot;
+  diningSeat: DiningSeatState | null;
   waypoints: Vec2[];
   pendingDest: PendingDestination;
   facingGoal: number | null;
@@ -47,6 +49,7 @@ export interface RemoteMotionState {
   targetRotY: number;
   anim: AnimState;
   bedSlot: BedSlot;
+  diningSeat: DiningSeatState | null;
   lastSeq: number;
   lastPacketAt: number;
 }
@@ -68,6 +71,11 @@ export const playerMotionStore: {
   ) => void;
   setLocalInteracting: (interacting: boolean, facingAngle?: number) => void;
   setLocalSleeping: (slot: BedSlot, sleepPos?: readonly [number, number, number]) => void;
+  setLocalSitting: (
+    seatPos: readonly [number, number] | null,
+    facingAngle?: number,
+    diningSeat?: DiningSeatState | null,
+  ) => void;
   applyRemotePacket: (
     profileId: ProfileId,
     sessionNonce: string,
@@ -78,6 +86,7 @@ export const playerMotionStore: {
     anim: AnimState,
     seq: number,
     bedSlot?: BedSlot,
+    diningSeat?: DiningSeatState | null,
   ) => void;
   seedRemoteFromPresence: (
     profileId: ProfileId,
@@ -97,6 +106,7 @@ export const playerMotionStore: {
     rotY: 0,
     anim: 'Idle',
     bedSlot: null,
+    diningSeat: null,
     waypoints: [],
     pendingDest: null,
     facingGoal: null,
@@ -118,6 +128,7 @@ export const playerMotionStore: {
     targetRotY: 0,
     anim: 'Idle',
     bedSlot: null,
+    diningSeat: null,
     lastSeq: -1,
     lastPacketAt: 0,
   },
@@ -129,6 +140,7 @@ export const playerMotionStore: {
     this.local.rotY = 0;
     this.local.anim = 'Idle';
     this.local.bedSlot = null;
+    this.local.diningSeat = null;
     this.local.waypoints = [];
     this.local.pendingDest = null;
     this.local.facingGoal = null;
@@ -138,7 +150,8 @@ export const playerMotionStore: {
 
   setWalkTarget(waypoints, marker, pendingDest) {
     this.local.bedSlot = null;
-    if (this.local.anim === 'Sleep') {
+    this.local.diningSeat = null;
+    if (this.local.anim === 'Sleep' || this.local.anim === 'Sit') {
       this.local.anim = 'Idle';
     }
     this.local.waypoints = waypoints;
@@ -185,7 +198,38 @@ export const playerMotionStore: {
     }
   },
 
-  applyRemotePacket(profileId, sessionNonce, room, x, z, rotY, anim, seq, bedSlot = null) {
+  setLocalSitting(seatPos, facingAngle = Math.PI, diningSeat = null) {
+    if (seatPos) {
+      this.local.bedSlot = null;
+      this.local.diningSeat = diningSeat;
+      this.local.waypoints = [];
+      this.local.pendingDest = null;
+      this.local.isInteracting = false;
+      this.local.x = seatPos[0];
+      this.local.z = seatPos[1];
+      this.local.rotY = facingAngle;
+      this.local.facingGoal = facingAngle;
+      this.local.anim = 'Sit';
+    } else {
+      this.local.diningSeat = null;
+      if (this.local.anim === 'Sit') {
+        this.local.anim = 'Idle';
+      }
+    }
+  },
+
+  applyRemotePacket(
+    profileId,
+    sessionNonce,
+    room,
+    x,
+    z,
+    rotY,
+    anim,
+    seq,
+    bedSlot = null,
+    diningSeat = null,
+  ) {
     if (!Number.isFinite(x) || !Number.isFinite(z)) {
       return;
     }
@@ -212,6 +256,7 @@ export const playerMotionStore: {
     this.remote.targetRotY = safeRotY;
     this.remote.anim = anim;
     this.remote.bedSlot = bedSlot ?? null;
+    this.remote.diningSeat = diningSeat ?? null;
 
     if (!this.remote.initialized || !sameSession || roomChanged) {
       this.remote.x = x;

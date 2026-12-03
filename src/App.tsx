@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ARCADE_SPAWN, type ArcadeGameId } from './config/arcadeLayout';
 import { getDiningItem, type DiningVenueId } from './config/diningCatalog';
 import { HOME_DOUBLE_BED, HOME_SPAWN, HOME_TO_STREET_DOOR } from './config/homeLayout';
 import {
@@ -17,6 +18,7 @@ import {
 } from './config/mallDiningLayouts';
 import {
   MALL_DINING_VENUES,
+  MALL_F2_ARCADE_DOOR,
   MALL_F2_SPAWN,
   MALL_SHOPS,
   MALL_SPAWN,
@@ -69,6 +71,7 @@ import { ToastLayer } from './ui/hud/ToastLayer';
 import { TopHudBar } from './ui/hud/TopHudBar';
 import { ChoppingMiniGame } from './ui/minigames/ChoppingMiniGame';
 import { CookingMiniGame } from './ui/minigames/CookingMiniGame';
+import { ArcadeMiniGameModal } from './ui/modals/ArcadeMiniGameModal';
 import { ChatModal } from './ui/modals/ChatModal';
 import { DiningMenuModal } from './ui/modals/DiningMenuModal';
 import { FridgeModal } from './ui/modals/FridgeModal';
@@ -89,6 +92,7 @@ export default function App() {
   const openMarketStall = useGameStore((s) => s.openMarketStall);
   const openMallShop = useGameStore((s) => s.openMallShop);
   const openDiningMenu = useGameStore((s) => s.openDiningMenu);
+  const openArcadeGame = useGameStore((s) => s.openArcadeGame);
   const setActiveDiningMeal = useGameStore((s) => s.setActiveDiningMeal);
   const setLocalSleepingUi = useGameStore((s) => s.setLocalSleepingUi);
   const loaded = useGameStore((s) => s.loaded);
@@ -413,8 +417,12 @@ export default function App() {
                     ? MALL_TO_F2_ESCALATOR.interactionPoint
                     : MALL_SPAWN[profileId]
               : targetRoom === 'mall_f2'
-                ? MALL_F2_SPAWN[profileId]
-                : targetShop
+                ? fromRoom === 'mall_arcade'
+                  ? MALL_F2_ARCADE_DOOR.interactionPoint
+                  : MALL_F2_SPAWN[profileId]
+                : targetRoom === 'mall_arcade'
+                  ? ARCADE_SPAWN[profileId]
+                  : targetShop
                   ? MALL_SHOP_INTERIORS[targetShop].spawn[profileId]
                   : targetDining
                     ? MALL_DINING_INTERIORS[targetDining].spawn[profileId]
@@ -457,7 +465,11 @@ export default function App() {
                           ? curT.enteredMallKfcToast
                           : targetRoom === 'mall_mcdonalds'
                             ? curT.enteredMallMcdonaldsToast
-                            : targetRoom === 'market'
+                            : targetRoom === 'mall_arcade'
+                              ? useLanguageStore.getState().lang === 'de'
+                                ? '🕹️ Willkommen in der Spielhalle!'
+                                : '🕹️ Oyun & Arcade Salonuna girdin!'
+                              : targetRoom === 'market'
                               ? curT.enteredMarketToast
                               : targetRoom === 'restaurant'
                                 ? curT.enteredRestaurantToast
@@ -539,28 +551,53 @@ export default function App() {
     [openDiningMenu],
   );
 
+  const handleArriveAtArcadeMachine = useCallback(
+    (game: ArcadeGameId) => {
+      kitchenAudio.playTap();
+      openArcadeGame(game);
+    },
+    [openArcadeGame],
+  );
+
   const handleArriveAtDiningSeat = useCallback(
     (venueId: DiningVenueId, tableIndex: number) => {
-      const meal = useGameStore.getState().activeDiningMeal;
+      const state = useGameStore.getState();
+      const meal = state.activeDiningMeal;
       if (!meal || meal.venueId !== venueId) {
         kitchenAudio.playTap();
         openDiningMenu(venueId);
         return;
       }
-      setActiveDiningMeal({ ...meal, tableIndex });
-      const seat = MALL_DINING_INTERIORS[venueId].tables[tableIndex];
-      if (seat) {
-        playerMotionStore.local.x = seat.seatPoint[0];
-        playerMotionStore.local.z = seat.seatPoint[1];
-        playerMotionStore.local.facingGoal = seat.seatFacing;
+      const partnerSeat = state.partnerDiningMeal;
+      const partnerAtThisTable =
+        partnerSeat?.venueId === venueId && partnerSeat.tableIndex === tableIndex;
+      const side: 'left' | 'right' =
+        partnerAtThisTable && partnerSeat.side === 'left' ? 'right' : 'left';
+
+      setActiveDiningMeal({ ...meal, tableIndex, side });
+      const table = MALL_DINING_INTERIORS[venueId].tables[tableIndex];
+      if (table) {
+        const slot = table.seats[side];
+        playerMotionStore.setLocalSitting(slot.seatPos, slot.facing, {
+          venueId,
+          tableIndex,
+          side,
+          itemId: meal.itemId,
+        });
       }
-      playerMotionStore.local.anim = 'Interact';
       kitchenAudio.playSuccess();
       kitchenRealtime.sendImmediateState();
       const item = getDiningItem(meal.itemId);
       const curLang = useLanguageStore.getState().lang;
       const curT = getTranslations(curLang);
-      if (item) {
+      if (partnerAtThisTable) {
+        pushToast(
+          curLang === 'de'
+            ? '💕 Schönes Date! Ihr genießt zusammen am selben Tisch!'
+            : '💕 Harika randevu! Partnerinle aynı masada keyif yapıyorsun!',
+          'success',
+        );
+      } else if (item) {
         pushToast(curT.diningEnjoyToast(curLang === 'de' ? item.nameDe : item.nameTr), 'success');
       }
     },
@@ -652,6 +689,7 @@ export default function App() {
             onArriveAtMallShop={handleArriveAtMallShop}
             onArriveAtDiningCounter={handleArriveAtDiningCounter}
             onArriveAtDiningSeat={handleArriveAtDiningSeat}
+            onArriveAtArcadeMachine={handleArriveAtArcadeMachine}
             onArriveAtBed={handleArriveAtBed}
             onArriveAtWardrobe={handleArriveAtWardrobe}
             onArriveAtServicePass={handleArriveAtServicePass}
@@ -671,6 +709,7 @@ export default function App() {
             onClose={() => setActiveOverlay(null)}
           />
           <MallShopModal profileId={profileId} />
+          <ArcadeMiniGameModal />
           <DiningMenuModal
             onOrderedMeal={(item) => {
               const cfg = MALL_DINING_INTERIORS[item.venueId];

@@ -18,6 +18,12 @@ import {
   type RoomId,
   type StationId,
 } from '../config/kitchenLayout';
+import {
+  ARCADE_BOUNDS,
+  ARCADE_EXIT_DOOR,
+  ARCADE_OBSTACLES,
+  type ArcadeGameId,
+} from '../config/arcadeLayout';
 import type { DiningVenueId } from '../config/diningCatalog';
 import {
   diningVenueToRoomId,
@@ -30,6 +36,7 @@ import {
   MALL_BOUNDS,
   MALL_DINING_VENUE_LIST,
   MALL_DINING_VENUES,
+  MALL_F2_ARCADE_DOOR,
   MALL_F2_BOUNDS,
   MALL_F2_OBSTACLES,
   MALL_F2_TO_F1_ESCALATOR,
@@ -65,6 +72,7 @@ import {
   STREET_BOUNDS,
   STREET_OBSTACLES,
 } from '../config/streetLayout';
+import { getAtmospherePalette, resolveTimeSlot } from '../domain/atmosphere';
 import { kitchenAudio } from '../domain/audio';
 import {
   buildHomeNavObstacles,
@@ -76,10 +84,12 @@ import { getTranslations } from '../i18n/translations';
 import { playerMotionStore, type PendingDestination } from '../store/playerMotionStore';
 import { useGameStore } from '../store/useGameStore';
 import { useLanguageStore } from '../store/useLanguageStore';
+import { useSettingsStore } from '../store/useSettingsStore';
 import { useThemeStore } from '../store/useThemeStore';
 import { HomeRoom } from './HomeRoom';
 import { IsometricCamera } from './IsometricCamera';
 import { KitchenRoom } from './KitchenRoom';
+import { MallArcadeInteriorRoom } from './MallArcadeInteriorRoom';
 import { MallDiningInteriorRoom } from './MallDiningInteriorRoom';
 import { MallFloor2Room } from './MallFloor2Room';
 import { MallRoom } from './MallRoom';
@@ -115,6 +125,7 @@ interface KitchenCanvasProps {
   onArriveAtMallShop: (shopId: MallShopId) => void;
   onArriveAtDiningCounter: (venueId: DiningVenueId) => void;
   onArriveAtDiningSeat: (venueId: DiningVenueId, tableIndex: number) => void;
+  onArriveAtArcadeMachine: (game: ArcadeGameId) => void;
   onArriveAtBed: (slot: 'bed_left' | 'bed_right') => void;
   onArriveAtWardrobe: () => void;
   onArriveAtServicePass: () => void;
@@ -128,6 +139,7 @@ export function KitchenCanvas({
   onArriveAtMallShop,
   onArriveAtDiningCounter,
   onArriveAtDiningSeat,
+  onArriveAtArcadeMachine,
   onArriveAtBed,
   onArriveAtWardrobe,
   onArriveAtServicePass,
@@ -142,6 +154,7 @@ export function KitchenCanvas({
   const stove2Locked = useGameStore((s) => Boolean(s.stations.stove_2.lockedBy));
   const pushToast = useGameStore((s) => s.pushToast);
   const theme = useThemeStore((s) => s.theme);
+  const atmosphereMode = useSettingsStore((s) => s.atmosphereMode);
   const lang = useLanguageStore((s) => s.lang);
   const t = getTranslations(lang);
 
@@ -260,6 +273,17 @@ export function KitchenCanvas({
     [],
   );
 
+  const mallArcadeNavGrid = useMemo(
+    () =>
+      buildNavGrid(
+        ARCADE_BOUNDS,
+        GRID_CELL_SIZE,
+        PLAYER_HALF_EXTENT,
+        ARCADE_OBSTACLES,
+      ),
+    [],
+  );
+
   const kitchenNavGrid = useMemo(
     () =>
       buildNavGrid(
@@ -317,7 +341,9 @@ export function KitchenCanvas({
                       ? mallKfcNavGrid
                       : currentRoom === 'mall_mcdonalds'
                         ? mallMcdonaldsNavGrid
-                        : currentRoom === 'kitchen'
+                        : currentRoom === 'mall_arcade'
+                          ? mallArcadeNavGrid
+                          : currentRoom === 'kitchen'
                           ? kitchenNavGrid
                           : currentRoom === 'market'
                             ? marketNavGrid
@@ -336,7 +362,9 @@ export function KitchenCanvas({
               ? MALL_SHOP_INTERIORS[activeShopId].obstacles
               : activeDiningId
                 ? MALL_DINING_INTERIORS[activeDiningId].obstacles
-                : currentRoom === 'kitchen'
+                : currentRoom === 'mall_arcade'
+                  ? ARCADE_OBSTACLES
+                  : currentRoom === 'kitchen'
                   ? KITCHEN_OBSTACLES
                   : currentRoom === 'market'
                     ? MARKET_OBSTACLES
@@ -355,7 +383,9 @@ export function KitchenCanvas({
               ? MALL_SHOP_INTERIORS[activeShopId].bounds
               : activeDiningId
                 ? MALL_DINING_INTERIORS[activeDiningId].bounds
-                : currentRoom === 'kitchen'
+                : currentRoom === 'mall_arcade'
+                  ? ARCADE_BOUNDS
+                  : currentRoom === 'kitchen'
                   ? KITCHEN_BOUNDS
                   : currentRoom === 'market'
                     ? MARKET_BOUNDS
@@ -386,6 +416,16 @@ export function KitchenCanvas({
     const loc = playerMotionStore.local;
     if (loc.anim === 'Sleep') {
       wakeLocalFromBed();
+    } else if (loc.anim === 'Sit') {
+      const seat = loc.diningSeat;
+      if (seat) {
+        const table = MALL_DINING_INTERIORS[seat.venueId].tables[seat.tableIndex];
+        if (table) {
+          loc.x = table.seatPoint[0];
+          loc.z = table.seatPoint[1];
+        }
+      }
+      playerMotionStore.setLocalSitting(null);
     }
     if (pendingDest && Math.hypot(loc.x - gx, loc.z - gz) < 0.42) {
       if (facingAngle !== undefined) loc.facingGoal = facingAngle;
@@ -417,6 +457,8 @@ export function KitchenCanvas({
       onArriveAtDiningCounter(dest.venueId);
     } else if (dest.type === 'dining_seat') {
       onArriveAtDiningSeat(dest.venueId, dest.tableIndex);
+    } else if (dest.type === 'arcade_machine') {
+      onArriveAtArcadeMachine(dest.game);
     } else if (dest.type === 'home_bed') {
       onArriveAtBed(dest.slot);
     } else if (dest.type === 'home_wardrobe') {
@@ -445,31 +487,27 @@ export function KitchenCanvas({
     );
   };
 
-  const bgHex =
-    theme === 'light'
-      ? currentRoom === 'street'
-        ? '#cce9ff'
-        : currentRoom === 'market'
-          ? '#e8f4ec'
-          : currentRoom === 'mall'
-            ? '#f5f7fa'
-            : '#f7efe3'
-      : currentRoom === 'street'
-        ? '#18223a'
-        : '#1e1b18';
+  const timeSlot = resolveTimeSlot(atmosphereMode, new Date().getHours());
+  const atmosphere = getAtmospherePalette(timeSlot, theme);
+  const isOutdoor = currentRoom === 'street';
+
+  const bgHex = isOutdoor
+    ? atmosphere.bgStreet
+    : theme === 'light'
+      ? currentRoom === 'market'
+        ? '#e8f4ec'
+        : currentRoom === 'mall' || currentRoom === 'mall_f2'
+          ? '#f5f7fa'
+          : '#f7efe3'
+      : '#1e1b18';
 
   const hemiIntensity =
-    theme === 'light'
-      ? currentRoom === 'street' || currentRoom === 'mall'
-        ? 1.65
-        : 1.25
-      : 0.9;
-  const sunIntensity =
-    theme === 'light'
-      ? currentRoom === 'street'
-        ? 2.15
-        : 1.55
-      : 1.25;
+    isOutdoor || currentRoom === 'mall' || currentRoom === 'mall_f2'
+      ? atmosphere.hemiIntensityOutdoor
+      : atmosphere.hemiIntensityIndoor;
+  const sunIntensity = isOutdoor
+    ? atmosphere.sunIntensityOutdoor
+    : atmosphere.sunIntensityIndoor;
 
   return (
     <Canvas
@@ -487,15 +525,19 @@ export function KitchenCanvas({
 
       <hemisphereLight
         args={[
-          theme === 'light' ? '#fffdf8' : '#fff5e4',
-          theme === 'light' ? '#d9c2a8' : '#5c4b3f',
+          atmosphere.hemiSky,
+          atmosphere.hemiGround,
           hemiIntensity,
         ]}
       />
       <directionalLight
-        position={[7, 12, 8]}
+        position={[
+          atmosphere.sunPosition[0],
+          atmosphere.sunPosition[1],
+          atmosphere.sunPosition[2],
+        ]}
         intensity={sunIntensity}
-        color="#fff4e0"
+        color={atmosphere.sunColor}
         castShadow
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
@@ -654,6 +696,14 @@ export function KitchenCanvas({
             const label = lang === 'de' ? shop.labelDe : shop.labelTr;
             pushToast(t.mallShopSoonToast(label), 'info');
           }}
+          onSelectArcade={() =>
+            walkTo(
+              MALL_F2_ARCADE_DOOR.interactionPoint[0],
+              MALL_F2_ARCADE_DOOR.interactionPoint[1],
+              { type: 'door', targetRoom: 'mall_arcade' },
+              MALL_F2_ARCADE_DOOR.facingAngle,
+            )
+          }
           onSelectEscalatorDown={() =>
             walkTo(
               MALL_F2_TO_F1_ESCALATOR.interactionPoint[0],
@@ -744,6 +794,32 @@ export function KitchenCanvas({
           </group>
         );
       })}
+
+      {/* 3D. ENTERABLE 2ND-FLOOR MALL ARCADE (Playable Mini-Games!) */}
+      <group visible={currentRoom === 'mall_arcade'}>
+        <MallArcadeInteriorRoom
+          active={currentRoom === 'mall_arcade'}
+          onTapFloor={(x, z) => {
+            if (currentRoom === 'mall_arcade') walkTo(x, z, null);
+          }}
+          onSelectMachine={(m) =>
+            walkTo(
+              m.interactionPoint[0],
+              m.interactionPoint[1],
+              { type: 'arcade_machine', game: m.id },
+              m.facingAngle,
+            )
+          }
+          onExitToMallF2={() =>
+            walkTo(
+              ARCADE_EXIT_DOOR.interactionPoint[0],
+              ARCADE_EXIT_DOOR.interactionPoint[1],
+              { type: 'door', targetRoom: 'mall_f2' },
+              ARCADE_EXIT_DOOR.facingAngle,
+            )
+          }
+        />
+      </group>
 
       {/* 4. KITCHEN (linked internally to Restaurant) */}
       <group visible={currentRoom === 'kitchen'}>

@@ -3,6 +3,12 @@ import { KITCHEN_BOUNDS, type Aabb2D, type RoomBounds, type RoomDoorDef, type Ro
 import type { ProfileId } from './profiles';
 import type { CashierAvatarId } from '../scene/entities/CashierNpc';
 
+export interface DiningBenchSeatSlot {
+  seatPos: readonly [number, number];
+  facing: number;
+  mealOffset: readonly [number, number, number];
+}
+
 export interface DiningTableSeatDef {
   tableIndex: number;
   position: readonly [number, number, number];
@@ -10,6 +16,10 @@ export interface DiningTableSeatDef {
   seatFacing: number;
   tabletopPos: readonly [number, number, number];
   hitboxSize: readonly [number, number, number];
+  seats: {
+    left: DiningBenchSeatSlot;
+    right: DiningBenchSeatSlot;
+  };
 }
 
 export interface MallDiningInteriorConfig {
@@ -63,6 +73,10 @@ const SHARED_TABLES: readonly DiningTableSeatDef[] = [
     seatFacing: Math.PI,
     tabletopPos: [-1.8, 0.78, 0.85],
     hitboxSize: [1.45, 1.2, 1.35],
+    seats: {
+      left: { seatPos: [-2.12, 1.38], facing: Math.PI, mealOffset: [-0.22, 0.76, 0] },
+      right: { seatPos: [-1.48, 1.38], facing: Math.PI, mealOffset: [0.22, 0.76, 0] },
+    },
   },
   {
     tableIndex: 1,
@@ -71,6 +85,10 @@ const SHARED_TABLES: readonly DiningTableSeatDef[] = [
     seatFacing: Math.PI,
     tabletopPos: [0.6, 0.78, 0.85],
     hitboxSize: [1.45, 1.2, 1.35],
+    seats: {
+      left: { seatPos: [0.28, 1.38], facing: Math.PI, mealOffset: [-0.22, 0.76, 0] },
+      right: { seatPos: [0.92, 1.38], facing: Math.PI, mealOffset: [0.22, 0.76, 0] },
+    },
   },
   {
     tableIndex: 2,
@@ -79,6 +97,10 @@ const SHARED_TABLES: readonly DiningTableSeatDef[] = [
     seatFacing: Math.PI,
     tabletopPos: [3.0, 0.78, 0.85],
     hitboxSize: [1.45, 1.2, 1.35],
+    seats: {
+      left: { seatPos: [2.68, 1.38], facing: Math.PI, mealOffset: [-0.22, 0.76, 0] },
+      right: { seatPos: [3.32, 1.38], facing: Math.PI, mealOffset: [0.22, 0.76, 0] },
+    },
   },
 ];
 

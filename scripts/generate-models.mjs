@@ -1230,6 +1230,45 @@ function buildRiggedCharacter(kind) {
     ]);
     addRotTrack(sleepAnim, armLJoint, st, [[0.15, 0, 0.18], [0.18, 0, 0.22], [0.15, 0, 0.18]]);
     addRotTrack(sleepAnim, armRJoint, st, [[0.15, 0, -0.18], [0.18, 0, -0.22], [0.15, 0, -0.18]]);
+
+    // Clip 5: Sit (for all 5 player characters: seated on chair/booth with legs forward & cozy sipping motion)
+    const sitAnim = doc.createAnimation('Sit');
+    const sitT = [0, 0.9, 1.8];
+    addTransTrack(sitAnim, rootJoint, sitT, [
+      [0, -0.12, 0],
+      [0, -0.12, 0],
+      [0, -0.12, 0],
+    ]);
+    addRotTrack(sitAnim, legLJoint, sitT, [
+      [-1.42, 0, 0.08],
+      [-1.42, 0, 0.08],
+      [-1.42, 0, 0.08],
+    ]);
+    addRotTrack(sitAnim, legRJoint, sitT, [
+      [-1.42, 0, -0.08],
+      [-1.42, 0, -0.08],
+      [-1.42, 0, -0.08],
+    ]);
+    addTransTrack(sitAnim, spineJoint, sitT, [
+      [0, 0.36, 0],
+      [0, 0.378, 0],
+      [0, 0.36, 0],
+    ]);
+    addRotTrack(sitAnim, armLJoint, sitT, [
+      [-0.48, 0, 0.14],
+      [-0.44, 0, 0.16],
+      [-0.48, 0, 0.14],
+    ]);
+    addRotTrack(sitAnim, armRJoint, sitT, [
+      [-0.52, 0, -0.14],
+      [-0.82, 0, -0.1],
+      [-0.52, 0, -0.14],
+    ]);
+    addRotTrack(sitAnim, headJoint, sitT, [
+      [0.04, 0, 0],
+      [0.1, 0, 0.04],
+      [0.04, 0, 0],
+    ]);
   }
 
   return doc;
@@ -2228,7 +2267,10 @@ async function main() {
     { file: 'item_clothes_rack.glb', build: () => buildMallItemDocument('item_clothes_rack') },
   ];
 
-  for (const job of jobs) {
+  const charsOnly = process.argv.includes('--chars-only');
+  const activeJobs = charsOnly ? jobs.filter((j) => j.file.startsWith('char_')) : jobs;
+
+  for (const job of activeJobs) {
     const doc = job.build();
     doc
       .createExtension(KHRDracoMeshCompression)

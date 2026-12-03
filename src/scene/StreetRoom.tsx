@@ -8,8 +8,10 @@ import {
   STREET_DOORS,
   type DecorativeShopDef,
 } from '../config/streetLayout';
+import { getAtmospherePalette, resolveTimeSlot } from '../domain/atmosphere';
 import { getTranslations } from '../i18n/translations';
 import { useLanguageStore } from '../store/useLanguageStore';
+import { useSettingsStore } from '../store/useSettingsStore';
 import { useThemeStore } from '../store/useThemeStore';
 import { Html } from './SafeHtml';
 import { ModelSlot } from './assets/ModelSlot';
@@ -236,11 +238,14 @@ export function StreetRoom({
   onTapLockedShop,
 }: StreetRoomProps) {
   const theme = useThemeStore((s) => s.theme);
+  const atmosphereMode = useSettingsStore((s) => s.atmosphereMode);
   const lang = useLanguageStore((s) => s.lang);
   const t = getTranslations(lang);
   const downPosRef = useRef<{ x: number; y: number } | null>(null);
 
-  const skyTex = getSkyGradientTexture(theme);
+  const timeSlot = resolveTimeSlot(atmosphereMode, new Date().getHours());
+  const atmosphere = getAtmospherePalette(timeSlot, theme);
+  const skyTex = getSkyGradientTexture(theme, timeSlot);
   const signs = useMemo(
     () => ({
       mall: getStreetSignTexture('mall', lang),
@@ -782,18 +787,27 @@ export function StreetRoom({
         </group>
       ))}
 
-      {/* CC0 Streetlights + Warm Lamp Glow */}
+      {/* CC0 Streetlights + Warm Lamp Glow (intensifies automatically in Sunset & Evening!) */}
       {[-12.9, -4.4, 3.5, 13.6].map((lx) => (
         <group key={lx} position={[lx, 0, 1.05]}>
           <ModelSlot assetId="ext_prop_streetlight" placeholder={null} />
           <mesh position={[0, 3.25, 0.24]}>
-            <sphereGeometry args={[0.14, 8, 8]} />
+            <sphereGeometry args={[atmosphere.eveningLampsOn ? 0.19 : 0.14, 8, 8]} />
             <meshStandardMaterial
               color="#fff3b0"
               emissive="#ffd166"
-              emissiveIntensity={theme === 'dark' ? 1.5 : 0.45}
+              emissiveIntensity={atmosphere.lampEmissiveIntensity}
             />
           </mesh>
+          {atmosphere.eveningLampsOn && (
+            <pointLight
+              position={[0, 3.1, 0.3]}
+              color="#ffd166"
+              intensity={2.4}
+              distance={7.5}
+              decay={2}
+            />
+          )}
         </group>
       ))}
 

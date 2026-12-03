@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ARCADE_BOUNDS,
+  ARCADE_EXIT_DOOR,
+  ARCADE_MACHINES,
+  ARCADE_NPC_ROUTES,
+  ARCADE_OBSTACLES,
+  ARCADE_SPAWN,
+} from '../config/arcadeLayout';
+import {
   GRID_CELL_SIZE,
   KITCHEN_BOUNDS,
   KITCHEN_OBSTACLES,
@@ -11,6 +19,7 @@ import {
   MALL_BOUNDS,
   MALL_DINING_VENUE_LIST,
   MALL_F1_DECORATIVE_SHOPS,
+  MALL_F2_ARCADE_DOOR,
   MALL_F2_BOUNDS,
   MALL_F2_DECORATIVE_SHOPS,
   MALL_F2_OBSTACLES,
@@ -137,6 +146,7 @@ describe('pathfinding (2D grid A*)', () => {
     const f2Start = { x: MALL_F2_SPAWN.p1[0], z: MALL_F2_SPAWN.p1[1] };
     const f2Targets = [
       ...MALL_F2_DECORATIVE_SHOPS.map((s) => s.interactionPoint),
+      MALL_F2_ARCADE_DOOR.interactionPoint,
       MALL_F2_TO_F1_ESCALATOR.interactionPoint,
     ];
     for (const [gx, gz] of f2Targets) {
@@ -211,6 +221,27 @@ describe('pathfinding (2D grid A*)', () => {
           expect(isPointWalkable(wx, wz, PLAYER_HALF_EXTENT, cfg.obstacles, cfg.bounds)).toBe(true);
         }
       }
+    }
+    for (const route of ARCADE_NPC_ROUTES) {
+      for (const [wx, wz] of route.waypoints) {
+        expect(isPointWalkable(wx, wz, PLAYER_HALF_EXTENT, ARCADE_OBSTACLES, ARCADE_BOUNDS)).toBe(
+          true,
+        );
+      }
+    }
+  });
+
+  it('routes to both arcade machines and exit door inside 2F Mall Arcade', () => {
+    const arcadeGrid = buildNavGrid(ARCADE_BOUNDS, GRID_CELL_SIZE, PLAYER_HALF_EXTENT, ARCADE_OBSTACLES);
+    const start = { x: ARCADE_SPAWN.p1[0], z: ARCADE_SPAWN.p1[1] };
+    const targets = [
+      ...ARCADE_MACHINES.map((m) => m.interactionPoint),
+      ARCADE_EXIT_DOOR.interactionPoint,
+    ];
+    for (const [gx, gz] of targets) {
+      expect(isPointWalkable(gx, gz, PLAYER_HALF_EXTENT, ARCADE_OBSTACLES, ARCADE_BOUNDS)).toBe(true);
+      const path = findPath2D(arcadeGrid, start, { x: gx, z: gz }, PLAYER_HALF_EXTENT, ARCADE_OBSTACLES);
+      expect(path.length).toBeGreaterThan(0);
     }
   });
 });

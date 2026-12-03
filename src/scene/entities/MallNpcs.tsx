@@ -523,3 +523,20 @@ export function MallDiningInteriorNpcs({
     </group>
   );
 }
+
+/** Generic wandering NPCs for custom interior rooms (e.g. 2F Mall Arcade) */
+export function MallCustomNpcs({
+  routes,
+  active,
+}: {
+  routes: readonly MallNpcRouteSpec[];
+  active: boolean;
+}) {
+  return (
+    <group>
+      {routes.map((spec) => (
+        <WanderingShopper key={spec.id} spec={spec} active={active} />
+      ))}
+    </group>
+  );
+}

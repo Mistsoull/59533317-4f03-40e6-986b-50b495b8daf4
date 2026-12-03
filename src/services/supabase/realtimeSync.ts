@@ -528,7 +528,18 @@ class KitchenRealtimeSync {
         data.anim,
         data.seq,
         data.bedSlot ?? null,
+        data.diningSeat ?? null,
       );
+      const prevPartnerDining = useGameStore.getState().partnerDiningMeal;
+      const nextPartnerDining = data.diningSeat ?? null;
+      if (
+        prevPartnerDining?.venueId !== nextPartnerDining?.venueId ||
+        prevPartnerDining?.tableIndex !== nextPartnerDining?.tableIndex ||
+        prevPartnerDining?.side !== nextPartnerDining?.side ||
+        prevPartnerDining?.itemId !== nextPartnerDining?.itemId
+      ) {
+        useGameStore.getState().setPartnerDiningMeal(nextPartnerDining);
+      }
       this.ensurePartnerInOnlineProfiles(data.profileId, room);
     });
 
@@ -1307,6 +1318,7 @@ class KitchenRealtimeSync {
       rotY: Math.round(rotY * 1000) / 1000,
       anim,
       bedSlot,
+      diningSeat: playerMotionStore.local.diningSeat,
       seq: this.seq,
       ts: Date.now(),
     };

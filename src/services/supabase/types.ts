@@ -1,3 +1,4 @@
+import type { DiningVenueId } from '../../config/diningCatalog';
 import type { CharacterId } from '../../config/characters';
 import type { ProfileId } from '../../config/profiles';
 import type { RecipeDifficulty, RecipeId } from '../../config/recipes';
@@ -7,8 +8,15 @@ import type { TshirtId } from '../../config/tshirts';
 import type { RotationDeg } from '../../domain/homePlacement';
 import type { OrderStatus } from '../../domain/restaurantRules';
 
-export type AnimState = 'Idle' | 'Walk' | 'Interact' | 'Sleep';
+export type AnimState = 'Idle' | 'Walk' | 'Interact' | 'Sleep' | 'Sit';
 export type BedSlot = 'bed_left' | 'bed_right' | null;
+
+export interface DiningSeatState {
+  venueId: DiningVenueId;
+  tableIndex: number;
+  side: 'left' | 'right';
+  itemId: string | null;
+}
 
 export interface ProfileRow {
   id: ProfileId;
@@ -96,6 +104,7 @@ export interface BroadcastPlayerPayload {
   rotY: number;
   anim: AnimState;
   bedSlot?: BedSlot;
+  diningSeat?: DiningSeatState | null;
   seq: number;
   ts: number;
 }

@@ -129,6 +129,13 @@ export function MallDiningInteriorRoom({
   const lang = useLanguageStore((s) => s.lang);
   const t = getTranslations(lang);
   const activeDiningMeal = useGameStore((s) => s.activeDiningMeal);
+  const partnerDiningMeal = useGameStore((s) => s.partnerDiningMeal);
+  const partnerOrderedItem =
+    partnerDiningMeal &&
+    partnerDiningMeal.venueId === venueId &&
+    partnerDiningMeal.itemId
+      ? getDiningItem(partnerDiningMeal.itemId)
+      : undefined;
 
   const signId =
     venueId === 'cafe' ? 'mall_cafe_bakery' : venueId === 'kfc' ? 'mall_kfc' : 'mall_mcdonalds';
@@ -413,12 +420,32 @@ export function MallDiningInteriorRoom({
       {cfg.tables.map((table) => {
         const isMyMealHere =
           Boolean(orderedItem) && activeDiningMeal?.tableIndex === table.tableIndex;
+        const mySide: 'left' | 'right' = activeDiningMeal?.side ?? 'left';
+        const isPartnerHere =
+          Boolean(partnerDiningMeal) &&
+          partnerDiningMeal?.venueId === venueId &&
+          partnerDiningMeal?.tableIndex === table.tableIndex;
+        const partnerSide: 'left' | 'right' = partnerDiningMeal?.side ?? 'right';
+        const isCoopDate = isMyMealHere && isPartnerHere;
         return (
           <group key={table.tableIndex} position={[table.position[0], 0, table.position[2]]}>
             <ModelSlot
               assetId={venueId === 'cafe' ? 'dining_velvet_booth' : 'dining_diner_booth'}
               placeholder={null}
             />
+            {/* Round marble café table inside velvet booth so drinks/cakes rest cleanly on tabletop */}
+            {venueId === 'cafe' && (
+              <group position={[0, 0, 0]}>
+                <mesh position={[0, 0.36, 0]} castShadow>
+                  <cylinderGeometry args={[0.05, 0.09, 0.72, 12]} />
+                  <meshStandardMaterial color="#b08968" roughness={0.4} metalness={0.35} />
+                </mesh>
+                <mesh position={[0, 0.73, 0]} castShadow receiveShadow>
+                  <cylinderGeometry args={[0.42, 0.42, 0.05, 18]} />
+                  <meshStandardMaterial color="#fff8f0" roughness={0.28} />
+                </mesh>
+              </group>
+            )}
             <mesh
               position={[0, 0.7, 0]}
               onPointerDown={(e) => {
@@ -443,11 +470,27 @@ export function MallDiningInteriorRoom({
               <meshBasicMaterial transparent opacity={0} depthWrite={false} />
             </mesh>
 
-            {/* Ordered 3D Coffee / Burger / KFC Bucket placed right on the table! */}
+            {/* Local player's ordered 3D Coffee / Burger / KFC Bucket */}
             {isMyMealHere && orderedItem && (
-              <group position={[0, 0.76, 0]} scale={1.18}>
+              <group position={[...table.seats[mySide].mealOffset]} scale={1.14}>
                 <ModelSlot assetId={orderedItem.assetId} placeholder={null} />
               </group>
+            )}
+
+            {/* Partner's ordered 3D meal side-by-side for Co-op Dining Date! */}
+            {isPartnerHere && partnerOrderedItem && (
+              <group position={[...table.seats[partnerSide].mealOffset]} scale={1.14}>
+                <ModelSlot assetId={partnerOrderedItem.assetId} placeholder={null} />
+              </group>
+            )}
+
+            {/* Floating Co-op Dining Date Heart Badge when both players sit together */}
+            {active && isCoopDate && (
+              <Html position={[0, 1.82, 0]} center zIndexRange={[8, 0]}>
+                <div className="pointer-events-none animate-bounce whitespace-nowrap rounded-full border border-rose-200 bg-rose-500/95 px-2.5 py-0.5 text-[10px] font-extrabold text-white shadow-md">
+                  💕 {lang === 'de' ? 'Zusammen genießen!' : 'Birlikte Keyif!'}
+                </div>
+              </Html>
             )}
 
             {active && (

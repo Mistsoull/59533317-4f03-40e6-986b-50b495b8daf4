@@ -136,7 +136,24 @@ export type AssetId =
   | 'mall_jewelry_display'
   | 'mall_arcade'
   | 'mall_flower_cart'
-  | 'mall_planter_box';
+  | 'mall_planter_box'
+  | 'dining_espresso_machine'
+  | 'dining_coffee_cup'
+  | 'dining_cake_stand'
+  | 'dining_layer_cake'
+  | 'dining_donut'
+  | 'dining_diner_booth'
+  | 'dining_velvet_booth'
+  | 'dining_fastfood_counter'
+  | 'dining_soda_machine'
+  | 'dining_burger'
+  | 'dining_bar_stool'
+  | 'dining_fries'
+  | 'dining_soda_cup'
+  | 'dining_croissant'
+  | 'dining_sundae'
+  | 'dining_kfc_bucket'
+  | 'dining_mcd_meal';
 
 export interface AssetManifestEntry {
   id: AssetId;
@@ -305,4 +322,22 @@ export const ASSET_MANIFEST: Record<AssetId, AssetManifestEntry> = {
   mall_arcade: { id: 'mall_arcade', mode: 'glb', glbFile: 'mall_arcade.glb', skinned: false, scale: 1 },
   mall_flower_cart: { id: 'mall_flower_cart', mode: 'glb', glbFile: 'mall_flower_cart.glb', skinned: false, scale: 1 },
   mall_planter_box: { id: 'mall_planter_box', mode: 'glb', glbFile: 'mall_planter_box.glb', skinned: false, scale: 1 },
+
+  dining_espresso_machine: { id: 'dining_espresso_machine', mode: 'glb', glbFile: 'dining_espresso_machine.glb', skinned: false, scale: 1 },
+  dining_coffee_cup: { id: 'dining_coffee_cup', mode: 'glb', glbFile: 'dining_coffee_cup.glb', skinned: false, scale: 1 },
+  dining_cake_stand: { id: 'dining_cake_stand', mode: 'glb', glbFile: 'dining_cake_stand.glb', skinned: false, scale: 1 },
+  dining_layer_cake: { id: 'dining_layer_cake', mode: 'glb', glbFile: 'dining_layer_cake.glb', skinned: false, scale: 1 },
+  dining_donut: { id: 'dining_donut', mode: 'glb', glbFile: 'dining_donut.glb', skinned: false, scale: 1 },
+  dining_diner_booth: { id: 'dining_diner_booth', mode: 'glb', glbFile: 'dining_diner_booth.glb', skinned: false, scale: 1 },
+  dining_velvet_booth: { id: 'dining_velvet_booth', mode: 'glb', glbFile: 'dining_velvet_booth.glb', skinned: false, scale: 1 },
+  dining_fastfood_counter: { id: 'dining_fastfood_counter', mode: 'glb', glbFile: 'dining_fastfood_counter.glb', skinned: false, scale: 1 },
+  dining_soda_machine: { id: 'dining_soda_machine', mode: 'glb', glbFile: 'dining_soda_machine.glb', skinned: false, scale: 1 },
+  dining_burger: { id: 'dining_burger', mode: 'glb', glbFile: 'dining_burger.glb', skinned: false, scale: 1 },
+  dining_bar_stool: { id: 'dining_bar_stool', mode: 'glb', glbFile: 'dining_bar_stool.glb', skinned: false, scale: 1 },
+  dining_fries: { id: 'dining_fries', mode: 'glb', glbFile: 'dining_fries.glb', skinned: false, scale: 1 },
+  dining_soda_cup: { id: 'dining_soda_cup', mode: 'glb', glbFile: 'dining_soda_cup.glb', skinned: false, scale: 1 },
+  dining_croissant: { id: 'dining_croissant', mode: 'glb', glbFile: 'dining_croissant.glb', skinned: false, scale: 1 },
+  dining_sundae: { id: 'dining_sundae', mode: 'glb', glbFile: 'dining_sundae.glb', skinned: false, scale: 1 },
+  dining_kfc_bucket: { id: 'dining_kfc_bucket', mode: 'glb', glbFile: 'dining_kfc_bucket.glb', skinned: false, scale: 1 },
+  dining_mcd_meal: { id: 'dining_mcd_meal', mode: 'glb', glbFile: 'dining_mcd_meal.glb', skinned: false, scale: 1 },
 };

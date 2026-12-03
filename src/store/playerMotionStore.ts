@@ -1,3 +1,4 @@
+import type { DiningVenueId } from '../config/diningCatalog';
 import type { RoomId, StationId } from '../config/kitchenLayout';
 import type { MallShopId } from '../config/mallCatalog';
 import type { MarketStallId } from '../config/marketLayout';
@@ -10,6 +11,8 @@ export type PendingDestination =
   | { type: 'station'; stationId: StationId }
   | { type: 'market_stall'; stallId: MarketStallId }
   | { type: 'mall_shop'; shopId: MallShopId; facingAngle?: number }
+  | { type: 'dining_counter'; venueId: DiningVenueId }
+  | { type: 'dining_seat'; venueId: DiningVenueId; tableIndex: number; seatFacing: number }
   | { type: 'home_bed'; slot: 'bed_left' | 'bed_right' }
   | { type: 'home_wardrobe' }
   | { type: 'service_pass' }

@@ -23,7 +23,9 @@ export type StreetSignId =
   | 'mall_cosmetics'
   | 'mall_arcade'
   | 'mall_home_living'
-  | 'mall_terrace_cafe';
+  | 'mall_terrace_cafe'
+  | 'mall_kfc'
+  | 'mall_mcdonalds';
 
 interface SignSpec {
   trTitle: string;
@@ -263,6 +265,28 @@ const SIGN_SPECS: Record<StreetSignId, SignSpec> = {
     fg: '#f0fdfa',
     subFg: '#ccfbf1',
   },
+  mall_kfc: {
+    trTitle: 'KFC',
+    deTitle: 'KFC',
+    trSub: "IT'S FINGER LICKIN' GOOD",
+    deSub: "IT'S FINGER LICKIN' GOOD",
+    bg: '#e4002b',
+    bgBottom: '#b90022',
+    border: '#ffffff',
+    fg: '#ffffff',
+    subFg: '#ffe4e6',
+  },
+  mall_mcdonalds: {
+    trTitle: "McDonald's",
+    deTitle: "McDonald's",
+    trSub: "I'M LOVIN' IT",
+    deSub: "I'M LOVIN' IT",
+    bg: '#da291c',
+    bgBottom: '#b71c1c',
+    border: '#ffc72c',
+    fg: '#ffc72c',
+    subFg: '#fff3c4',
+  },
 };
 
 const signCache = new Map<string, THREE.CanvasTexture>();
@@ -299,7 +323,46 @@ export function getStreetSignTexture(id: StreetSignId, lang: Language): THREE.Ca
   const title = lang === 'de' ? spec.deTitle : spec.trTitle;
   const sub = lang === 'de' ? spec.deSub : spec.trSub;
 
-  if (isSquare) {
+  if (id === 'mall_kfc') {
+    // Classic KFC vertical red & white stripes framing bold center badge
+    ctx.fillStyle = '#ffffff';
+    for (let sx = 28; sx < width - 28; sx += 56) {
+      ctx.fillRect(sx, 14, 24, height - 28);
+    }
+    ctx.fillStyle = '#e4002b';
+    ctx.fillRect(140, 22, 360, height - 44);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(140, 22, 360, height - 44);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 76px "Arial Black", "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('KFC', width / 2, height * 0.43);
+    ctx.fillStyle = '#fef2f2';
+    ctx.font = '800 19px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText("IT'S FINGER LICKIN' GOOD", width / 2, height * 0.75);
+  } else if (id === 'mall_mcdonalds') {
+    // Iconic McDonald's Golden Arches "M" + bold wordmark
+    ctx.strokeStyle = '#ffc72c';
+    ctx.lineWidth = 14;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(90, 128);
+    ctx.quadraticCurveTo(118, 30, 146, 118);
+    ctx.quadraticCurveTo(174, 30, 202, 128);
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 58px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText("McDonald's", 232, height * 0.42);
+
+    ctx.fillStyle = '#ffc72c';
+    ctx.font = '800 22px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText("I'M LOVIN' IT", 235, height * 0.72);
+  } else if (isSquare) {
     ctx.fillStyle = spec.fg;
     ctx.font = '900 176px "Segoe UI", system-ui, sans-serif';
     ctx.textAlign = 'center';

@@ -45,20 +45,23 @@ export function IsometricCamera({ room }: { room: RoomId }) {
     room === 'market' ||
     room === 'mall_florist' ||
     room === 'mall_tech' ||
-    room === 'mall_clothing';
+    room === 'mall_clothing' ||
+    room === 'mall_cafe' ||
+    room === 'mall_kfc' ||
+    room === 'mall_mcdonalds';
   const isMall = room === 'mall' || room === 'mall_f2';
   const isStreet = room === 'street';
 
   const initialX = isStreet
     ? clamp(playerMotionStore.local.x * 0.88, -11.5, 13.5)
     : isMall
-      ? clamp(playerMotionStore.local.x * 0.72, -4.2, 4.2)
+      ? clamp(playerMotionStore.local.x * 0.92, -13.5, 13.5)
       : 0;
-  const initialZ = isMall ? clamp(playerMotionStore.local.z * 0.72, -4.2, 4.2) : 0;
+  const initialZ = isMall ? clamp(playerMotionStore.local.z * 0.85, -6.8, 6.8) : 0;
   const position: [number, number, number] = isStreet
     ? [initialX + 3.4, 7.8, 9.2]
     : isMall
-      ? [initialX, 7.6, initialZ + 8.8]
+      ? [initialX, 8.2, initialZ + 9.4]
       : isShopGallery
         ? [2.35, 5.0, 6.7]
         : [1.45, 5.35, 7.45];
@@ -72,8 +75,8 @@ export function IsometricCamera({ room }: { room: RoomId }) {
     if (isStreet) {
       streetCamXRef.current = clamp(playerMotionStore.local.x * 0.88, -11.5, 13.5);
     } else if (isMall) {
-      streetCamXRef.current = clamp(playerMotionStore.local.x * 0.72, -4.2, 4.2);
-      mallCamZRef.current = clamp(playerMotionStore.local.z * 0.72, -4.2, 4.2);
+      streetCamXRef.current = clamp(playerMotionStore.local.x * 0.92, -13.5, 13.5);
+      mallCamZRef.current = clamp(playerMotionStore.local.z * 0.85, -6.8, 6.8);
     }
   }, [room, isStreet, isMall]);
 
@@ -238,11 +241,11 @@ export function IsometricCamera({ room }: { room: RoomId }) {
       TMP_BASE_POS.set(streetCamXRef.current + 3.4, 7.8, 9.2);
       TMP_TARGET.set(streetCamXRef.current - 0.3, 1.15, -1.6);
     } else if (isMall) {
-      const targetX = clamp(playerMotionStore.local.x * 0.72, -4.2, 4.2);
-      const targetZ = clamp(playerMotionStore.local.z * 0.72, -4.2, 4.2);
+      const targetX = clamp(playerMotionStore.local.x * 0.92, -13.5, 13.5);
+      const targetZ = clamp(playerMotionStore.local.z * 0.85, -6.8, 6.8);
       streetCamXRef.current += (targetX - streetCamXRef.current) * smooth;
       mallCamZRef.current += (targetZ - mallCamZRef.current) * smooth;
-      TMP_BASE_POS.set(streetCamXRef.current, 7.6, mallCamZRef.current + 8.8);
+      TMP_BASE_POS.set(streetCamXRef.current, 8.2, mallCamZRef.current + 9.4);
       TMP_TARGET.set(streetCamXRef.current, 1.15, mallCamZRef.current);
     } else if (isShopGallery) {
       TMP_BASE_POS.set(2.35, 5.0, 6.7);

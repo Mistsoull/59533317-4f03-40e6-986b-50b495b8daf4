@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { getDiningItem, type DiningVenueId } from './config/diningCatalog';
 import { HOME_DOUBLE_BED, HOME_SPAWN, HOME_TO_STREET_DOOR } from './config/homeLayout';
 import {
+  GRID_CELL_SIZE,
   KITCHEN_STATIONS,
+  PLAYER_HALF_EXTENT,
   isCuttingBoardStation,
   isStoveStation,
   type RoomId,
@@ -9,6 +12,11 @@ import {
 } from './config/kitchenLayout';
 import type { MallShopId } from './config/mallCatalog';
 import {
+  MALL_DINING_INTERIORS,
+  roomIdToDiningVenue,
+} from './config/mallDiningLayouts';
+import {
+  MALL_DINING_VENUES,
   MALL_F2_SPAWN,
   MALL_SHOPS,
   MALL_SPAWN,
@@ -26,6 +34,7 @@ import {
 import { getStreetSpawnForSource } from './config/streetLayout';
 import { kitchenAudio } from './domain/audio';
 import { pickPreferredBedSlot } from './domain/homePlacement';
+import { buildNavGrid, findPath2D } from './domain/pathfinding';
 import { isStationLockedByOther } from './domain/stationRules';
 import {
   DELIVERING_FINALIZE_SECONDS,
@@ -61,6 +70,7 @@ import { TopHudBar } from './ui/hud/TopHudBar';
 import { ChoppingMiniGame } from './ui/minigames/ChoppingMiniGame';
 import { CookingMiniGame } from './ui/minigames/CookingMiniGame';
 import { ChatModal } from './ui/modals/ChatModal';
+import { DiningMenuModal } from './ui/modals/DiningMenuModal';
 import { FridgeModal } from './ui/modals/FridgeModal';
 import { MallShopModal } from './ui/modals/MallShopModal';
 import { MarketModal } from './ui/modals/MarketModal';
@@ -78,6 +88,8 @@ export default function App() {
   const setCurrentRoom = useGameStore((s) => s.setCurrentRoom);
   const openMarketStall = useGameStore((s) => s.openMarketStall);
   const openMallShop = useGameStore((s) => s.openMallShop);
+  const openDiningMenu = useGameStore((s) => s.openDiningMenu);
+  const setActiveDiningMeal = useGameStore((s) => s.setActiveDiningMeal);
   const setLocalSleepingUi = useGameStore((s) => s.setLocalSleepingUi);
   const loaded = useGameStore((s) => s.loaded);
   const orders = useGameStore((s) => s.orders);
@@ -382,6 +394,8 @@ export default function App() {
 
       const returningShop = roomIdToShopId(fromRoom);
       const targetShop = roomIdToShopId(targetRoom);
+      const returningDining = roomIdToDiningVenue(fromRoom);
+      const targetDining = roomIdToDiningVenue(targetRoom);
 
       const [sx, sz]: readonly [number, number] =
         targetRoom === 'home'
@@ -393,24 +407,28 @@ export default function App() {
             : targetRoom === 'mall'
               ? returningShop
                 ? MALL_SHOPS[returningShop].interactionPoint
-                : fromRoom === 'mall_f2'
-                  ? MALL_TO_F2_ESCALATOR.interactionPoint
-                  : MALL_SPAWN[profileId]
+                : returningDining
+                  ? MALL_DINING_VENUES[returningDining].interactionPoint
+                  : fromRoom === 'mall_f2'
+                    ? MALL_TO_F2_ESCALATOR.interactionPoint
+                    : MALL_SPAWN[profileId]
               : targetRoom === 'mall_f2'
                 ? MALL_F2_SPAWN[profileId]
                 : targetShop
                   ? MALL_SHOP_INTERIORS[targetShop].spawn[profileId]
-                  : targetRoom === 'market'
-                    ? fromRoom === 'street'
-                      ? MARKET_TO_STREET_DOOR.interactionPoint
-                      : MARKET_SPAWN[profileId]
-                    : targetRoom === 'restaurant'
+                  : targetDining
+                    ? MALL_DINING_INTERIORS[targetDining].spawn[profileId]
+                    : targetRoom === 'market'
                       ? fromRoom === 'street'
-                        ? RESTAURANT_TO_STREET_DOOR.interactionPoint
-                        : RESTAURANT_SPAWN[profileId]
-                      : fromRoom === 'restaurant'
-                        ? [2.75, 2.05]
-                        : [-2.2, 1.85];
+                        ? MARKET_TO_STREET_DOOR.interactionPoint
+                        : MARKET_SPAWN[profileId]
+                      : targetRoom === 'restaurant'
+                        ? fromRoom === 'street'
+                          ? RESTAURANT_TO_STREET_DOOR.interactionPoint
+                          : RESTAURANT_SPAWN[profileId]
+                        : fromRoom === 'restaurant'
+                          ? [2.75, 2.05]
+                          : [-2.2, 1.85];
 
       // Update local motion coordinates BEFORE React room switch & Broadcast so no stale old-room frame escapes!
       playerMotionStore.resetLocal(sx, sz, targetRoom);
@@ -433,11 +451,17 @@ export default function App() {
                     ? curT.enteredMallTechToast
                     : targetRoom === 'mall_clothing'
                       ? curT.enteredMallClothingToast
-                      : targetRoom === 'market'
-                        ? curT.enteredMarketToast
-                        : targetRoom === 'restaurant'
-                          ? curT.enteredRestaurantToast
-                          : curT.enteredKitchenToast;
+                      : targetRoom === 'mall_cafe'
+                        ? curT.enteredMallCafeToast
+                        : targetRoom === 'mall_kfc'
+                          ? curT.enteredMallKfcToast
+                          : targetRoom === 'mall_mcdonalds'
+                            ? curT.enteredMallMcdonaldsToast
+                            : targetRoom === 'market'
+                              ? curT.enteredMarketToast
+                              : targetRoom === 'restaurant'
+                                ? curT.enteredRestaurantToast
+                                : curT.enteredKitchenToast;
       pushToast(toastMsg, 'info');
     },
     [profileId, pushToast, releaseActiveStation, setCurrentRoom, setLocalSleepingUi],
@@ -505,6 +529,42 @@ export default function App() {
       openMallShop(shopId);
     },
     [openMallShop],
+  );
+
+  const handleArriveAtDiningCounter = useCallback(
+    (venueId: DiningVenueId) => {
+      kitchenAudio.playTap();
+      openDiningMenu(venueId);
+    },
+    [openDiningMenu],
+  );
+
+  const handleArriveAtDiningSeat = useCallback(
+    (venueId: DiningVenueId, tableIndex: number) => {
+      const meal = useGameStore.getState().activeDiningMeal;
+      if (!meal || meal.venueId !== venueId) {
+        kitchenAudio.playTap();
+        openDiningMenu(venueId);
+        return;
+      }
+      setActiveDiningMeal({ ...meal, tableIndex });
+      const seat = MALL_DINING_INTERIORS[venueId].tables[tableIndex];
+      if (seat) {
+        playerMotionStore.local.x = seat.seatPoint[0];
+        playerMotionStore.local.z = seat.seatPoint[1];
+        playerMotionStore.local.facingGoal = seat.seatFacing;
+      }
+      playerMotionStore.local.anim = 'Interact';
+      kitchenAudio.playSuccess();
+      kitchenRealtime.sendImmediateState();
+      const item = getDiningItem(meal.itemId);
+      const curLang = useLanguageStore.getState().lang;
+      const curT = getTranslations(curLang);
+      if (item) {
+        pushToast(curT.diningEnjoyToast(curLang === 'de' ? item.nameDe : item.nameTr), 'success');
+      }
+    },
+    [openDiningMenu, pushToast, setActiveDiningMeal],
   );
 
   const handleWakeUp = useCallback(() => {
@@ -590,6 +650,8 @@ export default function App() {
             onArriveAtStation={(st) => void handleArriveAtStation(st)}
             onArriveAtMarketStall={handleArriveAtMarketStall}
             onArriveAtMallShop={handleArriveAtMallShop}
+            onArriveAtDiningCounter={handleArriveAtDiningCounter}
+            onArriveAtDiningSeat={handleArriveAtDiningSeat}
             onArriveAtBed={handleArriveAtBed}
             onArriveAtWardrobe={handleArriveAtWardrobe}
             onArriveAtServicePass={handleArriveAtServicePass}
@@ -609,6 +671,42 @@ export default function App() {
             onClose={() => setActiveOverlay(null)}
           />
           <MallShopModal profileId={profileId} />
+          <DiningMenuModal
+            onOrderedMeal={(item) => {
+              const cfg = MALL_DINING_INTERIORS[item.venueId];
+              const prevMeal = useGameStore.getState().activeDiningMeal;
+              const tableIndex =
+                prevMeal && prevMeal.venueId === item.venueId ? prevMeal.tableIndex : 0;
+              const table = cfg.tables[tableIndex] ?? cfg.tables[0];
+              if (!table) return;
+              const navGrid = buildNavGrid(
+                cfg.bounds,
+                GRID_CELL_SIZE,
+                PLAYER_HALF_EXTENT,
+                cfg.obstacles,
+              );
+              const loc = playerMotionStore.local;
+              const waypoints = findPath2D(
+                navGrid,
+                { x: loc.x, z: loc.z },
+                { x: table.seatPoint[0], z: table.seatPoint[1] },
+                PLAYER_HALF_EXTENT,
+                cfg.obstacles,
+              );
+              if (waypoints.length > 0) {
+                playerMotionStore.setWalkTarget(
+                  waypoints,
+                  { x: table.seatPoint[0], z: table.seatPoint[1] },
+                  {
+                    type: 'dining_seat',
+                    venueId: item.venueId,
+                    tableIndex: table.tableIndex,
+                    seatFacing: table.seatFacing,
+                  },
+                );
+              }
+            }}
+          />
           <WardrobeModal profileId={profileId} />
           <ChatModal profileId={profileId} />
           <ServicePassModal

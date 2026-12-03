@@ -77,6 +77,14 @@ export const RESTAURANT_OBSTACLES: readonly Aabb2D[] = [
     minZ: 1.3,
     maxZ: 2.2,
   },
+  // Right-wall Bistro Checkout Counter & Cashier
+  {
+    id: 'restaurant_checkout_counter',
+    minX: 2.85,
+    maxX: 4.0,
+    minZ: 0.85,
+    maxZ: 2.25,
+  },
 ];
 
 export const RESTAURANT_TABLES: Record<TableId, RestaurantTableDef> = {

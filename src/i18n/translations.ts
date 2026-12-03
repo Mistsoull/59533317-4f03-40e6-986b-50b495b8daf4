@@ -1,4 +1,5 @@
 import type { CharacterId } from '../config/characters';
+import type { DiningVenueId } from '../config/diningCatalog';
 import type { RoomId, StationId } from '../config/kitchenLayout';
 import type { MallShopId } from '../config/mallCatalog';
 import type { MarketStallId } from '../config/marketLayout';
@@ -98,6 +99,13 @@ interface TranslationBundle {
   enteredMallFloristToast: string;
   enteredMallTechToast: string;
   enteredMallClothingToast: string;
+  enteredMallCafeToast: string;
+  enteredMallKfcToast: string;
+  enteredMallMcdonaldsToast: string;
+  diningVenues: Record<DiningVenueId, { label: string; subtitle: string; counterLabel: string; sitLabel: string }>;
+  diningOrderBtn: string;
+  diningOrderedToast: (itemName: string) => string;
+  diningEnjoyToast: (itemName: string) => string;
   enteredMarketToast: string;
   enteredRestaurantToast: string;
   enteredKitchenToast: string;
@@ -353,6 +361,9 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
       mall_florist: 'Çiçekçi',
       mall_tech: 'Teknoloji',
       mall_clothing: 'Kıyafet',
+      mall_cafe: 'AVM Kafe',
+      mall_kfc: 'KFC',
+      mall_mcdonalds: "McDonald's",
       restaurant: 'Bizim Dükkan',
       kitchen: 'Mutfak',
       market: 'Market',
@@ -371,6 +382,32 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
     enteredMallFloristToast: '🌸 Botanik Çiçekçi içindesin!',
     enteredMallTechToast: '💻 Tech Zone mağazasındasın!',
     enteredMallClothingToast: '👕 Moda Butik içindesin!',
+    enteredMallCafeToast: '☕ AVM Kafe içindesin — kahve alıp oturabilirsin!',
+    enteredMallKfcToast: '🍗 KFC içindesin — çıtır tavuk kovası seni bekliyor!',
+    enteredMallMcdonaldsToast: "🍔 McDonald's içindesin — menünü seçip oturabilirsin!",
+    diningVenues: {
+      cafe: {
+        label: 'AVM Kafe',
+        subtitle: 'Taze kahve, kruvasan ve pasta keyfi',
+        counterLabel: 'Kahve & Pasta Siparişi',
+        sitLabel: 'Otur & İç',
+      },
+      kfc: {
+        label: 'KFC',
+        subtitle: "It's Finger Lickin' Good",
+        counterLabel: 'KFC Kasa / Sipariş',
+        sitLabel: 'Masaya Otur',
+      },
+      mcdonalds: {
+        label: "McDonald's",
+        subtitle: "I'm Lovin' It",
+        counterLabel: "McDonald's Kasa / Sipariş",
+        sitLabel: 'Masaya Otur',
+      },
+    },
+    diningOrderBtn: 'Sipariş Ver',
+    diningOrderedToast: (itemName) => `🍽️ ${itemName} hazır! Masana oturup keyfini çıkar!`,
+    diningEnjoyToast: (itemName) => `😋 ${itemName} masanda — afiyet olsun!`,
     enteredMarketToast: '🛒 Mahalle Marketine geldin!',
     enteredRestaurantToast: '🍽️ Restoran salonuna geçtin!',
     enteredKitchenToast: '🍳 Mutfağa döndün!',
@@ -739,6 +776,9 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
       mall_florist: 'Blumenladen',
       mall_tech: 'Technik-Shop',
       mall_clothing: 'Mode-Boutique',
+      mall_cafe: 'Mall-Café',
+      mall_kfc: 'KFC',
+      mall_mcdonalds: "McDonald's",
       restaurant: 'Unser Laden',
       kitchen: 'Küche',
       market: 'Markt',
@@ -757,6 +797,32 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
     enteredMallFloristToast: '🌸 Willkommen im Blumenladen!',
     enteredMallTechToast: '💻 Willkommen in der Tech Zone!',
     enteredMallClothingToast: '👕 Willkommen in der Mode-Boutique!',
+    enteredMallCafeToast: '☕ Im Mall-Café — bestelle einen Kaffee und nimm Platz!',
+    enteredMallKfcToast: '🍗 Willkommen bei KFC!',
+    enteredMallMcdonaldsToast: "🍔 Willkommen bei McDonald's!",
+    diningVenues: {
+      cafe: {
+        label: 'Mall-Café',
+        subtitle: 'Frischer Kaffee, Croissants & Kuchen',
+        counterLabel: 'Kaffee & Kuchen bestellen',
+        sitLabel: 'Hinsetzen',
+      },
+      kfc: {
+        label: 'KFC',
+        subtitle: "It's Finger Lickin' Good",
+        counterLabel: 'KFC Bestelltheke',
+        sitLabel: 'Hinsetzen',
+      },
+      mcdonalds: {
+        label: "McDonald's",
+        subtitle: "I'm Lovin' It",
+        counterLabel: "McDonald's Kasse",
+        sitLabel: 'Hinsetzen',
+      },
+    },
+    diningOrderBtn: 'Bestellen',
+    diningOrderedToast: (itemName) => `🍽️ ${itemName} ist fertig! Nimm am Tisch Platz!`,
+    diningEnjoyToast: (itemName) => `😋 ${itemName} serviert — guten Appetit!`,
     enteredMarketToast: '🛒 Willkommen im Nachbarschaftsmarkt!',
     enteredRestaurantToast: '🍽️ Im Restaurant-Gastraum!',
     enteredKitchenToast: '🍳 Zurück in der Küche!',

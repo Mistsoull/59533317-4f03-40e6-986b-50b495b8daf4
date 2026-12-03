@@ -95,6 +95,10 @@ export function LocalPlayer({
               loc.facingGoal = MARKET_STALLS[arrived.stallId].facingAngle;
             } else if (arrived.type === 'mall_shop') {
               loc.facingGoal = arrived.facingAngle ?? MALL_SHOPS[arrived.shopId].facingAngle;
+            } else if (arrived.type === 'dining_counter') {
+              loc.facingGoal = Math.PI;
+            } else if (arrived.type === 'dining_seat') {
+              loc.facingGoal = arrived.seatFacing;
             } else if (arrived.type === 'service_pass') {
               loc.facingGoal =
                 room === 'restaurant'

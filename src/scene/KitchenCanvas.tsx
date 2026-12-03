@@ -18,9 +18,18 @@ import {
   type RoomId,
   type StationId,
 } from '../config/kitchenLayout';
+import type { DiningVenueId } from '../config/diningCatalog';
+import {
+  diningVenueToRoomId,
+  MALL_DINING_INTERIORS,
+  roomIdToDiningVenue,
+  type DiningTableSeatDef,
+} from '../config/mallDiningLayouts';
 import type { MallShopId } from '../config/mallCatalog';
 import {
   MALL_BOUNDS,
+  MALL_DINING_VENUE_LIST,
+  MALL_DINING_VENUES,
   MALL_F2_BOUNDS,
   MALL_F2_OBSTACLES,
   MALL_F2_TO_F1_ESCALATOR,
@@ -71,6 +80,7 @@ import { useThemeStore } from '../store/useThemeStore';
 import { HomeRoom } from './HomeRoom';
 import { IsometricCamera } from './IsometricCamera';
 import { KitchenRoom } from './KitchenRoom';
+import { MallDiningInteriorRoom } from './MallDiningInteriorRoom';
 import { MallFloor2Room } from './MallFloor2Room';
 import { MallRoom } from './MallRoom';
 import { MallShopInteriorRoom } from './MallShopInteriorRoom';
@@ -86,10 +96,12 @@ import {
   StovePlaceholder,
 } from './assets/placeholders/StationPlaceholders';
 import { LocalPlayer } from './entities/LocalPlayer';
+import { MallFloor1Npcs, MallFloor2Npcs } from './entities/MallNpcs';
 import { RemotePlayer } from './entities/RemotePlayer';
 import { RestaurantGuests } from './entities/RestaurantGuests';
 import { StreetNpcs } from './entities/StreetNpcs';
 import { WaiterNpc } from './entities/WaiterNpc';
+import { MallDiningVenueInteractable } from './stations/MallDiningVenueInteractable';
 import { MallShopInteractable } from './stations/MallShopInteractable';
 import { MarketStallInteractable } from './stations/MarketStallInteractable';
 import { RestaurantTableInteractable } from './stations/RestaurantTableInteractable';
@@ -101,6 +113,8 @@ interface KitchenCanvasProps {
   onArriveAtStation: (stationId: StationId) => void;
   onArriveAtMarketStall: (stallId: MarketStallId) => void;
   onArriveAtMallShop: (shopId: MallShopId) => void;
+  onArriveAtDiningCounter: (venueId: DiningVenueId) => void;
+  onArriveAtDiningSeat: (venueId: DiningVenueId, tableIndex: number) => void;
   onArriveAtBed: (slot: 'bed_left' | 'bed_right') => void;
   onArriveAtWardrobe: () => void;
   onArriveAtServicePass: () => void;
@@ -112,6 +126,8 @@ export function KitchenCanvas({
   onArriveAtStation,
   onArriveAtMarketStall,
   onArriveAtMallShop,
+  onArriveAtDiningCounter,
+  onArriveAtDiningSeat,
   onArriveAtBed,
   onArriveAtWardrobe,
   onArriveAtServicePass,
@@ -160,7 +176,7 @@ export function KitchenCanvas({
     () =>
       buildNavGrid(
         MALL_BOUNDS,
-        GRID_CELL_SIZE,
+        0.5,
         PLAYER_HALF_EXTENT,
         MALL_OBSTACLES,
       ),
@@ -171,7 +187,7 @@ export function KitchenCanvas({
     () =>
       buildNavGrid(
         MALL_F2_BOUNDS,
-        GRID_CELL_SIZE,
+        0.5,
         PLAYER_HALF_EXTENT,
         MALL_F2_OBSTACLES,
       ),
@@ -211,6 +227,39 @@ export function KitchenCanvas({
     [],
   );
 
+  const mallCafeNavGrid = useMemo(
+    () =>
+      buildNavGrid(
+        MALL_DINING_INTERIORS.cafe.bounds,
+        GRID_CELL_SIZE,
+        PLAYER_HALF_EXTENT,
+        MALL_DINING_INTERIORS.cafe.obstacles,
+      ),
+    [],
+  );
+
+  const mallKfcNavGrid = useMemo(
+    () =>
+      buildNavGrid(
+        MALL_DINING_INTERIORS.kfc.bounds,
+        GRID_CELL_SIZE,
+        PLAYER_HALF_EXTENT,
+        MALL_DINING_INTERIORS.kfc.obstacles,
+      ),
+    [],
+  );
+
+  const mallMcdonaldsNavGrid = useMemo(
+    () =>
+      buildNavGrid(
+        MALL_DINING_INTERIORS.mcdonalds.bounds,
+        GRID_CELL_SIZE,
+        PLAYER_HALF_EXTENT,
+        MALL_DINING_INTERIORS.mcdonalds.obstacles,
+      ),
+    [],
+  );
+
   const kitchenNavGrid = useMemo(
     () =>
       buildNavGrid(
@@ -245,6 +294,7 @@ export function KitchenCanvas({
   );
 
   const activeShopId = roomIdToShopId(currentRoom);
+  const activeDiningId = roomIdToDiningVenue(currentRoom);
 
   const activeNavGrid =
     currentRoom === 'home'
@@ -261,11 +311,17 @@ export function KitchenCanvas({
                 ? mallTechNavGrid
                 : currentRoom === 'mall_clothing'
                   ? mallClothingNavGrid
-                  : currentRoom === 'kitchen'
-                    ? kitchenNavGrid
-                    : currentRoom === 'market'
-                      ? marketNavGrid
-                      : restaurantNavGrid;
+                  : currentRoom === 'mall_cafe'
+                    ? mallCafeNavGrid
+                    : currentRoom === 'mall_kfc'
+                      ? mallKfcNavGrid
+                      : currentRoom === 'mall_mcdonalds'
+                        ? mallMcdonaldsNavGrid
+                        : currentRoom === 'kitchen'
+                          ? kitchenNavGrid
+                          : currentRoom === 'market'
+                            ? marketNavGrid
+                            : restaurantNavGrid;
 
   const activeObstacles =
     currentRoom === 'home'
@@ -278,11 +334,13 @@ export function KitchenCanvas({
             ? MALL_F2_OBSTACLES
             : activeShopId
               ? MALL_SHOP_INTERIORS[activeShopId].obstacles
-              : currentRoom === 'kitchen'
-                ? KITCHEN_OBSTACLES
-                : currentRoom === 'market'
-                  ? MARKET_OBSTACLES
-                  : RESTAURANT_OBSTACLES;
+              : activeDiningId
+                ? MALL_DINING_INTERIORS[activeDiningId].obstacles
+                : currentRoom === 'kitchen'
+                  ? KITCHEN_OBSTACLES
+                  : currentRoom === 'market'
+                    ? MARKET_OBSTACLES
+                    : RESTAURANT_OBSTACLES;
 
   const activeBounds =
     currentRoom === 'home'
@@ -295,11 +353,13 @@ export function KitchenCanvas({
             ? MALL_F2_BOUNDS
             : activeShopId
               ? MALL_SHOP_INTERIORS[activeShopId].bounds
-              : currentRoom === 'kitchen'
-                ? KITCHEN_BOUNDS
-                : currentRoom === 'market'
-                  ? MARKET_BOUNDS
-                  : RESTAURANT_BOUNDS;
+              : activeDiningId
+                ? MALL_DINING_INTERIORS[activeDiningId].bounds
+                : currentRoom === 'kitchen'
+                  ? KITCHEN_BOUNDS
+                  : currentRoom === 'market'
+                    ? MARKET_BOUNDS
+                    : RESTAURANT_BOUNDS;
 
   const wakeLocalFromBed = () => {
     const loc = playerMotionStore.local;
@@ -353,6 +413,10 @@ export function KitchenCanvas({
       onArriveAtMarketStall(dest.stallId);
     } else if (dest.type === 'mall_shop') {
       onArriveAtMallShop(dest.shopId);
+    } else if (dest.type === 'dining_counter') {
+      onArriveAtDiningCounter(dest.venueId);
+    } else if (dest.type === 'dining_seat') {
+      onArriveAtDiningSeat(dest.venueId, dest.tableIndex);
     } else if (dest.type === 'home_bed') {
       onArriveAtBed(dest.slot);
     } else if (dest.type === 'home_wardrobe') {
@@ -545,6 +609,22 @@ export function KitchenCanvas({
             }}
           />
         ))}
+        {MALL_DINING_VENUE_LIST.map((venue) => (
+          <MallDiningVenueInteractable
+            key={venue.id}
+            venueId={venue.id}
+            active={currentRoom === 'mall'}
+            onSelectVenue={(id) => {
+              const d = MALL_DINING_VENUES[id];
+              walkTo(
+                d.interactionPoint[0],
+                d.interactionPoint[1],
+                { type: 'door', targetRoom: diningVenueToRoomId(id) },
+                d.facingAngle,
+              );
+            }}
+          />
+        ))}
         <RoomDoor
           door={MALL_TO_STREET_DOOR}
           accentColor="#0284c7"
@@ -559,6 +639,7 @@ export function KitchenCanvas({
             )
           }
         />
+        <MallFloor1Npcs active={currentRoom === 'mall'} />
       </group>
 
       {/* 3A. SHOPPING MALL 2ND FLOOR (AVM 2. KAT) */}
@@ -582,6 +663,7 @@ export function KitchenCanvas({
             )
           }
         />
+        <MallFloor2Npcs active={currentRoom === 'mall_f2'} />
       </group>
 
       {/* 3B. ENTERABLE 3D MALL SHOP INTERIORS (Open glass looking out into Mall Atrium) */}
@@ -602,6 +684,52 @@ export function KitchenCanvas({
                   display.interactionPoint[1],
                   { type: 'mall_shop', shopId: display.shopId, facingAngle: display.facingAngle },
                   display.facingAngle,
+                )
+              }
+              onExitToMall={() =>
+                walkTo(
+                  cfg.exitDoor.interactionPoint[0],
+                  cfg.exitDoor.interactionPoint[1],
+                  { type: 'door', targetRoom: 'mall' },
+                  cfg.exitDoor.facingAngle,
+                )
+              }
+            />
+          </group>
+        );
+      })}
+
+      {/* 3C. ENTERABLE 3D MALL DINING INTERIORS (Cafe, KFC, McDonald's) */}
+      {(['cafe', 'kfc', 'mcdonalds'] as const).map((venueId) => {
+        const cfg = MALL_DINING_INTERIORS[venueId];
+        const isCurrentVenue = currentRoom === cfg.roomId;
+        return (
+          <group key={cfg.roomId} visible={isCurrentVenue}>
+            <MallDiningInteriorRoom
+              venueId={venueId}
+              active={isCurrentVenue}
+              onTapFloor={(x, z) => {
+                if (isCurrentVenue) walkTo(x, z, null);
+              }}
+              onSelectCounter={(id) =>
+                walkTo(
+                  cfg.counterInteractionPoint[0],
+                  cfg.counterInteractionPoint[1],
+                  { type: 'dining_counter', venueId: id },
+                  Math.PI,
+                )
+              }
+              onSelectSeat={(table: DiningTableSeatDef) =>
+                walkTo(
+                  table.seatPoint[0],
+                  table.seatPoint[1],
+                  {
+                    type: 'dining_seat',
+                    venueId,
+                    tableIndex: table.tableIndex,
+                    seatFacing: table.seatFacing,
+                  },
+                  table.seatFacing,
                 )
               }
               onExitToMall={() =>
@@ -774,6 +902,7 @@ export function KitchenCanvas({
       {/* 6. RESTAURANT (BİZİM DÜKKAN) */}
       <group visible={currentRoom === 'restaurant'}>
         <RestaurantRoom
+          active={currentRoom === 'restaurant'}
           onTapFloor={(x, z) => {
             if (currentRoom === 'restaurant') walkTo(x, z, null);
           }}

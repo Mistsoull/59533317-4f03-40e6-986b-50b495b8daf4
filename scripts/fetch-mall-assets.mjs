@@ -341,6 +341,19 @@ const SINGLE_JOBS = [
   { out: 'mall_arcade.glb', id: 'arcade-console-ec27c2', targetHeight: 1.65 },
   { out: 'mall_flower_cart.glb', id: 'flower-seller-s-hand-d617f9', targetWidth: 1.45 },
   { out: 'mall_planter_box.glb', id: 'campus-planter-box-10970a', targetWidth: 1.35 },
+
+  // Realistic Cafe, KFC & McDonald's Dining CC0 Models
+  { out: 'dining_espresso_machine.glb', id: 'espresso-machine-a2db84', maxDim: 0.58 },
+  { out: 'dining_coffee_cup.glb', id: 'coffee-cup-90be67', maxDim: 0.18 },
+  { out: 'dining_cake_stand.glb', id: 'cake-stand-ee7396', maxDim: 0.38 },
+  { out: 'dining_layer_cake.glb', id: 'layer-cake-45d142', maxDim: 0.28 },
+  { out: 'dining_donut.glb', id: 'donut-a82577', maxDim: 0.18 },
+  { out: 'dining_diner_booth.glb', id: 'diner-booth-d804ce', targetWidth: 1.55, maxHeight: 1.15 },
+  { out: 'dining_velvet_booth.glb', id: 'crescent-velvet-booth-c97ac6', targetWidth: 1.65, maxHeight: 1.1 },
+  { out: 'dining_fastfood_counter.glb', id: 'diner-counter-run-d15517', targetDims: [2.35, 1.04, 0.78] },
+  { out: 'dining_soda_machine.glb', id: 'soda-vending-machine-4a5347', targetHeight: 1.75 },
+  { out: 'dining_burger.glb', id: 'hamburger-060fd6', maxDim: 0.24 },
+  { out: 'dining_bar_stool.glb', id: 'bar-stool-0de3c8', targetHeight: 0.74 },
 ];
 
 async function main() {

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { PROFILES, type ProfileId } from '../config/profiles';
 import type { RecipeId } from '../config/recipes';
 import type { RoomId, StationId } from '../config/kitchenLayout';
+import type { DiningVenueId } from '../config/diningCatalog';
 import type { MallShopId } from '../config/mallCatalog';
 import type { MarketStallId } from '../config/marketLayout';
 import { appendChatToastBounded, dedupeChatMessages } from '../domain/chatRules';
@@ -21,6 +22,7 @@ export type ActiveOverlay =
   | 'fridge'
   | 'market_stall'
   | 'mall_shop'
+  | 'dining_menu'
   | 'wardrobe'
   | 'chat'
   | 'recipe_book'
@@ -155,6 +157,12 @@ interface GameState {
   currentRoom: RoomId;
   activeMarketStall: MarketStallId | 'all';
   activeMallShop: MallShopId;
+  activeDiningVenue: DiningVenueId;
+  activeDiningMeal: {
+    venueId: DiningVenueId;
+    itemId: string;
+    tableIndex: number;
+  } | null;
   coins: number;
   restaurantOpen: boolean;
   servedOrdersCount: number;
@@ -183,6 +191,10 @@ interface GameState {
   setLocalSleepingUi: (sleeping: boolean) => void;
   openMarketStall: (stall: MarketStallId | 'all') => void;
   openMallShop: (shop: MallShopId) => void;
+  openDiningMenu: (venue: DiningVenueId) => void;
+  setActiveDiningMeal: (
+    meal: { venueId: DiningVenueId; itemId: string; tableIndex: number } | null,
+  ) => void;
   applySnapshot: (snapshot: HomeSnapshot) => void;
   setCoins: (coins: number) => void;
   patchRestaurantMeta: (patch: {
@@ -225,6 +237,8 @@ export const useGameStore = create<GameState>((set) => ({
   currentRoom: 'home',
   activeMarketStall: 'all',
   activeMallShop: 'florist',
+  activeDiningVenue: 'cafe',
+  activeDiningMeal: null,
   ...initial,
   clockOffsetMs: 0,
   unreadChatCount: 0,
@@ -241,6 +255,12 @@ export const useGameStore = create<GameState>((set) => ({
   setCurrentRoom: (currentRoom) =>
     set((state) => ({
       currentRoom,
+      activeDiningMeal:
+        currentRoom === 'mall_cafe' ||
+        currentRoom === 'mall_kfc' ||
+        currentRoom === 'mall_mcdonalds'
+          ? state.activeDiningMeal
+          : null,
       ...(currentRoom !== 'home'
         ? {
             isLocalSleeping: false,
@@ -269,6 +289,14 @@ export const useGameStore = create<GameState>((set) => ({
       activeMallShop: shop,
       activeOverlay: 'mall_shop',
     }),
+
+  openDiningMenu: (venue) =>
+    set({
+      activeDiningVenue: venue,
+      activeOverlay: 'dining_menu',
+    }),
+
+  setActiveDiningMeal: (activeDiningMeal) => set({ activeDiningMeal }),
 
   applySnapshot: (snapshot) =>
     set({

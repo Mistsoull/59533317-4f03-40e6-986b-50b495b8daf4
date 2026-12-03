@@ -8,7 +8,10 @@ export type RoomId =
   | 'mall_f2'
   | 'mall_florist'
   | 'mall_tech'
-  | 'mall_clothing';
+  | 'mall_clothing'
+  | 'mall_cafe'
+  | 'mall_kfc'
+  | 'mall_mcdonalds';
 export type StationId =
   | 'fridge'
   | 'cutting_board'

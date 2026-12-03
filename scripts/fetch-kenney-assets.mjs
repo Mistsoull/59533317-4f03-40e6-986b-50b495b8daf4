@@ -683,6 +683,54 @@ async function exportMallFurnitureAndProducts(io) {
   await writeDraco(io, rack, 'item_clothes_rack.glb');
 }
 
+async function exportDiningMeals(io) {
+  // 1. KFC Bucket: classic red/white striped bucket overflowing with golden fried chicken
+  const kfcDoc = new Document();
+  kfcDoc.createScene('Scene');
+  kfcDoc.createBuffer();
+  addBoxPartToDoc(kfcDoc, 'BucketBase', [0.22, 0.02, 0.22], [0, 0.01, 0], '#ffffff', 0.5);
+  addBoxPartToDoc(kfcDoc, 'BucketBodyLower', [0.24, 0.11, 0.24], [0, 0.075, 0], '#e4002b', 0.45);
+  addBoxPartToDoc(kfcDoc, 'BucketBodyMid', [0.26, 0.06, 0.26], [0, 0.16, 0], '#ffffff', 0.45);
+  addBoxPartToDoc(kfcDoc, 'BucketRim', [0.27, 0.04, 0.27], [0, 0.21, 0], '#e4002b', 0.45);
+  for (const [ox, oy, oz, rotY] of [
+    [-0.05, 0.18, 0.02, 0.3],
+    [0.06, 0.19, -0.03, -0.8],
+    [0.0, 0.22, 0.03, 1.4],
+  ]) {
+    const ch = await bakeAndTransformDoc(await io.read(path.join(FOOD_KIT_DIR, 'turkey.glb')), {
+      maxDim: 0.19,
+      rotateY: rotY,
+      offset: [ox, oy, oz],
+    });
+    await mergeDocuments(kfcDoc, ch);
+  }
+  await writeDraco(io, kfcDoc, 'dining_kfc_bucket.glb');
+
+  // 2. McDonald's Meal Tray: red tray + double burger + crispy fries + tall soda cup
+  const mcdDoc = new Document();
+  mcdDoc.createScene('Scene');
+  mcdDoc.createBuffer();
+  addBoxPartToDoc(mcdDoc, 'MealTrayBase', [0.46, 0.022, 0.32], [0, 0.011, 0], '#da291c', 0.42);
+  addBoxPartToDoc(mcdDoc, 'MealTrayMat', [0.41, 0.004, 0.27], [0, 0.024, 0], '#fffbeb', 0.8);
+  const burger = await bakeAndTransformDoc(await io.read(path.join(FOOD_KIT_DIR, 'burger-double.glb')), {
+    maxDim: 0.17,
+    offset: [-0.09, 0.026, 0.03],
+  });
+  const fries = await bakeAndTransformDoc(await io.read(path.join(FOOD_KIT_DIR, 'fries.glb')), {
+    maxDim: 0.16,
+    rotateY: 0.2,
+    offset: [0.09, 0.026, 0.04],
+  });
+  const soda = await bakeAndTransformDoc(await io.read(path.join(FOOD_KIT_DIR, 'soda-glass.glb')), {
+    maxDim: 0.19,
+    offset: [0.11, 0.026, -0.07],
+  });
+  for (const extra of [burger, fries, soda]) {
+    await mergeDocuments(mcdDoc, extra);
+  }
+  await writeDraco(io, mcdDoc, 'dining_mcd_meal.glb');
+}
+
 const KENNEY_JOBS = [
   // 9 Core Ingredients (shared across Kitchen & Market)
   { out: 'food_domates.glb', dir: FOOD_KIT_DIR, src: 'tomato.glb', maxDim: 0.24 },
@@ -741,6 +789,12 @@ const KENNEY_JOBS = [
   { out: 'prop_rug_round.glb', dir: FURN_KIT_DIR, src: 'rugRound.glb', targetWidth: 2.2 },
   { out: 'prop_display_table.glb', dir: FURN_KIT_DIR, src: 'table.glb', targetDims: [1.35, 0.76, 0.78] },
   { out: 'prop_low_shelf.glb', dir: FURN_KIT_DIR, src: 'bookcaseOpenLow.glb', targetDims: [1.3, 0.92, 0.48] },
+
+  // Dining Food Models (Cafe, KFC, McDonald's)
+  { out: 'dining_fries.glb', dir: FOOD_KIT_DIR, src: 'fries.glb', maxDim: 0.24 },
+  { out: 'dining_soda_cup.glb', dir: FOOD_KIT_DIR, src: 'soda-glass.glb', maxDim: 0.24 },
+  { out: 'dining_croissant.glb', dir: FOOD_KIT_DIR, src: 'croissant.glb', maxDim: 0.22 },
+  { out: 'dining_sundae.glb', dir: FOOD_KIT_DIR, src: 'sundae.glb', maxDim: 0.24 },
 ];
 
 async function main() {
@@ -758,6 +812,7 @@ async function main() {
   await exportPackedProduceCrates(io);
   await exportRestaurantModels(io);
   await exportMallFurnitureAndProducts(io);
+  await exportDiningMeals(io);
 
   for (const job of KENNEY_JOBS) {
     const rawDoc = await io.read(path.join(job.dir, job.src));

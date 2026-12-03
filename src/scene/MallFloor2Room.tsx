@@ -50,19 +50,19 @@ function MallF2TerrazzoRing({ handlers }: { handlers: FloorHandlers }) {
 
   const maps = useMemo(
     () => ({
-      diff: configureTiledTexture(rawMaps.diff.clone(), 8, 4, true),
-      nor: configureTiledTexture(rawMaps.nor.clone(), 8, 4, false),
-      rough: configureTiledTexture(rawMaps.rough.clone(), 8, 4, false),
+      diff: configureTiledTexture(rawMaps.diff.clone(), 16, 6, true),
+      nor: configureTiledTexture(rawMaps.nor.clone(), 16, 6, false),
+      rough: configureTiledTexture(rawMaps.rough.clone(), 16, 6, false),
     }),
     [rawMaps],
   );
 
-  // 4 deck strips framing the central 6.2m x 6.2m open atrium well
+  // 4 deck strips framing the central 21m x 6.4m open atrium well (x in [-10.5, 10.5], z in [-3.2, 3.2])
   const deckStrips: Array<[number, number, number, number]> = [
-    [0, -6.3, 19.0, 6.4],
-    [0, 6.3, 19.0, 6.4],
-    [-6.3, 0, 6.4, 6.2],
-    [6.3, 0, 6.4, 6.2],
+    [0, -7.8, 39.0, 9.2],
+    [0, 7.8, 39.0, 9.2],
+    [-15.0, 0, 9.0, 6.4],
+    [15.0, 0, 9.0, 6.4],
   ];
 
   return (
@@ -151,10 +151,10 @@ export function MallFloor2Room({
         fallback={
           <group>
             {[
-              [0, -6.3, 19.0, 6.4],
-              [0, 6.3, 19.0, 6.4],
-              [-6.3, 0, 6.4, 6.2],
-              [6.3, 0, 6.4, 6.2],
+              [0, -7.8, 39.0, 9.2],
+              [0, 7.8, 39.0, 9.2],
+              [-15.0, 0, 9.0, 6.4],
+              [15.0, 0, 9.0, 6.4],
             ].map(([dx, dz, dw, dd], idx) => (
               <mesh
                 key={idx}
@@ -173,12 +173,12 @@ export function MallFloor2Room({
         <MallF2TerrazzoRing handlers={floorHandlers} />
       </Suspense>
 
-      {/* 4-Sided Glass Atrium Balustrades framing the open well */}
+      {/* 4-Sided Glass Atrium Balustrades framing the 21m x 6.4m open well */}
       {[
-        [0, -3.12, 6.28, 0.05],
-        [0, 3.12, 6.28, 0.05],
-        [-3.12, 0, 0.05, 6.28],
-        [3.12, 0, 0.05, 6.28],
+        [0, -3.22, 21.08, 0.05],
+        [0, 3.22, 21.08, 0.05],
+        [-10.52, 0, 0.05, 6.48],
+        [10.52, 0, 0.05, 6.48],
       ].map(([rx, rz, rw, rd], idx) => (
         <group key={idx}>
           <mesh position={[rx, 0.48, rz]}>
@@ -195,17 +195,25 @@ export function MallFloor2Room({
       {/* Sunlit 1st-Floor Atrium Visible Below through the Central Well (y = -3.4) */}
       <group position={[0, -3.4, 0]}>
         <mesh position={[0, -0.05, 0]} receiveShadow>
-          <boxGeometry args={[18, 0.1, 18]} />
+          <boxGeometry args={[38, 0.1, 24]} />
           <meshStandardMaterial color="#efeae2" roughness={0.35} />
         </mesh>
         <group position={[0, 0, 0]}>
           <ModelSlot assetId="mall_fountain" placeholder={null} />
         </group>
+        <group position={[-8.5, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+          <ModelSlot assetId="mall_coffee_kiosk" placeholder={null} />
+        </group>
+        <group position={[8.5, 0, 0]} rotation={[0, -Math.PI / 2, 0]}>
+          <ModelSlot assetId="mall_sofa" placeholder={null} />
+        </group>
         {[
-          [-2.2, -2.2],
-          [2.2, -2.2],
-          [-2.2, 2.2],
-          [2.2, 2.2],
+          [-2.6, -2.6],
+          [2.6, -2.6],
+          [-2.6, 2.6],
+          [2.6, 2.6],
+          [-8.5, -2.1],
+          [8.5, 2.1],
         ].map(([px, pz], idx) => (
           <group key={idx} position={[px, 0, pz]}>
             <ModelSlot assetId="mall_palm" placeholder={null} />
@@ -213,12 +221,12 @@ export function MallFloor2Room({
         ))}
       </group>
 
-      {/* 4-Sided Brass Walkway Ring */}
+      {/* Long Brass Gallery Walkway Strips */}
       {[
-        [0, -4.65, 10.2, 0.72],
-        [0, 4.65, 10.2, 0.72],
-        [-4.65, 0, 0.72, 10.0],
-        [4.65, 0, 0.72, 10.0],
+        [0, -5.2, 29.0, 0.85],
+        [0, 5.2, 29.0, 0.85],
+        [-13.6, 0, 0.85, 11.2],
+        [13.6, 0, 0.85, 11.2],
       ].map(([wx, wz, ww, wd], i) => (
         <mesh key={i} position={[wx, 0.008, wz]} receiveShadow>
           <boxGeometry args={[ww, 0.012, wd]} />
@@ -227,27 +235,27 @@ export function MallFloor2Room({
       ))}
 
       {/* Low-Profile Outer Perimeter Walls (3.35m height for unobstructed 360° camera orbit) */}
-      <mesh position={[0, 1.675, -8.25]} receiveShadow>
-        <boxGeometry args={[17.2, 3.35, 0.25]} />
+      <mesh position={[0, 1.675, -11.25]} receiveShadow>
+        <boxGeometry args={[37.2, 3.35, 0.25]} />
         <meshStandardMaterial color="#faf8f5" roughness={0.75} />
       </mesh>
-      <mesh position={[0, 1.675, 8.25]} receiveShadow>
-        <boxGeometry args={[17.2, 3.35, 0.25]} />
+      <mesh position={[0, 1.675, 11.25]} receiveShadow>
+        <boxGeometry args={[37.2, 3.35, 0.25]} />
         <meshStandardMaterial color="#faf8f5" roughness={0.75} />
       </mesh>
-      <mesh position={[-8.25, 1.675, 0]} receiveShadow>
-        <boxGeometry args={[0.25, 3.35, 17.2]} />
+      <mesh position={[-18.25, 1.675, 0]} receiveShadow>
+        <boxGeometry args={[0.25, 3.35, 23.2]} />
         <meshStandardMaterial color="#f5f2eb" roughness={0.78} />
       </mesh>
-      <mesh position={[8.25, 1.675, 0]} receiveShadow>
-        <boxGeometry args={[0.25, 3.35, 17.2]} />
+      <mesh position={[18.25, 1.675, 0]} receiveShadow>
+        <boxGeometry args={[0.25, 3.35, 23.2]} />
         <meshStandardMaterial color="#f5f2eb" roughness={0.78} />
       </mesh>
 
       {/* Boutique Separator Marble Pillars on All 4 Sides */}
-      {[-5.7, -1.9, 1.9, 5.7].map((px) => (
+      {[-13.3, -9.5, -5.7, -1.9, 1.9, 5.7, 9.5, 13.3].map((px) => (
         <group key={`f2ns-${px}`}>
-          {[-7.1, 7.1].map((pz) => (
+          {[-10.1, 10.1].map((pz) => (
             <mesh key={pz} position={[px, 1.65, pz]} castShadow receiveShadow>
               <boxGeometry args={[0.2, 3.3, 1.95]} />
               <meshStandardMaterial color="#ece7df" roughness={0.55} />
@@ -255,9 +263,9 @@ export function MallFloor2Room({
           ))}
         </group>
       ))}
-      {[-5.7, -1.9, 1.9, 5.7].map((pz) => (
+      {[-7.6, -3.8, 0.0, 3.8, 7.6].map((pz) => (
         <group key={`f2ew-${pz}`}>
-          {[-7.1, 7.1].map((px) => (
+          {[-17.1, 17.1].map((px) => (
             <mesh key={px} position={[px, 1.65, pz]} castShadow receiveShadow>
               <boxGeometry args={[1.95, 3.3, 0.2]} />
               <meshStandardMaterial color="#ece7df" roughness={0.55} />
@@ -266,7 +274,7 @@ export function MallFloor2Room({
         </group>
       ))}
 
-      {/* 11 Locked 2nd-Floor Decorative Shops across ALL 4 SIDES */}
+      {/* 21 Locked 2nd-Floor Decorative Shops across ALL 4 SIDES */}
       {MALL_F2_DECORATIVE_SHOPS.map((shop) => (
         <DecorativeMallShop
           key={shop.id}
@@ -278,10 +286,10 @@ export function MallFloor2Room({
 
       {/* Gallery Corner Palms framing the open atrium */}
       {[
-        [-3.65, -3.65],
-        [3.65, -3.65],
-        [-3.65, 3.65],
-        [3.65, 3.65],
+        [-11.2, -3.9],
+        [11.2, -3.9],
+        [-11.2, 3.9],
+        [11.2, 3.9],
       ].map(([px, pz], idx) => (
         <group key={idx} position={[px, 0, pz]}>
           <ModelSlot assetId="mall_palm" placeholder={null} />

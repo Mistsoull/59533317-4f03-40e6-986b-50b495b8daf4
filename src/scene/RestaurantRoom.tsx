@@ -4,9 +4,12 @@ import { useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import { RESTAURANT_STREET_ENTRANCE } from '../config/restaurantLayout';
 import { useGameStore } from '../store/useGameStore';
+import { useLanguageStore } from '../store/useLanguageStore';
 import { ModelSlot } from './assets/ModelSlot';
+import { CashierNpc } from './entities/CashierNpc';
 
 interface RestaurantRoomProps {
+  active: boolean;
   onTapFloor: (x: number, z: number) => void;
 }
 
@@ -122,9 +125,10 @@ function RestaurantPbrFloor({ handlers }: { handlers: FloorHandlers }) {
  * Upgraded with Poly Haven 1K PBR oak parquet flooring, CC0 bistro espresso bar & stools,
  * sunlit arched windows, warm pendant lamps, and lush olive/monstera potted plants.
  */
-export function RestaurantRoom({ onTapFloor }: RestaurantRoomProps) {
+export function RestaurantRoom({ active, onTapFloor }: RestaurantRoomProps) {
   const menuTex = useBistroMenuTexture();
   const restaurantOpen = useGameStore((s) => s.restaurantOpen);
+  const lang = useLanguageStore((s) => s.lang);
   const downPosRef = useRef<{ x: number; y: number } | null>(null);
 
   const handlePointerDown = (e: ThreeEvent<PointerEvent>) => {
@@ -321,6 +325,28 @@ export function RestaurantRoom({ onTapFloor }: RestaurantRoomProps) {
         </mesh>
       </group>
 
+      {/* ==================== BISTRO CHECKOUT COUNTER & STATIONARY CASHIER NPC ==================== */}
+      <group position={[3.22, 0, 1.55]} rotation={[0, -Math.PI / 2, 0]}>
+        <ModelSlot assetId="mall_checkout_counter" placeholder={null} />
+      </group>
+      <group position={[3.22, 1.02, 1.55]}>
+        <mesh position={[0, 0.07, 0]} castShadow>
+          <boxGeometry args={[0.34, 0.14, 0.38]} />
+          <meshStandardMaterial color="#f8fafc" roughness={0.35} />
+        </mesh>
+        <mesh position={[-0.08, 0.21, 0]} rotation={[0, 0, 0.3]}>
+          <boxGeometry args={[0.04, 0.18, 0.3]} />
+          <meshStandardMaterial color="#1e293b" roughness={0.25} />
+        </mesh>
+      </group>
+      <CashierNpc
+        assetId="cust_bunny"
+        position={[3.72, 0, 1.55]}
+        rotationY={-Math.PI / 2}
+        greeting={lang === 'de' ? 'Willkommen! 🍽️' : 'Hoş geldin! 🍽️'}
+        active={active}
+      />
+
       {/* Lush CC0 Olive Tree & Monstera Plants framing the dining corners (clear of all paths) */}
       <group position={[-3.68, 0, 0.55]} scale={0.95}>
         <ModelSlot assetId="item_monstera" placeholder={null} />
@@ -328,7 +354,7 @@ export function RestaurantRoom({ onTapFloor }: RestaurantRoomProps) {
       <group position={[3.68, 0, -2.55]} scale={0.92}>
         <ModelSlot assetId="prop_potted_plant" placeholder={null} />
       </group>
-      <group position={[3.66, 0, 2.35]} scale={0.9}>
+      <group position={[-3.68, 0, 2.55]} scale={0.9}>
         <ModelSlot assetId="item_ficus_tree" placeholder={null} />
       </group>
     </group>

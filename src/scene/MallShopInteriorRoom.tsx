@@ -10,6 +10,8 @@ import { Html } from './SafeHtml';
 import { ModelSlot } from './assets/ModelSlot';
 import { getStreetSignTexture } from './assets/streetSignTextures';
 import { getTshirtFrontTexture } from './assets/tshirtTextures';
+import { CashierNpc, type CashierAvatarId } from './entities/CashierNpc';
+import { MallShopInteriorNpcs } from './entities/MallNpcs';
 
 interface MallShopInteriorRoomProps {
   shopId: MallShopId;
@@ -399,10 +401,35 @@ export function MallShopInteriorRoom({
         </group>
       ))}
 
-      {/* ==================== RIGHT CC0 CHECKOUT & WRAPPING COUNTER ==================== */}
+      {/* ==================== RIGHT CC0 CHECKOUT & WRAPPING COUNTER + CASHIER NPC ==================== */}
       <group position={[3.42, 0, 0.8]} rotation={[0, -Math.PI / 2, 0]}>
         <ModelSlot assetId="mall_checkout_counter" placeholder={null} />
       </group>
+      <CashierNpc
+        assetId={
+          (shopId === 'florist'
+            ? 'cust_bunny'
+            : shopId === 'tech'
+              ? 'cust_fox'
+              : 'cust_bear') as CashierAvatarId
+        }
+        position={[3.82, 0, 0.8]}
+        rotationY={-Math.PI / 2}
+        greeting={
+          lang === 'de'
+            ? shopId === 'florist'
+              ? 'Willkommen! 🌸'
+              : shopId === 'tech'
+                ? 'Willkommen! 💻'
+                : 'Willkommen! 👕'
+            : shopId === 'florist'
+              ? 'Hoş geldin! 🌸'
+              : shopId === 'tech'
+                ? 'Hoş geldin! 💻'
+                : 'Hoş geldin! 👕'
+        }
+        active={active}
+      />
 
       {/* ==================== 1. FLORIST INTERIOR PROPS (REALISTIC CC0) ==================== */}
       {shopId === 'florist' && (
@@ -542,6 +569,7 @@ export function MallShopInteriorRoom({
         accentColor={cfg.trimColor}
         onSelect={onSelectDisplay}
       />
+      <MallShopInteriorNpcs shopId={shopId} active={active} />
     </group>
   );
 }

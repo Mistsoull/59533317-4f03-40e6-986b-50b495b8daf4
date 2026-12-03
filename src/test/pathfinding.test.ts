@@ -6,8 +6,10 @@ import {
   KITCHEN_STATIONS,
   PLAYER_HALF_EXTENT,
 } from '../config/kitchenLayout';
+import { MALL_DINING_INTERIORS } from '../config/mallDiningLayouts';
 import {
   MALL_BOUNDS,
+  MALL_DINING_VENUE_LIST,
   MALL_F1_DECORATIVE_SHOPS,
   MALL_F2_BOUNDS,
   MALL_F2_DECORATIVE_SHOPS,
@@ -24,6 +26,12 @@ import { MALL_SHOP_INTERIORS } from '../config/mallShopLayouts';
 import { MARKET_BOUNDS, MARKET_OBSTACLES, MARKET_STALLS } from '../config/marketLayout';
 import { isPointWalkable } from '../domain/collision2d';
 import { buildNavGrid, findPath2D } from '../domain/pathfinding';
+import {
+  MALL_DINING_NPC_ROUTES,
+  MALL_F1_NPC_ROUTES,
+  MALL_F2_NPC_ROUTES,
+  MALL_SHOP_NPC_ROUTES,
+} from '../scene/entities/MallNpcs';
 
 describe('pathfinding (2D grid A*)', () => {
   const kitchenGrid = buildNavGrid(
@@ -109,11 +117,12 @@ describe('pathfinding (2D grid A*)', () => {
     }
   });
 
-  it('routes across the 2-story Mall (all F1 shops + escalator + F2 shops)', () => {
-    const f1Grid = buildNavGrid(MALL_BOUNDS, GRID_CELL_SIZE, PLAYER_HALF_EXTENT, MALL_OBSTACLES);
+  it('routes across the 2-story Grand Mall (all F1 shops + escalator + F2 shops)', () => {
+    const f1Grid = buildNavGrid(MALL_BOUNDS, 0.5, PLAYER_HALF_EXTENT, MALL_OBSTACLES);
     const f1Start = { x: MALL_SPAWN.p1[0], z: MALL_SPAWN.p1[1] };
     const f1Targets = [
       ...MALL_SHOP_LIST.map((s) => s.interactionPoint),
+      ...MALL_DINING_VENUE_LIST.map((v) => v.interactionPoint),
       ...MALL_F1_DECORATIVE_SHOPS.map((s) => s.interactionPoint),
       MALL_TO_F2_ESCALATOR.interactionPoint,
       MALL_TO_STREET_DOOR.interactionPoint,
@@ -124,7 +133,7 @@ describe('pathfinding (2D grid A*)', () => {
       expect(path.length).toBeGreaterThan(0);
     }
 
-    const f2Grid = buildNavGrid(MALL_F2_BOUNDS, GRID_CELL_SIZE, PLAYER_HALF_EXTENT, MALL_F2_OBSTACLES);
+    const f2Grid = buildNavGrid(MALL_F2_BOUNDS, 0.5, PLAYER_HALF_EXTENT, MALL_F2_OBSTACLES);
     const f2Start = { x: MALL_F2_SPAWN.p1[0], z: MALL_F2_SPAWN.p1[1] };
     const f2Targets = [
       ...MALL_F2_DECORATIVE_SHOPS.map((s) => s.interactionPoint),
@@ -153,5 +162,55 @@ describe('pathfinding (2D grid A*)', () => {
     expect(
       isPointWalkable(end.x, end.z, PLAYER_HALF_EXTENT, KITCHEN_OBSTACLES, KITCHEN_BOUNDS),
     ).toBe(true);
+  });
+
+  it("routes to counter, all 3 seats, and exit door across Mall Cafe, KFC, and McDonald's", () => {
+    for (const cfg of Object.values(MALL_DINING_INTERIORS)) {
+      const diningGrid = buildNavGrid(cfg.bounds, GRID_CELL_SIZE, PLAYER_HALF_EXTENT, cfg.obstacles);
+      const start = { x: cfg.spawn.p1[0], z: cfg.spawn.p1[1] };
+      const targets = [
+        cfg.counterInteractionPoint,
+        ...cfg.tables.map((t) => t.seatPoint),
+        cfg.exitDoor.interactionPoint,
+      ];
+      for (const [gx, gz] of targets) {
+        expect(isPointWalkable(gx, gz, PLAYER_HALF_EXTENT, cfg.obstacles, cfg.bounds)).toBe(true);
+        const path = findPath2D(diningGrid, start, { x: gx, z: gz }, PLAYER_HALF_EXTENT, cfg.obstacles);
+        expect(path.length).toBeGreaterThan(0);
+        const end = path[path.length - 1];
+        expect(Math.hypot(end.x - gx, end.z - gz)).toBeLessThan(0.05);
+      }
+    }
+  });
+
+  it('keeps all wandering Mall & interior NPC route waypoints strictly walkable', () => {
+    for (const route of MALL_F1_NPC_ROUTES) {
+      for (const [wx, wz] of route.waypoints) {
+        expect(isPointWalkable(wx, wz, PLAYER_HALF_EXTENT, MALL_OBSTACLES, MALL_BOUNDS)).toBe(true);
+      }
+    }
+    for (const route of MALL_F2_NPC_ROUTES) {
+      for (const [wx, wz] of route.waypoints) {
+        expect(isPointWalkable(wx, wz, PLAYER_HALF_EXTENT, MALL_F2_OBSTACLES, MALL_F2_BOUNDS)).toBe(
+          true,
+        );
+      }
+    }
+    for (const [shopId, routes] of Object.entries(MALL_SHOP_NPC_ROUTES)) {
+      const cfg = MALL_SHOP_INTERIORS[shopId as keyof typeof MALL_SHOP_INTERIORS];
+      for (const route of routes) {
+        for (const [wx, wz] of route.waypoints) {
+          expect(isPointWalkable(wx, wz, PLAYER_HALF_EXTENT, cfg.obstacles, cfg.bounds)).toBe(true);
+        }
+      }
+    }
+    for (const [venueId, routes] of Object.entries(MALL_DINING_NPC_ROUTES)) {
+      const cfg = MALL_DINING_INTERIORS[venueId as keyof typeof MALL_DINING_INTERIORS];
+      for (const route of routes) {
+        for (const [wx, wz] of route.waypoints) {
+          expect(isPointWalkable(wx, wz, PLAYER_HALF_EXTENT, cfg.obstacles, cfg.bounds)).toBe(true);
+        }
+      }
+    }
   });
 });
